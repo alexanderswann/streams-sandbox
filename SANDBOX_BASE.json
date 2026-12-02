@@ -1,5 +1,5 @@
 {
- "base_tag": "base-20261202-1106",
+ "base_tag": "base-20261202-1134",
  "main": "88bdb6f",
  "patches": [
   {
@@ -64,7 +64,7 @@
   "lexington_va",
   "central_vt"
  ],
- "built": "2026-12-02 11:08 PT",
+ "built": "2026-12-02 11:35 PT",
  "rebuilt": {
   "lexington_va": "nothing it shows changed since its last build",
   "central_vt": "nothing it shows changed since its last build"

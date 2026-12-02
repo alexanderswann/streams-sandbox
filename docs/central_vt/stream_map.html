@@ -6,9 +6,9 @@
      from the site's lib/ (weblib.py), the web app's tags from weblib.head() where the webapp marker is, below. -->
 <html lang="en">
 <head>
-<meta name="robots" content="noindex, nofollow">
+<!--site-mark-head--><meta name="robots" content="noindex, nofollow">
 <script>(function () {   // the test site's storage, apart from the live site's on the same origin (tools/test_site)
-  var P = "streams-test/";
+  var P = "streams-sandbox/";
   try {
     var S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem, k = S.key;
     S.getItem = function (x) { return g.call(this, P + x); };
@@ -34,11 +34,11 @@
     if (self.BroadcastChannel) { var B = self.BroadcastChannel; self.BroadcastChannel = function (n) { return new B(P + n); }; self.BroadcastChannel.prototype = B.prototype; }
   } catch (e) {}
 })();
-</script>
+</script><!--/site-mark-head-->
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TEST · LA mountain streams · 3D</title>
+<title>SANDBOX · LA mountain streams · 3D</title>
 <link rel="stylesheet" href="../lib/maplibre-gl-5.24.1/maplibre-gl.css">
 <script src="../lib/maplibre-gl-5.24.1/maplibre-gl.js"></script>
 <link rel="manifest" href="../manifest.webmanifest">
@@ -6177,16 +6177,16 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   }
 })();
 </script>
-<script>(function () {   // the test site's bar (tools/test_site)
+<!--site-mark-bar--><script>(function () {   // the test site's bar (tools/test_site)
   function bar() {
     if (document.getElementById("test-site-bar")) return;
     var d = document.createElement("div"); d.id = "test-site-bar";
     d.setAttribute("style", "position:fixed;top:env(safe-area-inset-top,0);left:50%;transform:translateX(-50%);z-index:2147483647;" +
-      "background:#c2410c;color:#fff;font:600 11px/17px -apple-system,system-ui,sans-serif;padding:1px 9px 2px;height:20px;box-sizing:border-box;" +
+      "background:#6d28d9;color:#fff;font:600 11px/17px -apple-system,system-ui,sans-serif;padding:1px 9px 2px;height:20px;box-sizing:border-box;" +
       "border-radius:0 0 7px 7px;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap;letter-spacing:.03em");
-    var a = document.createElement("a"); a.href = "https://alexanderswann.github.io/streams/" + location.pathname.replace(/^.*?\/streams-test\//, "") + location.hash;
+    var a = document.createElement("a"); a.href = "https://alexanderswann.github.io/streams/" + location.pathname.replace(/^.*?\/streams-sandbox\//, "") + location.hash;
     a.textContent = "live map"; a.setAttribute("style", "color:#fff;text-decoration:underline");
-    d.appendChild(document.createTextNode("TEST VERSION \u00b7 ")); d.appendChild(a);
+    d.appendChild(document.createTextNode("SANDBOX \u00b7 ")); d.appendChild(a);
     document.body.appendChild(d);
     room();
     // the map's layout (map_shell.js) sets its own --top on <body> when it starts: room again after it does
@@ -6202,6 +6202,6 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     if (t) b.style.setProperty("--top", "calc(" + t + " + 22px)");
   }
   if (document.body) bar(); else document.addEventListener("DOMContentLoaded", bar);
-})();</script>
+})();</script><!--/site-mark-bar-->
 </body>
 </html>

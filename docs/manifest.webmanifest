@@ -1,6 +1,6 @@
 {
- "name": "TEST Stream maps",
- "short_name": "TEST Streams",
+ "name": "SANDBOX Stream maps",
+ "short_name": "SANDBOX Streams",
  "description": "Trout water, waterfalls and swimming holes, with maps you can save for use without a connection.",
  "id": "./",
  "start_url": "./?app",
