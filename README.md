@@ -37,6 +37,9 @@ the maps' tiles. When you're happy with it, commit and push.
 reload. Pages can be cached for up to 10 minutes. To see your edit sooner, add `?1` to the end of the address, then
 `?2` next time, and so on.
 
+"Save for offline" doesn't work in the sandbox, on purpose: pages always come fresh from the site, so your edits
+show at once.
+
 If you break something, nothing is lost. Every commit is kept, and GitHub's History view can bring back an older
 version.
 
