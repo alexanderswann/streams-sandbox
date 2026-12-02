@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><head>
+<meta name="robots" content="noindex, nofollow">
+<script>(function () {   // the test site's storage, apart from the live site's on the same origin (tools/test_site)
+  var P = "streams-test/";
+  try {
+    var S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem, k = S.key;
+    S.getItem = function (x) { return g.call(this, P + x); };
+    S.setItem = function (x, v) { return s.call(this, P + x, v); };
+    S.removeItem = function (x) { return r.call(this, P + x); };
+    S.clear = function () { for (var i = this.length - 1; i >= 0; i--) { var n = k.call(this, i); if (n && n.indexOf(P) === 0) r.call(this, n); } };
+  } catch (e) {}
+  try {
+    if (self.caches) {
+      var C = CacheStorage.prototype, o = C.open, d = C["delete"], h = C.has, ks = C.keys;
+      C.open = function (n) { return o.call(this, P + n); };
+      C["delete"] = function (n) { return d.call(this, P + n); };
+      C.has = function (n) { return h.call(this, P + n); };
+      C.keys = function () { return ks.call(this).then(function (a) { return a.filter(function (n) { return n.indexOf(P) === 0; }).map(function (n) { return n.slice(P.length); }); }); };
+      C.match = function (q, opt) {
+        var me = this;
+        if (opt && opt.cacheName) return o.call(me, P + opt.cacheName).then(function (c) { return c.match(q, opt); });
+        return me.keys().then(function (ns) { return ns.reduce(function (p, n) { return p.then(function (got) { return got || o.call(me, P + n).then(function (c) { return c.match(q, opt); }); }); }, Promise.resolve(undefined)); });
+      };
+    }
+  } catch (e) {}
+  try {
+    if (self.BroadcastChannel) { var B = self.BroadcastChannel; self.BroadcastChannel = function (n) { return new B(P + n); }; self.BroadcastChannel.prototype = B.prototype; }
+  } catch (e) {}
+})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TEST · Stream maps (test version)</title>
+<style>body{font:15px/1.5 -apple-system,system-ui,sans-serif;margin:0;padding:28px 16px;max-width:680px;margin:auto;
+background:#fff;color:#1c1c1c} h1{font-size:21px;margin:.2em 0} .m{color:#666;font-size:13px} code{font-size:13px}
+li{margin:.35em 0} @media (prefers-color-scheme:dark){body{background:#161616;color:#e8e8e8} a{color:#8ab4ff} .m{color:#aaa}}</style>
+</head><body><h1>Stream maps: test version</h1>
+<p>Changes are tried here before they go to the <a href="https://alexanderswann.github.io/streams/">live maps</a>. Saved maps and settings here are
+kept apart from the live site's.</p>
+<ul><li><b>lexington_va</b>: <a href="lexington_va/stream_map.html">2D map</a> · <a href="lexington_va/stream_map_3d.html">3D map</a> · <a href="lexington_va/profiles.html">creek profiles</a> <span class="m">(nothing it shows changed since its last build)</span></li><li><b>central_vt</b>: <a href="central_vt/stream_map.html">2D map</a> · <a href="central_vt/stream_map_3d.html">3D map</a> · <a href="central_vt/profiles.html">creek profiles</a> <span class="m">(nothing it shows changed since its last build)</span></li></ul>
+<p class="m">Deployed 2026-12-02 11:08 PT · main <code>88bdb6f</code> ·
+built from baseline pub_d98cb3d</p>
+<p>Patches on top of main:</p><ul><li><code>ui-sheet.patch</code> <span class='m'>md5 b4a73c9d8082</span></li><li><code>ui-keys.patch</code> <span class='m'>md5 c4f7f6705923</span></li><li><code>ui-taps.patch</code> <span class='m'>md5 d32c534d593e</span></li><li><code>filters-button-on-ui.patch</code> <span class='m'>md5 7e60b3518d10</span></li><li><code>ui-panels.patch</code> <span class='m'>md5 5267c71d1614</span></li><li><code>ui-pop.patch</code> <span class='m'>md5 7c9e9d9551f3</span></li><li><code>ui-targets.patch</code> <span class='m'>md5 3320215a30fb</span></li><li><code>search-isolate-on-ui.patch</code> <span class='m'>md5 4aa34abc83ac</span></li><li><code>falls-zoom-c.patch</code> <span class='m'>md5 59e9c71f7f30</span></li><li><code>offline-libs-and-test.patch</code> <span class='m'>md5 afb560624585</span></li><li><code>directions-chooser-on-ui.patch</code> <span class='m'>md5 fd0935ba7912</span></li><li><code>keep-state.patch</code> <span class='m'>md5 25841c702d84</span></li><li><code>profiles-feature-row.patch</code> <span class='m'>md5 cfb5a48e5c98</span></li><li><code>profile-button-page-on-ui2.patch</code> <span class='m'>md5 78d647fe0b75</span></li></ul>
+<script>(function () {   // the test site's bar (tools/test_site)
+  function bar() {
+    if (document.getElementById("test-site-bar")) return;
+    var d = document.createElement("div"); d.id = "test-site-bar";
+    d.setAttribute("style", "position:fixed;top:env(safe-area-inset-top,0);left:50%;transform:translateX(-50%);z-index:2147483647;" +
+      "background:#c2410c;color:#fff;font:600 11px/17px -apple-system,system-ui,sans-serif;padding:1px 9px 2px;height:20px;box-sizing:border-box;" +
+      "border-radius:0 0 7px 7px;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap;letter-spacing:.03em");
+    var a = document.createElement("a"); a.href = "https://alexanderswann.github.io/streams/" + location.pathname.replace(/^.*?\/streams-test\//, "") + location.hash;
+    a.textContent = "live map"; a.setAttribute("style", "color:#fff;text-decoration:underline");
+    d.appendChild(document.createTextNode("TEST VERSION \u00b7 ")); d.appendChild(a);
+    document.body.appendChild(d);
+    room();
+    // the map's layout (map_shell.js) sets its own --top on <body> when it starts: room again after it does
+    new MutationObserver(room).observe(document.body, {attributes: true, attributeFilter: ["class"]});
+    window.addEventListener("load", room);
+  }
+  // Room for the bar: the pages place their top bars at var(--top) (the phone's safe area, map_shell.js and
+  // profiles.html); the page's own --top plus the bar's height goes on <body>, so they sit just under the bar
+  function room() {
+    var b = document.body;
+    b.style.removeProperty("--top");
+    var t = getComputedStyle(b).getPropertyValue("--top").trim();
+    if (t) b.style.setProperty("--top", "calc(" + t + " + 22px)");
+  }
+  if (document.body) bar(); else document.addEventListener("DOMContentLoaded", bar);
+})();</script>
+</body></html>

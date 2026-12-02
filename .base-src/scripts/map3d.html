@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<!-- 3D stream map: MapLibre GL + AWS terrain tiles. 06_map.py writes it to output/<area>/stream_map_3d.html, beside
+     map3d_data.js (the layers it shares with the 2D map, which loads that file too) and map3d_layers.js (the layers only
+     this map draws). The script at the end runs both through lib/streams/load.js before it draws: the site keeps them
+     gzip-compressed (weblib.pack), and the page opened from disk runs the plain files. MapLibre and the label fonts come
+     from the site's lib/ (weblib.py), the web app's tags from weblib.head() where the webapp marker is, below. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LA mountain streams · 3D</title>
+<link rel="stylesheet" href="../lib/maplibre-gl-5.24.1/maplibre-gl.css">
+<script src="../lib/maplibre-gl-5.24.1/maplibre-gl.js"></script>
+<!--webapp-->
+<script src="../lib/streams/load.js"></script>
+<script src="../lib/pmtiles-4.3.0/pmtiles.js"></script>
+<script src="../lib/streams/map_tiles.js"></script>
+<style>
+  html, body, #map { margin: 0; height: 100%; }
+  body { font: 12px/1.4 system-ui, -apple-system, sans-serif; color: #212529; }
+  .panel { position: absolute; z-index: 2; background: rgba(255,255,255,.95); border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.22); padding: 9px 11px; backdrop-filter: blur(6px); }
+  #legend { left: 10px; bottom: 30px; width: 260px; }
+  /* the layer panel's header stays put and only the list under it scrolls, so "–" can always fold the panel */
+  #layers { right: 10px; top: 10px; width: 250px; max-height: calc(100% - 140px); display: flex; flex-direction: column; }
+  #layers:not(.min) .ph { margin: 0 -11px; padding: 0 11px 6px; border-bottom: 1px solid #e9ecef; }
+  #layers .pb { overflow-y: auto; min-height: 0; margin-right: -11px; padding: 2px 11px 0 0; }
+  #layers .tg { position: relative; flex: none; }
+  #layers .tg::after { content: ""; position: absolute; inset: -9px -11px -8px -12px; }   /* a fingertip-sized target */
+  .ph { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; }
+  .ph a { font-size: 11px; color: #1864ab; text-decoration: none; }
+  .tg { border: 0; background: #f1f3f5; border-radius: 4px; width: 22px; height: 20px; cursor: pointer; font-size: 14px; line-height: 1; }
+  .panel.min .pb { display: none; }
+  .rsym { display: inline-block; width: 16px; height: 4px; border: 2px solid; border-radius: 3px; vertical-align: 2px; }
+  .poi { display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; color: #fff;
+    font: 700 9px/1 system-ui, sans-serif; vertical-align: -2px; }
+  .poi.th { background: #2b8a3e; border-radius: 50%; } .poi.pk { background: #1c7ed6; border-radius: 3px; }
+  .poi.ac { background: #0c8599; border-radius: 3px 50% 50% 50%; }
+  .bksym { display: inline-block; width: 16px; height: 6px; border-radius: 3px; vertical-align: 1px;
+    background: linear-gradient(90deg, #37b24d 0 33%, #a9e34b 33% 66%, #f03e3e 66%); }
+  .seg { display: flex; margin: 7px 0 6px; border: 1px solid #ced4da; border-radius: 6px; overflow: hidden; }
+  .seg button { flex: 1; border: 0; background: #fff; padding: 4px 2px; font: inherit; cursor: pointer; color: #495057; }
+  .seg button + button { border-left: 1px solid #ced4da; }
+  .seg button.on { background: #1864ab; color: #fff; }
+  .dm { color: #7a828c; }
+  /* layers that came from a saved copy when their download failed, with its day (06_map.py: lbl.stale_line) */
+  .asof { margin-top: 6px; border-top: 1px solid #eee; padding-top: 4px; color: #a61e4d; font-size: 11px; }
+  .fbar { background: #e7f0fb; border-radius: 4px; padding: 3px 6px; margin-bottom: 6px; }
+  .fbar a, .hint a { color: #1864ab; }
+  .dl { max-height: 32vh; overflow-y: auto; margin-right: -6px; padding-right: 6px; }
+  .rg { font-weight: 600; color: #495057; margin: 6px 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  .di, .fk { display: flex; align-items: center; gap: 6px; padding: 1px 4px; border-radius: 4px; }
+  .di { cursor: pointer; } .di:hover { background: #f1f3f5; }
+  .di.on { background: #e7f0fb; font-weight: 600; } .di.off { opacity: .45; }
+  .di.nb { cursor: default; } .di.nb:hover { background: none; }   /* no bounds to fly to (Minor drainages) */
+  .di i, .fk i { width: 14px; height: 4px; border-radius: 2px; flex: none; }
+  .di em, .fk em { margin-left: auto; color: #868e96; font-style: normal; font-size: 11px; }
+  .fk { padding-left: 18px; color: #495057; }
+  .ramp { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 2px; } .ramp i { flex: 1; }
+  .rl { display: flex; justify-content: space-between; color: #7a828c; font-size: 11px; }
+  .sec { font-weight: 600; margin: 8px 0 3px; color: #495057; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  .sec:first-child { margin-top: 2px; }
+  label.li { display: flex; align-items: center; gap: 6px; padding: 1px 0; cursor: pointer; }
+  label.li .sym { flex: none; width: 20px; text-align: center; }
+  /* a group of entries with one switch for them all: on, off, or mixed ("2 of 8") */
+  .grp > label.li { font-weight: 600; }
+  .grp .gn { margin-left: auto; padding-left: 6px; color: #7a828c; font-weight: 400; font-size: 11px; white-space: nowrap; }
+  .grp .gm { margin-left: 6px; padding-left: 7px; border-left: 2px solid #e9ecef; }
+  .row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+  .row input[type=range] { flex: 1; }
+  .btns { display: flex; gap: 6px; margin-top: 6px; }
+  .btns button { flex: 1; border: 1px solid #ced4da; background: #fff; border-radius: 6px; padding: 4px; font: inherit; cursor: pointer; }
+  .btns button:hover { background: #f1f3f5; }
+  .maplibregl-popup-content { border-radius: 8px; padding: 8px 10px; font: 12px/1.4 system-ui, sans-serif; max-width: 330px; }
+  /* A popup is held to the room the screen leaves and scrolls inside (place / fitDesk below set its height): a stream
+     popup ran 733 px tall on an 812 px phone and 300 px past the foot of a desktop screen, its Access and Route rows
+     under the legend or off the screen (2026-11-30). It stands above the panels; its close button stays at its top. */
+  .maplibregl-popup { z-index: 3; }
+  .maplibregl-popup-content { box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; }
+  .maplibregl-popup-close-button { position: sticky; top: -8px; float: right; margin: -8px -10px 0 4px; width: 26px;
+    height: 26px; font-size: 18px; background: rgba(255,255,255,.92); border-radius: 0 8px 0 8px; z-index: 1; }
+  /* a phone: a popup is held to the screen's width (onScreen below pans it clear of the controls and panels) */
+  @media (max-width: 640px) { .maplibregl-popup-content { max-width: calc(100vw - 36px); } }
+  .tip .maplibregl-popup-content { padding: 5px 8px; pointer-events: none; }
+  .tip .maplibregl-popup-tip { display: none; }
+  .fall-card .sh-go.fall-prof { background: #e7f0fb; color: #1864ab !important; margin-top: 8px; }   /* profileButton */
+  .dw { color: #444; margin: 1px 0 3px; }
+  .pp table { border-collapse: collapse; margin: 4px 0 6px; }
+  .pp td { padding: 1px 8px 1px 0; vertical-align: top; } .pp td:first-child { color: #7a828c; white-space: nowrap; }
+  .warn { color: #a61e4d; }
+  #err { display: none; position: absolute; inset: 0; z-index: 9; background: #fff; padding: 40px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="err"></div>
+<div id="legend" class="panel">
+  <div class="ph"><b id="ttl">LA mountain streams · 3D</b><span><a id="to2d" href="stream_map.html">2D map ↗</a><select id="areasel" title="Go to another area" style="font:inherit;font-size:11px;max-width:108px;margin-left:6px;border:1px solid #c9ced6;border-radius:5px;background:#fff;color:#1d1d1f;padding:1px 2px"><option value="">Go to…</option><option value="*">All areas map</option></select>
+    <button class="tg" title="Hide / show">–</button></span></div>
+  <div class="pb">
+    <div class="seg" id="modes"><button data-m="d">Drainage</button><button data-m="o">Stream order</button><button data-m="f">Fish score</button></div>
+    <div id="key"></div>
+    <div id="asof" class="asof" hidden></div>
+  </div>
+</div>
+<div id="layers" class="panel min">
+  <div class="ph"><b>View &amp; layers</b><button class="tg" title="Hide / show">+</button></div>
+  <div class="pb">
+    <div class="sec">Terrain</div>
+    <div id="terr2d" hidden><label class="li"><input type="checkbox" id="hshade" checked>Terrain shading</label></div>
+    <div id="terr3d"><div class="row"><span class="dm">Height ×</span><input id="exag" type="range" min="0" max="3" step="0.1" value="1.6"><span id="exv">1.6</span></div>
+    <div class="btns"><button id="tilt">Flat (2D)</button><button id="north">Face north</button></div>
+    <div class="dm" style="margin-top:4px">Right-drag or Ctrl-drag to tilt and turn. Two fingers on a trackpad or phone.</div></div>
+    <div class="sec">Basemap</div><div id="bases"></div>
+    <div class="sec">Overlays</div><div id="overlays"></div>
+  </div>
+</div>
+<script>
+StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map's data, then this
+  if (!window.maplibregl || !window.MAP3D) {
+    const e = document.getElementById("err");
+    e.style.display = "block";
+    e.innerHTML = !window.MAP3D
+      ? "map3d_data.js is missing. Re-run <code>06_map.py</code>; keep this page next to it."
+      : "Couldn't load MapLibre from the site's lib/ folder: it sits next to the area's folder.";
+    return;
+  }
+  const D = window.MAP3D;
+  // the 2D map is this page flat (06_map.py writes it as stream_map.html with window.MAP_FLAT set, 2026-11-30: the user
+  // moved the 2D map to MapLibre): no terrain or tilt, OpenTopoMap among the base maps, a switch for the terrain
+  // shading, the pointer's coordinates; its link goes to the 3D map
+  const FLAT = !!window.MAP_FLAT, MODE = FLAT ? " · 2D" : " · 3D", OTHER = FLAT ? "stream_map_3d.html" : "stream_map.html";
+  if (D.lbl && D.lbl.title) { document.title = D.lbl.title + MODE; document.getElementById("ttl").textContent = D.lbl.title + MODE; }
+  if (FLAT) {
+    document.getElementById("terr2d").hidden = false; document.getElementById("terr3d").hidden = true;
+    document.getElementById("to2d").textContent = "3D map ↗"; document.getElementById("to2d").href = OTHER;
+  }
+  if (D.lbl && D.lbl.stale_line) { const e = document.getElementById("asof"); e.textContent = D.lbl.stale_line; e.hidden = false;
+    e.title = "These layers' downloads failed when the map was built: they show the last good copy, of that day"; }
+  // ---- the map keeps what you set (the user, 2026-12-02: "when i click from 3d to 2d and when i go from the profile
+  // page back to the main page it always resets everything i had previously selected on the site") ----
+  // What the map shows is its address: the view, then "&on=..&off=..&base=.." (the layers: layer_order.js), the filter
+  // (map_filter.js), "&like=" (map_specs.js), "&q=..&sel=" (the search and what it isolates: map_search.js) and below
+  // "&mode=", "&when=", "&focus=" (the colours, the trout calendar's half-month, the drainage in focus). The page keeps
+  // its own address so as you go (saveState below), so a reload or Back comes to the map as you left it, and the same
+  // in this area's storage (shared by its 2D and 3D maps and every tab: a creek profile opens the map in a tab of its
+  // own). Opened, a page takes what its address says, piece by piece, and the rest from storage: the view, the filter,
+  // the similar streams, the search and each layer a link names win (a profile's "On map" spot, a shared link, the
+  // other map's link). The 3D map keeps its own tilt and turn. "Reset the map" in the menu forgets it (mapState.reset).
+  const ST_KEY = "streams.state.v1." + ((D.lbl || {}).area || location.pathname.split("/").slice(-2)[0]);
+  const stRead = () => { try { return JSON.parse(localStorage.getItem(ST_KEY) || "null"); } catch (e) { return null; } };
+  const stWrite = s => { try { localStorage.setItem(ST_KEY, JSON.stringify(s)); } catch (e) { /* private browsing, full */ } };
+  const splitHash = h => { const [view, ...ps] = String(h || "").replace(/^#/, "").split("&"); return {view, ps: ps.filter(Boolean)}; };
+  const partKey = p => p.slice(0, Math.max(0, p.indexOf("=")));
+  const partVal = p => { try { return decodeURIComponent(p.slice(p.indexOf("=") + 1).replace(/\+/g, " ")); } catch (e) { return ""; } };
+  const setAddress = h => { try { history.replaceState(history.state, "", location.pathname + location.search + (h ? "#" + h : "")); } catch (e) { /* too many */ } };
+  window.mapState = {reset: () => {
+    try { localStorage.removeItem(ST_KEY); localStorage.removeItem("streams.shell.v1"); } catch (e) { /* none kept */ }
+    location.replace(location.pathname + location.search); }};
+  (function restoreState() {
+    const saved = stRead();
+    if (!saved || typeof saved.h !== "string") return;
+    const now = splitHash(location.hash), was = splitHash(saved.h);
+    const GROUPS = [["score", "fish", "sqmi", "cfs", "trout"], ["like"], ["q", "sel"], ["mode"], ["when"], ["focus"]];
+    let ps = now.ps.filter(p => !["on", "off", "base"].includes(partKey(p)));
+    GROUPS.forEach(ks => { if (!now.ps.some(p => ks.includes(partKey(p)))) ps = ps.concat(was.ps.filter(p => ks.includes(partKey(p)))); });
+    // the layers one by one: what the address turns on or off, the rest as kept; its base map, else the kept one
+    const a = layerLink.parse("#&" + now.ps.join("&")), b = layerLink.parse("#&" + was.ps.join("&"));
+    b.on.forEach(k => { if (!a.off.has(k)) a.on.add(k); });
+    b.off.forEach(k => { if (!a.on.has(k)) a.off.add(k); });
+    let view = now.view;
+    const linked = /^-?[\d.]+,-?[\d.]+/.test(view);
+    if (!linked) view = was.view || "";
+    if (!FLAT && saved.p != null && /^-?[\d.]+,-?[\d.]+,[\d.]+$/.test(view)) view += "," + saved.p + "," + saved.b;
+    setAddress(view + layerLink.part(a.on, a.off, a.base || b.base) + ps.map(p => "&" + p).join(""));
+  })();
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  // imperial units for everything shown (units.py; the data stay metric: drainage in km², elevation and drops in m)
+  const SQMI = km2 => { if (km2 == null) return "?"; const v = km2 * 0.386102;
+    return (v >= 100 ? Math.round(v).toLocaleString("en-US") : v >= 1 ? v.toFixed(1) : v.toFixed(2)) + " sq mi"; };
+  const FEET = m => m == null ? "?" : Math.round(m * 3.28084).toLocaleString("en-US") + " ft";
+
+  // ---- same encodings as the 2D map (map_drainages.js) ----
+  const W = [0, 0.8, 1.15, 1.7, 2.4, 3.3, 4.4, 5.4];
+  const OP = [0, 0.75, 0.85, 0.95, 1, 1, 1, 1];
+  const BLUE = ["#000", "#6fa8d6", "#4a8fcb", "#2c74bb", "#1a5ca6", "#0d4590", "#08306b", "#08306b"];
+  const LOW = 15, LOWCOL = "#8d9aa8";
+  const RAMP = ["#3fb0a8", "#2a93c4", "#2a6fc0", "#3a4fb0", "#4b2f9c", "#3a1670"];
+  // Each reach's colours, widths and opacities by colour mode, as style expressions on its tile's properties
+  // (map_tiles.js, tiles.py; until 2026-11-30 worked out here per reach): the same sums. cd (the drainage colour paled
+  // for order 1-2) and lc (the label colour) come from tiles.py; the "When" colours (cm, wm, om) read the reach's
+  // half-month string hm (troutcal.calendar: the fish score x that half-month's calendar score, one character each,
+  // D.tiles.alpha), so they need no sum here. Reaches lying in a lake carry lk (drawn only while the Lakes layer is off).
+  const OC = ["max", 1, ["min", 7, ["to-number", ["get", "o"], 1]]];
+  const WO = ["at", OC, ["literal", W]], OPO = ["at", OC, ["literal", OP]];
+  const rampX = v => ["step", v, LOWCOL, ...RAMP.flatMap((c, i) => [LOW + (100 - LOW) * i / RAMP.length, c])];
+  const wX = v => ["case", ["<", v, LOW], WO, ["max", WO, ["+", 1.6, ["/", ["*", 2.4, ["-", v, LOW]], 100 - LOW]]]];
+  const oX = v => ["case", ["<", v, LOW], ["*", OPO, 0.6], OPO];
+  // the score the fish colours show (the key's Wild / Stocked / Best toggle, kept by map_filter.js: the user,
+  // 2026-12-01): the fish score fs (the wild-trout score), the stocked-trout score ss (stocked.py; -1 where a reach has
+  // none: gray, as under LOW) or the better of the two; for "When" the half-month's of each (hm, hs: tiles.py)
+  const scoreK = () => window.streamFilter ? streamFilter.score() : "";
+  const FSV0 = ["to-number", ["get", "fs"], 0], SSV0 = ["to-number", ["get", "ss"], -1];
+  const SV = () => ({s: SSV0, b: ["max", FSV0, SSV0]})[scoreK()] || FSV0;
+  const calOf = key => ["index-of", ["slice", ["coalesce", ["get", key], ""], calH, calH + 1], D.tiles.alpha];
+  const calV = () => scoreK() === "s" ? ["case", ["has", "ss"], ["max", 0, calOf("hs")], -1]
+    : scoreK() === "b" ? ["max", 0, calOf("hm"), calOf("hs")] : ["max", 0, calOf("hm")];
+  const PX = k => ({co: ["to-color", ["at", OC, ["literal", BLUE]]], cf: rampX(SV()), wd: WO, wo: WO, wf: wX(SV()), od: OPO, oo: OPO,
+                    of: oX(SV()), cm: rampX(calV()), wm: wX(calV()), om: oX(calV())})[k] || ["get", k];
+  const FALL_KINDS = ["fall", "cascade", "swim", "likely", "possible", "uncheck"];
+  // a fall's icon size: bigger for a taller fall (hm, metres), from 0.62 to 1.12 at 150 ft
+  const FALL_SIZE = ["+", 0.62, ["/", ["min", ["*", ["coalesce", ["get", "hm"], 4], 3.28084], 150], 300]];
+  // the waterfall and swimming icons (44 px, shown at 22): a waterfall, a lighter cascade, a swimmer for a known
+  // swimming hole, a paler one for a likely plunge pool; on a white disc in a bold dashed ring, what only the terrain
+  // shows: an unmapped fall (blue), a possible pool (teal)
+  function fallIcon(kind) {
+    const S = 44, c = document.createElement("canvas");
+    c.width = c.height = S;
+    const g = c.getContext("2d");
+    const ring = (fill, stroke, w, dash) => { g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 3, 0, 7); g.fillStyle = fill; g.fill();
+      g.lineWidth = w; g.strokeStyle = stroke; if (dash) g.setLineDash(dash); g.stroke(); g.setLineDash([]); };
+    g.lineCap = "round"; g.lineJoin = "round";
+    if (kind === "uncheck") {
+      ring("#fff", "#1971c2", 3.5, [5, 3]);
+      g.strokeStyle = "#1971c2"; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(12, 13); g.lineTo(26, 13); g.quadraticCurveTo(30, 13, 30, 18); g.lineTo(30, 30); g.stroke();
+      g.beginPath(); g.moveTo(24, 18); g.lineTo(24, 30); g.stroke();
+      g.beginPath(); g.moveTo(13, 34); g.quadraticCurveTo(18, 30, 22, 34); g.quadraticCurveTo(27, 38, 32, 34); g.stroke();
+    } else if (kind === "fall" || kind === "cascade") {
+      ring(kind === "fall" ? "#1971c2" : "#4dabf7", "#fff", 3);
+      g.strokeStyle = "#fff"; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(12, 13); g.lineTo(26, 13); g.quadraticCurveTo(30, 13, 30, 18); g.lineTo(30, 30); g.stroke();
+      g.beginPath(); g.moveTo(24, 18); g.lineTo(24, 30); g.stroke();
+      g.beginPath(); g.moveTo(13, 34); g.quadraticCurveTo(18, 30, 22, 34); g.quadraticCurveTo(27, 38, 32, 34); g.stroke();
+    } else if (kind === "possible") {
+      ring("#fff", "#0c8599", 3.5, [5, 3]);
+      g.strokeStyle = "#0c8599"; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(12, 24); g.quadraticCurveTo(17, 19, 22, 24); g.quadraticCurveTo(27, 29, 32, 24); g.stroke();
+    } else {
+      ring(kind === "swim" ? "#0c8599" : "#15aabf", "#fff", 3);
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(28, 15, 4, 0, 7); g.fill();
+      g.strokeStyle = "#fff"; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(11, 25); g.quadraticCurveTo(16, 20, 21, 25); g.quadraticCurveTo(26, 30, 32, 25); g.stroke();
+      g.beginPath(); g.moveTo(11, 32); g.quadraticCurveTo(16, 27, 21, 32); g.quadraticCurveTo(26, 37, 32, 32); g.stroke();
+    }
+    return g.getImageData(0, 0, S, S);
+  }
+  window.fallIcon = fallIcon;         // map_shell.js: the list's icons
+  const labelPts = {type: "FeatureCollection", features: []};
+  D.drains.forEach(d => {
+    if (!d.lab) return;
+    labelPts.features.push({type: "Feature", geometry: {type: "Point", coordinates: [d.lab[1], d.lab[0]]},
+      properties: {name: d.name, d: d.name, kind: "drainage", c: d.dark, rank: -(d.km2 || 0)}});
+    (d.forks || []).forEach(f => {
+      if (f.name === d.name || d.forks.length < 2 || f.name.includes("unnamed fork")) return;
+      labelPts.features.push({type: "Feature", geometry: {type: "Point", coordinates: [f.lab[1], f.lab[0]]},
+        properties: {name: f.name, d: d.name, kind: "fork", c: d.dark, rank: -f.km2}});
+    });
+  });
+
+  // ---- map + terrain ----
+  const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
+  const raster = (tiles, attribution, maxzoom = 19) => ({type: "raster", tiles: [tiles], tileSize: 256, attribution, maxzoom});
+  const DEM = {type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+               encoding: "terrarium", tileSize: 256, maxzoom: 15,
+               attribution: "Terrain: Mapzen / AWS Terrain Tiles (USGS 3DEP)"};
+  const BASES = [
+    ["gray", "Light gray + terrain (default)", raster(`${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`, "Esri, HERE, Garmin", 16)],
+    ["sat", "Satellite (Esri)", raster(`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, "Esri, Maxar, Earthstar Geographics")],
+    ["topo", "USGS Topo (its own streams)", raster("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}", "USGS The National Map", 16)],
+    // the 2D map's fourth, with the credit OpenTopoMap's terms ask for
+    ...(FLAT ? [["otm", "OpenTopoMap", {type: "raster", tiles: ["a", "b", "c"].map(s => `https://${s}.tile.opentopomap.org/{z}/{x}/{y}.png`),
+      tileSize: 256, maxzoom: 17, attribution: "Map data: © <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> " +
+      "contributors, SRTM | Map display: © <a href='https://opentopomap.org'>OpenTopoMap</a> " +
+      "(<a href='https://creativecommons.org/licenses/by-sa/3.0/'>CC-BY-SA</a>)"}]] : []),
+  ];
+  const style = {
+    version: 8,
+    // the label fonts (Noto Sans, protomaps.github.io/basemaps-assets, SIL OFL) from the site's lib/: Latin-1, Latin
+    // Extended-A and punctuation, all the labels use; an absolute address, as MapLibre may fetch it from a worker. Their
+    // folders are named with hyphens for spaces (no spaces in the site's paths): transformRequest below
+    glyphs: new URL("../lib/glyphs/", location.href).href + "{fontstack}/{range}.pbf",
+    sources: Object.fromEntries([...BASES.map(([k, , s]) => [k, s]),
+      ["labels", raster(`${ESRI}/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, "Esri", 16)],
+      ["dem", DEM], ["hs", {...DEM}]]),
+    layers: [
+      {id: "bg", type: "background", paint: {"background-color": "#eef0f2"}},
+      ...BASES.map(([k], i) => ({id: "base-" + k, type: "raster", source: k, layout: {visibility: i ? "none" : "visible"}})),
+      {id: "hillshade", type: "hillshade", source: "hs", paint: {"hillshade-exaggeration": 0.45,
+        "hillshade-shadow-color": "#4a5563", "hillshade-highlight-color": "#ffffff", "hillshade-accent-color": "#6b7785"}},
+    ],
+    ...(FLAT ? {} : {terrain: {source: "dem", exaggeration: 1.6}}),
+    sky: {"sky-color": "#a9c9e8", "horizon-color": "#e9eef3", "fog-color": "#eef2f5", "sky-horizon-blend": 0.6,
+          "horizon-fog-blend": 0.7, "fog-ground-blend": 0.85, "atmosphere-blend": 0.6},
+  };
+  const bb = D.tiles.view;    // the drainage outlines' bounds (tiles.py)
+  const fontDir = url => url.replace(/\/glyphs\/([^/]+)\//, (m, f) => "/glyphs/" + decodeURIComponent(f).replace(/[ ,]+/g, "-") + "/");
+  const map = new maplibregl.Map({container: "map", style, bounds: [[bb[0], bb[1]], [bb[2], bb[3]]],
+    transformRequest: (url, kind) => ({url: kind === "Glyphs" ? fontDir(url) : url}),
+    fitBoundsOptions: {padding: 30}, pitch: FLAT ? 0 : 50, bearing: FLAT ? 0 : -12, maxPitch: FLAT ? 0 : 80,
+    dragRotate: !FLAT, touchPitch: !FLAT,
+    // MapLibre's own credit link, as its default credits have it (options given here replace those defaults)
+    attributionControl: {compact: true, customAttribution: '<a href="https://maplibre.org/" target="_blank">MapLibre</a>'}});
+  window.map3d = map;   // handy from the browser console
+  // the tiled layers: the sources added below for them read map.pmtiles (map_tiles.js)
+  StreamsTiles.attach(map, D);
+  // MapLibre fires "load" from a frame drawn once every tile has settled, and a tile that fails asks for no frame: with
+  // no connection (every Esri tile failing) the map was left loaded without its "load", so without its layers. Until
+  // then a failed tile asks for one (and its error is still logged, as MapLibre does when nothing listens)
+  let started = false;
+  map.once("load", () => { started = true; });
+  map.on("error", e => { console.error(e && e.error ? e.error : e); if (!started) map.triggerRepaint(); });
+  if (FLAT) map.touchZoomRotate.disableRotation();
+  // the map search (map_search.js): in the shell's bar (map_shell.js), else a button heading the controls at the top
+  // left; a feature it finds opens its popup
+  // as a tap would (openAt, set by wireInteraction), its layer turned on first if it was off
+  const search = window.streamSearch ? streamSearch.init({map, D, open: (...a) => { if (openAt) openAt(...a); },
+    layerOn: k => { const cb = document.querySelector(`input[data-o="${k}"]`);
+                    if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event("change", {bubbles: true})); } },
+    // a result isolated ({m: the stream's reaches, lake: its id, d: its drainage}) or, with null, no longer (map3d.html iso)
+    isolate: s => { iso = s; if (s) focus = null; if (map.getLayer("iso-glow")) restyle(); }}) : null;
+  map.addControl(new maplibregl.NavigationControl({visualizePitch: !FLAT, showCompass: !FLAT}), "top-left");
+  map.addControl(new maplibregl.FullscreenControl(), "top-left");
+  // "my location", as on the 2D map: a dot that follows you once the browser has a fix
+  map.addControl(new maplibregl.GeolocateControl({positionOptions: {enableHighAccuracy: true}, trackUserLocation: true}),
+                 "top-left");
+  // the credits start folded behind their "i" button (MapLibre shows them open until the map is first dragged, which
+  // on a phone covers the corner of the map)
+  map.once("idle", () => document.querySelectorAll(".maplibregl-ctrl-attrib.maplibregl-compact-show").forEach(e => {
+    e.classList.remove("maplibregl-compact-show"); e.removeAttribute("open"); }));
+  map.addControl(new maplibregl.ScaleControl({unit: "imperial"}), "bottom-right");
+  // the 2D map's tools (map_tools.js): measuring, the pointer's coordinates (flat), the creek profile viewer's spot
+  if (window.mapTools) { mapTools.measure(map); if (FLAT) mapTools.coords(map); }
+  const showPin = window.mapTools ? mapTools.pin(map, D.tiles.view) : () => {};
+
+  let mode = "d", focus = null;
+  const LO_OP = 0.85;             // streams-lo's opacity (dimmed with the others by the focus and "Similar streams")
+  let openAt = null;   // opens a feature's popup (wireInteraction)
+  let calH = null;     // the half-month the fish colours are for (the trout calendar's "When"; null: any time)
+  const focusMul =() => focus ? ["case", ["==", ["get", "d"], focus], 1, 0.1] : 1;
+  // a search result isolated (map_search.js; the user 2026-12-02: "when i search for a stream or lake i want it to get
+  // isolated like this", the drainage focus): the stream (iso.m, its reaches) or the lake (iso.lake, its id) at full
+  // strength, the rest of its drainage (iso.d) at 0.45, everything else dimmed as the focus dims it; the × in the
+  // search or a tap on the map clears it
+  let iso = null;
+  const isoMul = (inD = 0.45, out = 0.1) => {
+    if (!iso) return 1;
+    const c = [].concat(iso.m ? [iso.m, 1] : [], iso.d ? [["==", ["get", "d"], iso.d], inD] : []);
+    return c.length ? ["case", ...c, out] : out;
+  };
+  // the lakes' fill and edges: a trout species chosen dims the lakes without it (map_filter.js); a lake isolated, the others
+  const lakePaint = () => {
+    if (!map.getLayer("lakes")) return;
+    const lx = window.streamFilter && streamFilter.lakeExpr(), il = iso && iso.lake != null ? ["==", ["id"], iso.lake] : null;
+    map.setPaintProperty("lakes", "fill-opacity", il ? ["case", il, 0.75, 0.12] : lx ? ["case", lx, 0.55, 0.12] : 0.55);
+    ["lakes-o", "lakes-dry"].forEach(id => { if (map.getLayer(id))
+      map.setPaintProperty(id, "line-opacity", il ? ["case", il, 1, 0.25] : lx ? ["case", lx, 1, 0.3] : 1); });
+    ["iso-lake-c", "iso-lake"].forEach(id => { if (map.getLayer(id)) map.setFilter(id, il || ["boolean", false]); });
+  };
+  // the same for the streams unlike the reach whose "Similar streams" is on (map_specs.js): x dimTo
+  const likeMul = dimTo => { const e = window.streamSpecs && streamSpecs.expr(); return e ? ["case", e, 1, dimTo] : 1; };
+  // line width by zoom; `add` widens every stop (casings), since zoom curves can't be nested inside "+"
+  const HOVER = (px) => ["case", ["boolean", ["feature-state", "hover"], false], px, 0];   // widen the hovered line
+  // A reach's width by zoom, from its width in the colour mode (PX w*: 0.8 px for a small creek up to 5.4 for a big river,
+  // or the fish score's): [zoom, b, g, floor, af] gives b + (width - 0.8) x g, at least floor, plus `add` x af. Zoomed
+  // out the small streams are wider and the rivers narrower than they were (the user, 2026-12-01: "i still have to zoom
+  // in too far for the smaller streams to get larger", "i want the smaller streams to show up like this at further out
+  // zooms" of zoom 11.5, and at zoom 7.5 "it make the larger order streams look way too big"): a small creek 0.6 px at
+  // zoom 5, 1 at 7, 1.5 at 8, 2 at 9, 2.2 at 10, a river at most about 2.4 times that below zoom 10, the casings (add)
+  // narrower too; from zoom 11 the old widths (width x 1.5 at 11, 2.4 at 13, 4.5 at 16), small streams at least 2.3-2.6
+  // px to zoom 13
+  const ZW = [[5, 0.6, 0.15, 0, 0.35], [6, 0.8, 0.2, 0, 0.35], [7, 1.0, 0.25, 0, 0.35], [8, 1.5, 0.35, 0, 0.4],
+              [9, 2.0, 0.6, 0, 0.5], [10, 2.2, 0.9, 0, 0.75], [11, 1.2, 1.5, 2.3, 1], [12, 1.49, 1.86, 2.4, 1],
+              [13, 1.92, 2.4, 2.6, 1], [16, 3.6, 4.5, 0, 1]];
+  const zwStop = (k, add) => ([z, b, g, fl, af]) =>
+    [z, ["+", ["max", fl, ["+", b, ["*", ["max", 0, ["-", PX(k), 0.8]], g]]], ["*", add, af]]];
+  const zw = (k, add = 0) => ["interpolate", ["exponential", 1.5], ["zoom"], ...ZW.flatMap(zwStop(k, add))];
+  // streams-lo (drawn below zoom 10) by the same widths, so a creek keeps its width when it gets its own line
+  const loW = k => ["interpolate", ["exponential", 1.5], ["zoom"], ...ZW.filter(([z]) => z <= 10).flatMap(zwStop(k, 0))];
+  // Trails and roads that run beside a creek are drawn shifted to its far side so they don't cover it. 06_map.py tags
+  // those runs (sd = side: +1 right of the line's direction, -1 left; so = the creek's order; dm = metres apart); the
+  // shift is only what the two line widths need at each zoom. half(z) = half the trail / road width with its edge.
+  const at = (stops, z, base = 1) => {
+    if (z <= stops[0][0]) return stops[0][1];
+    for (let i = 1; i < stops.length; i++) {
+      const [z0, v0] = stops[i - 1], [z1, v1] = stops[i];
+      if (z <= z1) return v0 + (v1 - v0) * (base === 1 ? (z - z0) / (z1 - z0) : (base ** (z - z0) - 1) / (base ** (z1 - z0) - 1));
+    }
+    return stops[stops.length - 1][1];
+  };
+  const besideOffset = half => ["interpolate", ["linear"], ["zoom"], ...[10, 11, 12, 13, 14, 15, 16, 17].flatMap(z => {
+    const so = ["to-number", ["coalesce", ["get", "so"], 2]];
+    const zf = i => at(ZW.map(s => [s[0], s[i]]), z, 1.5);         // ZW's b, g, floor, af at this zoom (zw above)
+    const need = ["+", ["/", ["+", ["max", zf(3), ["+", zf(1), ["*", ["-", ["at", so, ["literal", W]], 0.8], zf(2)]]],
+                                ["case", [">=", so, 3], 2.6 * zf(4), 0]], 2], half(z) + 1];
+    return [z, ["*", ["coalesce", ["get", "sd"], 0],
+                // metres per pixel at 34° N: MapLibre's zoom is one behind Leaflet's at the same scale (512 px tiles),
+                // so it is 64750 / 2^z here, half the 2D map's 129500 / 2^z
+                ["max", 0, ["-", need, ["/", ["coalesce", ["get", "dm"], 0], 64750 / 2 ** z]]]]];
+  })];
+
+  // layer ids filled in by the load handler; wireInteraction() (outside it) hovers and clicks them
+  const roadCoreIds = [], trailLineIds = [];
+  let ROAD = {};
+  let layerPart = () => "";     // the layers for the 2D map's link (buildLayerPanel sets it, wireInteraction uses it)
+  let saveState = () => {}, restored = false;   // keeps the address and the storage up to date (wireInteraction)
+  let streamPopup = null;       // the stream popup open now (wireInteraction), which "Similar streams" closes
+  map.on("load", () => {
+    map.addLayer({id: "labels-ref", type: "raster", source: "labels", paint: {"raster-opacity": 0.55}});
+    const src = (id, data) => map.addSource(id, {type: "geojson", data});
+    map.addSource("streams", {type: "geojson", data: D.streams, generateId: true,
+                              attribution: "USGS NHD · " + ((D.lbl || {}).credits || "TNC Natural Flows · PRISM Group, Oregon State University")});
+    src("forks", D.forks); src("divides", D.divides); src("dlabels", labelPts);
+
+    // DEM color relief (05_score.py's hillshade.png per range) as raster tiles, relief.pmtiles (tiles.py relief()): only
+    // the view's tiles load, and only once the layer is on (one image source per range loaded every image at the start)
+    const reliefIds = [], RT = (D.tiles || {}).relief;
+    if (RT && window.StreamsTiles) {
+      map.addSource("relief", {type: "raster", url: StreamsTiles.archive("relief.pmtiles"), tileSize: RT.px || 512});
+      map.addLayer({id: "relief", type: "raster", source: "relief", layout: {visibility: "none"}, paint: {"raster-opacity": 0.75}});
+      reliefIds.push("relief");
+    }
+    // drainage tints and divides
+    map.addLayer({id: "fork-fill", type: "fill", source: "forks", paint: {"fill-color": ["get", "c"], "fill-opacity": 0.08}});
+    map.addLayer({id: "fork-line", type: "line", source: "forks",
+      paint: {"line-color": "#6b7785", "line-width": 0.8, "line-opacity": 0.5, "line-dasharray": [2, 3]}});
+    map.addLayer({id: "divide", type: "line", source: "divides",
+      paint: {"line-color": "#3d4651", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1, 13, 2], "line-opacity": 0.6}});
+
+    // overlays that sit under the streams
+    const ov = [];   // [id, label, symbol, layer ids, visible, called with on / off when switched]
+    // land ownership under the other land layers (map_land.js: 11c_land.py's land_data.js and 11d_parcels.py's
+    // parcels_data.js, loaded on first use)
+    // bedrock (11f_bedrock.py: the USGS State Geologic Map Compilation in a few rock classes), lowest of the overlays,
+    // with its key in its entry
+    const BK = (D.lbl || {}).bedrock_key || [];
+    if (D.bedrock && BK.length) {
+      src("bedrock", D.bedrock);
+      map.addLayer({id: "bedrock", type: "fill", source: "bedrock", layout: {visibility: "none"},
+        paint: {"fill-color": ["match", ["get", "r"], ...BK.flatMap(([k, , c]) => [k, c]), "#ced4da"], "fill-opacity": 0.45}});
+      map.addLayer({id: "bedrock-o", type: "line", source: "bedrock", minzoom: 10, layout: {visibility: "none"},
+        paint: {"line-color": "#495057", "line-width": 0.5, "line-opacity": 0.35}});
+      // one flex item (label.li is a flex row): the name, and the key below it a class to a line
+      ov.push(["bedrock", `<span>${esc(D.lbl.bedrock)}` + BK.map(([, l, c]) => `<span class="dm" style="display:block"><span style='color:${c}'>■</span> ${esc(l)}</span>`).join("") + `</span>`,
+               `<span style='color:${BK[0][2]}'>▧</span>`, ["bedrock", "bedrock-o"]]);
+    }
+    const land = window.landMaplibre ? landMaplibre(map, D) : null;
+    if (land) ov.push(["land", D.lbl.land, "<span style='color:#e03131'>▨</span>", land.ids, false, land.shown]);
+    if (D.fires) {
+      src("fires", D.fires);
+      map.addLayer({id: "fires", type: "fill", source: "fires", layout: {visibility: "none"},
+        paint: {"fill-color": ["get", "c"], "fill-opacity": 0.28, "fill-outline-color": ["get", "c"]}});
+      ov.push(["fires", "Fire perimeters since 2016", "<span style='color:#e8590c'>▧</span>", ["fires"]]);
+    }
+    [["wild_trout_waters", (D.lbl || {}).trout_waters || "CDFW Wild / Heritage Trout Waters", "#2b8a3e", 0.15],
+     ["wilderness", "Wilderness (no bikes)", "#5c940d", 0.06],
+     ["critical_habitat", "Critical habitat (not closure boundaries)", "#c92a2a", 0.22],
+     ["non_fs_land", "Non-Forest-Service land", "#e67700", 0.2],
+     ["cpad_restricted", (D.lbl || {}).access || "Restricted or no public access (CPAD)", "#d9480f", 0.25]].forEach(([k, label, c, op]) => {
+      if (!D[k]) return;
+      src(k, D[k]);
+      map.addLayer({id: k, type: "fill", source: k, layout: {visibility: "none"}, paint: {"fill-color": c, "fill-opacity": op}});
+      map.addLayer({id: k + "-o", type: "line", source: k, layout: {visibility: "none"}, paint: {"line-color": c, "line-width": 1.5}});
+      ov.push([k, label, `<span style='color:${c}'>▢</span>`, [k, k + "-o"]]);
+    });
+    // lakes (05d_lakes.py via maplakes.py): fill by fish record, a dashed edge where the lidar showed no level water
+    if (D.lakes) {
+      src("lakes", D.lakes);
+      map.addLayer({id: "lakes", type: "fill", source: "lakes", layout: {visibility: "none"},
+        paint: {"fill-color": ["get", "c"], "fill-opacity": 0.55}});
+      map.addLayer({id: "lakes-o", type: "line", source: "lakes", filter: ["!", ["get", "dry"]], layout: {visibility: "none"},
+        paint: {"line-color": ["get", "e"], "line-width": 1.2}});
+      map.addLayer({id: "lakes-dry", type: "line", source: "lakes", filter: ["get", "dry"], layout: {visibility: "none"},
+        paint: {"line-color": ["get", "e"], "line-width": 1.4, "line-dasharray": [3, 2]}});
+      // a lake the search isolated: a white edge and a dark one inside it (lakePaint sets the filter)
+      map.addLayer({id: "iso-lake-c", type: "line", source: "lakes", filter: ["boolean", false], layout: {visibility: "none"},
+        paint: {"line-color": "#ffffff", "line-width": 6, "line-opacity": 0.9}});
+      map.addLayer({id: "iso-lake", type: "line", source: "lakes", filter: ["boolean", false], layout: {visibility: "none"},
+        paint: {"line-color": "#0b3d91", "line-width": 2.6}});
+      ov.push(["lakes", D.lake_legend || ("Lakes: <span style='color:#1c7ed6'>■</span> game fish <span style='color:#adb5bd'>■</span> none listed " +
+               "<span style='color:#a5d8ff'>■</span> no record"), "<span style='color:#1c7ed6'>■</span>", ["lakes", "lakes-o", "lakes-dry", "iso-lake-c", "iso-lake"], true]);
+    }
+    if (D.lake_depth) {
+      src("lake_depth", D.lake_depth);
+      map.addLayer({id: "lake-depth", type: "line", source: "lake_depth", layout: {visibility: "none"},
+        paint: {"line-color": "#1864ab", "line-opacity": 0.85,
+                "line-width": ["case", ["==", ["%", ["get", "depth_m"], 10], 0], 1.6, 0.8]}});
+      ov.push(["lake_depth", "Lake depth contours (measured surveys)", "<span style='color:#1864ab'>〰</span>", ["lake-depth"]]);
+    }
+
+    // streams: white casing on order 3+, then the coloured lines, big rivers drawn last
+    // the smaller streams before their own zoom (tiles.py streams-lo, the user 2026-12-01: "i like how it shows how much
+    // water there is around", then "why when im zoomed out the smaller streams still dissapear"): under all the others
+    // up to zoom 10, where every reach has its own line, in the colours of the colour mode (restyle) and widened by
+    // order as the zoomed-in map (loW)
+    if (window.StreamsTiles && ((D.tiles || {}).layers || []).includes("streams-lo"))
+      map.addLayer({id: "streams-lo", type: "line", source: "vt", "source-layer": "streams-lo", maxzoom: 10,
+        layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
+        paint: {"line-color": PX("cd"), "line-width": loW("wd"), "line-opacity": LO_OP}});
+    // the best remote trout water (fish score 55+), a wide orange band under the streams, as the 2D map had it
+    map.addLayer({id: "best", type: "line", source: "streams", layout: {visibility: "none", "line-cap": "round", "line-join": "round"},
+      filter: ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]]],
+      paint: {"line-color": "#e8590c", "line-width": 6, "line-opacity": 0.55}});
+    if (reliefIds.length) ov.push(["relief", "DEM color relief (USGS 3DEP, 33 ft cells)", "<span style='color:#a0522d'>▦</span>", reliefIds, false]);
+    ov.push(["best", "Best remote trout water (score ≥ 55)", "<span style='color:#e8590c'>━</span>", ["best"], false]);
+    map.addLayer({id: "halo", type: "line", source: "streams", filter: [">=", ["get", "o"], 3],
+      layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
+      paint: {"line-color": "#ffffff", "line-width": zw("wd", 2.6), "line-opacity": 0.85}});
+    map.addLayer({id: "like-glow", type: "line", source: "streams", filter: ["boolean", false],
+      layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
+      paint: {"line-color": "#ffd43b", "line-width": zw("wd", 7), "line-opacity": 0.9}});
+    // a stream the search isolated: a white casing under its reaches (restyle sets the filter)
+    map.addLayer({id: "iso-glow", type: "line", source: "streams", filter: ["boolean", false],
+      layout: {"line-cap": "round", "line-join": "round"},
+      paint: {"line-color": "#ffffff", "line-width": zw("wd", 6), "line-opacity": 0.95}});
+    map.addLayer({id: "streams", type: "line", source: "streams",
+      layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
+      paint: {"line-color": ["get", "cd"], "line-width": zw("wd", HOVER(3)), "line-opacity": PX("od")}});
+    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["streams-lo", "halo", "like-glow", "iso-glow", "streams"], true],
+               ["basins", "Drainage outlines &amp; names", "<span style='color:#3d4651'>▭</span>",
+                ["fork-fill", "fork-line", "divide", "dlab", "flab"], true]);
+
+    // Access roads (02e_access.py): one layer per what it takes to get up them, cased lines (light centre, dark edge)
+    // between the streams and the trails. class: [label, centre, edge, dash, min zoom, on by default]
+    ROAD = {
+      paved: ["Paved: any car", "#ffffff", "#7a828c", null, 10, false],
+      graded: ["Graded dirt: car OK when dry", "#f3d9a4", "#8a6d3b", null, 10, false],
+      high_clearance: ["Rough dirt: high clearance", "#ffc078", "#b35900", null, 10, false],
+      "4wd": ["Very rough: 4WD only", "#ffa8a8", "#a51d2d", [3, 2], 10, false],
+      bike: ["Closed to cars, open to bikes", "#b2f2bb", "#2b8a3e", [3, 2], 10, false],
+      dirt: ["Dirt road, condition unknown", "#e9ecef", "#7a828c", [1.5, 2], 11, false],
+      closed: ["Closed: fire closure", "#ffc9c9", "#c92a2a", [2, 2], 10, false],
+    };
+    if (D.roads) {
+      map.addSource("roads", {type: "geojson", data: D.roads, generateId: true,
+        attribution: "Roads, parking © <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors · USFS"});
+      const rw3 = (add, hov = 0) => ["interpolate", ["linear"], ["zoom"], ...[[10, 1.2], [13, 2.8], [16, 5]].flatMap(([z, w]) =>
+        [z, ["+", w + add, hov ? ["case", ["boolean", ["feature-state", "hover"], false], hov, 0] : 0]])];
+      const roadOff = besideOffset(z => (at([[10, 1.2], [13, 2.8], [16, 5]], z) + 2.2) / 2);
+      const roadClasses = new Set(D.tiles.classes.roads);
+      Object.entries(ROAD).forEach(([c, [label, core, edge, dash, minz, on]]) => {
+        if (!roadClasses.has(c)) return;          // a class the area has no road of isn't listed (as on the 2D map)
+        const vis = on ? "visible" : "none";
+        map.addLayer({id: "road-edge-" + c, type: "line", source: "roads", minzoom: minz, filter: ["==", ["get", "c"], c],
+          layout: {visibility: vis, "line-cap": "round", "line-join": "round"},
+          paint: {"line-color": edge, "line-width": rw3(2.2, 3), "line-opacity": 0.9, "line-offset": roadOff}});
+        map.addLayer({id: "road-core-" + c, type: "line", source: "roads", minzoom: minz, filter: ["==", ["get", "c"], c],
+          layout: {visibility: vis, "line-join": "round"},
+          paint: {"line-color": core, "line-width": rw3(0), "line-offset": roadOff, ...(dash ? {"line-dasharray": dash} : {})}});
+        roadCoreIds.push("road-core-" + c);
+        ov.splice(2, 0, ["road-" + c, "Roads: " + label, `<span class="rsym" style="background:${core};border-color:${edge}` +
+                         `${dash ? ";border-style:dashed" : ""}"></span>`, ["road-edge-" + c, "road-core-" + c], on]);
+      });
+    }
+    // fire closure areas (LA County's Eaton Fire closures), on by default
+    if (D.closure_areas) {
+      src("closure_areas", D.closure_areas);
+      map.addLayer({id: "closure-fill", type: "fill", source: "closure_areas", paint: {"fill-color": "#c92a2a", "fill-opacity": 0.1}});
+      map.addLayer({id: "closure-line", type: "line", source: "closure_areas",
+        paint: {"line-color": "#c92a2a", "line-width": 2, "line-dasharray": [3, 2]}});
+      ov.splice(2, 0, ["closures-fire", "Fire closure areas (Eaton Fire)", "<span style='color:#c92a2a'>▧</span>",
+                       ["closure-fill", "closure-line"], false]);
+    }
+    // Trails and fire roads (02d_trails.py): brown dashes on a white edge, above the streams; more detail with each
+    // zoom level: rank 1 hiking routes and named trails (z10+), 2 named fire roads (z11+), 3 unnamed trails (z12+),
+    // 4 unnamed fire roads (z13+). Fire roads: longer dashes, a little wider. Closed or private: faded.
+    const trailIds = [];
+    if (D.trails) {
+      map.addSource("trails", {type: "geojson", data: D.trails, generateId: true,
+        attribution: "Trails &amp; PCT © <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors · USGS National Digital Trails · USFS"});
+      const MINZ = {1: 10, 2: 11, 3: 12, 4: 13};
+      const tw3 = (f, add = 0) => ["interpolate", ["linear"], ["zoom"], 10, f + add, 13, 2.2 * f + add, 16, 3.2 * f + add];
+      const trailOff = k => besideOffset(z => (at([[10, 1], [13, 2.2], [16, 3.2]], z) * (k === "trail" ? 1 : 1.25) + 3.6) / 2);
+      // rank 4 trails are the possibly unofficial paths: more than half of all trail pieces, and they were never drawn
+      const combos = [[4, "trail"], [4, "fire road"], [3, "trail"], [2, "fire road"], [1, "fire road"], [1, "trail"]];
+      const flt = (rk, k) => ["all", ["==", ["get", "rk"], rk], ["==", ["get", "k"], k]];
+      const tid = (pre, rk, k) => `${pre}-${rk}-${k === "trail" ? "t" : "f"}`;
+      combos.forEach(([rk, k]) => {
+        map.addLayer({id: tid("trail-halo", rk, k), type: "line", source: "trails", minzoom: MINZ[rk], filter: flt(rk, k),
+          layout: {"line-cap": "round", "line-join": "round"},
+          paint: {"line-color": "#ffffff", "line-width": tw3(k === "trail" ? 1 : 1.25, 2.4), "line-offset": trailOff(k),
+                  "line-opacity": ["case", ["==", ["get", "cl"], 1], 0.35, 0.75]}});
+        trailIds.push(tid("trail-halo", rk, k));
+      });
+      // mountain bike access (02d_trails.py) as the colour of a wider edge under the trail line; unknown: none
+      const bikeIds = [];
+      combos.forEach(([rk, k]) => {
+        map.addLayer({id: tid("trail-bike", rk, k), type: "line", source: "trails", minzoom: MINZ[rk],
+          filter: ["all", flt(rk, k), ["!=", ["coalesce", ["get", "b"], "unknown"], "unknown"]],
+          layout: {"line-cap": "round", "line-join": "round"},
+          paint: {"line-color": ["match", ["get", "b"], "yes", "#37b24d", "likely", "#a9e34b", "unlikely", "#ffa94d", "no",
+                                 "#f03e3e", "#ffffff"],
+                  "line-width": tw3(k === "trail" ? 1 : 1.25, 3.6), "line-offset": trailOff(k),
+                  "line-opacity": ["case", ["==", ["get", "cl"], 1], 0.35, 0.85]}});
+        bikeIds.push(tid("trail-bike", rk, k));
+      });
+      combos.forEach(([rk, k]) => {
+        map.addLayer({id: tid("trail-line", rk, k), type: "line", source: "trails", minzoom: MINZ[rk], filter: flt(rk, k),
+          layout: {"line-join": "round"},
+          paint: {"line-color": k === "trail" ? "#5c3317" : "#7a5a3a",
+                  "line-width": ["interpolate", ["linear"], ["zoom"], ...[[10, 1], [13, 2.2], [16, 3.2]].flatMap(([z, m]) =>
+                    [z, ["+", m * (k === "trail" ? 1 : 1.25), HOVER(2)]])],
+                  "line-dasharray": k !== "trail" ? [5, 1.8] : rk === 4 ? [0.8, 2.2] : [2.6, 1.8], "line-offset": trailOff(k),
+                  "line-opacity": ["case", ["==", ["get", "cl"], 1], 0.4, ["==", ["get", "f"], 1], 0.75, 1]}});
+        trailIds.push(tid("trail-line", rk, k));
+        trailLineIds.push(tid("trail-line", rk, k));
+      });
+      ov.splice(2, 0, ["trails", "Trails &amp; fire roads", "<span style='color:#5c3317;font-weight:700'>┅</span>",
+                       trailIds, false],
+                ["bike", "Mountain bike access on trails", "<span class='bksym'></span>", bikeIds, false]);
+    }
+    // Pacific Crest Trail: thin dark dashed line on a soft yellow band, above the streams
+    if (D.pct) {
+      src("pct", D.pct);
+      const pw = (base) => ["interpolate", ["exponential", 1.4], ["zoom"], 8, base * 0.8, 11, base * 1.1, 14, base * 1.5, 16, base * 1.9];
+      map.addLayer({id: "pct-glow", type: "line", source: "pct", layout: {"line-cap": "round", "line-join": "round"},
+        paint: {"line-color": "#ffd43b", "line-width": pw(7), "line-opacity": 0.45, "line-blur": 1}});
+      map.addLayer({id: "pct-casing", type: "line", source: "pct", layout: {"line-cap": "round", "line-join": "round"},
+        paint: {"line-color": "#ffffff", "line-width": pw(3.4), "line-opacity": 0.9}});
+      map.addLayer({id: "pct-core", type: "line", source: "pct", layout: {"line-join": "round"},
+        paint: {"line-color": "#1d1d1f", "line-width": pw(1.8), "line-dasharray": [3.5, 2.5]}});
+      ov.splice(2, 0, ["pct", (D.lbl || {}).long_trail || "Pacific Crest Trail",
+        "<span style='color:#1d1d1f;text-shadow:0 0 3px #ffd43b,0 0 3px #ffd43b;font-weight:700'>━</span>",
+        ["pct-glow", "pct-casing", "pct-core", "pct-label-11", "pct-label-12", "pct-label-13"], true]);
+    }
+
+    // overlays on top of the streams
+    if (D.closures) {
+      src("closures", D.closures);
+      map.addLayer({id: "closures", type: "line", source: "closures", layout: {visibility: "none", "line-cap": "round"},
+        paint: {"line-color": ["case", ["==", ["slice", ["get", "severity"], 0, 4], "full"], "#c92a2a", "#f76707"],
+                "line-width": 5, "line-opacity": 0.85}});
+      ov.push(["closures", `Road closures (fetched ${esc(D.closures_fetched)})`, "<span style='color:#c92a2a'>▬</span>", ["closures"]]);
+    }
+    const pools = {type: "FeatureCollection", features: D.drops.features.filter(f => f.properties.pool).map(f => ({
+      type: "Feature", geometry: {type: "Point", coordinates: f.properties.pool}, properties: {s: f.properties.s}}))};
+    src("drops", D.drops); src("pools", pools);
+    Object.entries(D.drop_colors).forEach(([k, c], i) => {
+      const id = "drop" + i;
+      map.addLayer({id: id + "-pool", type: "circle", source: "pools", filter: ["==", ["get", "s"], k], layout: {visibility: "none"},
+        paint: {"circle-radius": 3, "circle-color": "#0b7285", "circle-stroke-color": "#fff", "circle-stroke-width": 1}});
+      map.addLayer({id, type: "circle", source: "drops", filter: ["==", ["get", "s"], k], layout: {visibility: "none"},
+        paint: {"circle-radius": ["+", 3, ["/", ["min", ["get", "h"], 80], 8]], "circle-color": c, "circle-opacity": 0.75,
+                "circle-stroke-color": "#fff", "circle-stroke-width": 1.2}});
+      ov.push([id, "Drops: " + k, `<span style='color:${c}'>●</span>`, [id, id + "-pool"]]);
+    });
+    // Waterfalls and swimming holes (the user, 2026-12-01, option 3 of falls-swim): an icon by kind (06_map.py ic: a
+    // waterfall, a cascade, a known swimming hole, a likely plunge pool; dashed for what only the terrain shows, an
+    // unmapped fall or a possible pool: "the unmapped ones are critical to include"), bigger for a taller fall; where they crowd the higher rank (rk) shows; names and heights (lb) from zoom 10.5.
+    // One switch for both layers. The icons are drawn here (fallIcon), and the sheet's list (map_shell.js) uses them.
+    FALL_KINDS.forEach(k => { if (!map.hasImage("fi-" + k)) map.addImage("fi-" + k, fallIcon(k), {pixelRatio: 2}); });
+    const fallLayout = {visibility: "none", "icon-image": ["concat", "fi-", ["coalesce", ["get", "ic"], "fall"]],
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 7, ["*", 0.8, FALL_SIZE], 13, ["*", 1.2, FALL_SIZE]],
+      "symbol-sort-key": ["-", 0, ["coalesce", ["get", "rk"], 0]], "icon-allow-overlap": true,
+      "icon-padding": 1, "text-field": ["step", ["zoom"], "", 10.5, ["coalesce", ["get", "lb"], ""]], "text-size": 11.5,
+      "text-font": ["Noto Sans Medium"], "text-offset": [0, 1.25], "text-anchor": "top", "text-optional": true,
+      "text-max-width": 9, "text-line-height": 1.1};
+    const fallPaint = {"text-color": "#0b3d91", "text-halo-color": "#fff", "text-halo-width": 1.6};
+    // Which icons a zoom shows: never one hiding another (the user, 2026-12-01: "when i zoom in the icon disappears, i
+    // dont want this to happen"; icons that collided hid each other below zoom 12, so one could show at a zoom and be
+    // gone at the next), but fewer far out, by the rank 06_map.py gives (rk: the height or drop in ft up to 300, +60 a
+    // swimming hole, +25 a likely or possible pool, +8 a source, +10 a name): 90 and up below zoom 8, 60 at 8, 45 at
+    // 9, all from 10. The least rank only falls as the map zooms in, so an icon once shown stays (option C of
+    // falls-swim/zoom-out-icons; B, every icon at every zoom, is this filter left out)
+    const fallFilter = [">=", ["coalesce", ["get", "rk"], 0], ["step", ["zoom"], 90, 8, 60, 9, 45, 10, 0]];
+    const fallIds = [];
+    if (D.unmapped) {
+      src("unmapped", D.unmapped);
+      map.addLayer({id: "unmapped", type: "symbol", source: "unmapped", filter: fallFilter, layout: fallLayout, paint: Object.assign({}, fallPaint, {"text-color": "#495057"})});
+      fallIds.push("unmapped");
+    }
+    src("falls", D.falls);
+    map.addLayer({id: "falls", type: "symbol", source: "falls", filter: fallFilter, layout: fallLayout, paint: fallPaint});
+    fallIds.push("falls");
+    ov.push(["falls", (D.lbl || {}).falls || "Waterfalls & swimming holes", "<span style='color:#1971c2'>◆</span>", fallIds]);
+    if (D.gauges) {
+      src("gauges", D.gauges);
+      map.addLayer({id: "gauges", type: "circle", source: "gauges", layout: {visibility: "none"},
+        paint: {"circle-radius": 7, "circle-color": ["get", "c"], "circle-stroke-color": "#212529", "circle-stroke-width": 1.2}});
+      ov.push(["gauges", ((D.lbl || {}).gauges || "Stream gauges, USGS + CDEC") + ` (${(D.lbl || {}).gauges_when || "live"})`, "<span style='color:#1c7ed6'>▲</span>", ["gauges"]]);
+    }
+    if (D.trout) {   // 11_context.py: CDFW surveys and stocking, iNaturalist sightings
+      map.addSource("trout", {type: "geojson", data: D.trout, attribution: (D.lbl || {}).trout_ev ? "iNaturalist" + (/CDFW/.test(D.lbl.trout_ev) ? " · CDFW" : "") : "CDFW · iNaturalist"});
+      map.addLayer({id: "trout", type: "circle", source: "trout", layout: {visibility: "none"},
+        paint: {"circle-radius": ["get", "r"], "circle-color": ["get", "c"], "circle-stroke-color": "#fff", "circle-stroke-width": 1.2}});
+      ov.push(["trout", (D.lbl || {}).trout_ev || "Trout evidence: CDFW surveys (red = none found), stocking, iNaturalist", "<span style='color:#2b8a3e'>●</span>", ["trout"]]);
+    }
+    if (D.springs) {
+      src("springs", D.springs);
+      map.addLayer({id: "springs", type: "circle", source: "springs", layout: {visibility: "none"},
+        paint: {"circle-radius": 3.5, "circle-color": "#66d9e8", "circle-stroke-color": "#0b7285", "circle-stroke-width": 1}});
+      ov.push(["springs", "Springs and seeps (NHD)", "<span style='color:#1098ad'>●</span>", ["springs"]]);
+    }
+    // trailheads (z11+) and parking (z12+), 02e_access.py
+    if (D.parking) {
+      src("pois", D.parking);
+      map.addLayer({id: "poi-parking", type: "circle", source: "pois", minzoom: 12, filter: ["==", ["get", "k"], "parking"],
+        paint: {"circle-radius": 8, "circle-color": "#1c7ed6", "circle-stroke-color": "#fff", "circle-stroke-width": 1.5}});
+      map.addLayer({id: "poi-trailhead", type: "circle", source: "pois", minzoom: 11, filter: ["==", ["get", "k"], "trailhead"],
+        paint: {"circle-radius": 8.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5,
+                "circle-color": ["case", ["in", "closed", ["downcase", ["coalesce", ["get", "st"], ""]]], "#868e96", "#2b8a3e"]}});
+      // official fishing access sites and boat ramps (z11+), a layer of their own
+      map.addLayer({id: "poi-access", type: "circle", source: "pois", minzoom: 11, filter: ["==", ["get", "k"], "access"],
+        layout: {visibility: "none"},
+        paint: {"circle-radius": 8, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5,
+                "circle-color": ["case", ["in", "closed", ["downcase", ["coalesce", ["get", "st"], ""]]], "#868e96", "#0c8599"]}});
+      map.addLayer({id: "poi-ac-text", type: "symbol", source: "pois", minzoom: 11, filter: ["==", ["get", "k"], "access"],
+        layout: {"text-field": "A", "text-font": ["Noto Sans Medium"], "text-size": 11, "text-allow-overlap": true,
+                 "text-ignore-placement": true, visibility: "none"},
+        paint: {"text-color": "#ffffff"}});
+      map.addLayer({id: "poi-text", type: "symbol", source: "pois", minzoom: 11,
+        filter: ["all", ["!=", ["get", "k"], "access"], ["any", ["==", ["get", "k"], "trailhead"], [">=", ["zoom"], 12]]],
+        layout: {"text-field": ["case", ["==", ["get", "k"], "trailhead"], "T", "P"], "text-font": ["Noto Sans Medium"],
+                 "text-size": 11, "text-allow-overlap": true, "text-ignore-placement": true},
+        paint: {"text-color": "#ffffff"}});
+      ov.push(["poi-th", "Trailheads", "<span class='poi th mini'>T</span>", ["poi-trailhead", "poi-text"], false]);
+      ov.push(["poi-pk", "Parking", "<span class='poi pk mini'>P</span>", ["poi-parking"], false]);
+      if (D.tiles.classes.parking.includes("access"))
+        ov.push(["poi-ac", "Fishing access &amp; boat ramps", "<span class='poi ac mini'>A</span>", ["poi-access", "poi-ac-text"], false]);
+    }
+    src("trailheads", D.trailheads);
+    map.addLayer({id: "trailheads", type: "circle", source: "trailheads", layout: {visibility: "none"},
+      paint: {"circle-radius": 4.5, "circle-color": "#ffd43b", "circle-stroke-color": "#212529", "circle-stroke-width": 1}});
+    ov.push(["trailheads", `Approach start points (computed)`, "<span style='color:#e0a800'>●</span>", ["trailheads"]]);
+    // cell coverage (map_coverage.js: 11e_coverage.py's coverage_data.js, loaded on first use), under the streams
+    const cell = window.cellMaplibre ? cellMaplibre(map, D) : null;
+    if (cell) ov.push(["cell", D.lbl.cell, cell.sym, cell.ids, false]);
+
+    // labels: creek names along the bigger channels, then fork and drainage names (collisions handled by MapLibre)
+    // trail names bend along smoothed copies of named trails (06_map.py), from z13; lowest label priority
+    if (D.trail_labels) [[13, 13, 14], [14, 14, 24]].forEach(([zb, z0, z1]) => {
+      src("trail-labels-" + zb, {type: "FeatureCollection", features: D.trail_labels.filter(l => l.z === zb).map(l => ({
+        type: "Feature", geometry: {type: "LineString", coordinates: l.p}, properties: {t: l.t}}))});
+      map.addLayer({id: "trail-label-" + zb, type: "symbol", source: "trail-labels-" + zb, minzoom: z0, maxzoom: z1,
+        layout: {"symbol-placement": "line-center", "text-field": ["get", "t"], "text-font": ["Noto Sans Medium"],
+                 "text-size": ["interpolate", ["linear"], ["zoom"], 13, 9.5, 16, 11.5], "text-letter-spacing": 0.02,
+                 "text-pitch-alignment": "viewport", "text-max-angle": 40, "text-offset": [0, -0.7], "text-padding": 3},
+        paint: {"text-color": "#4a2a12", "text-halo-color": "#ffffff", "text-halo-width": 1.5}});
+      trailIds.push("trail-label-" + zb);
+    });
+    map.addLayer({id: "creek-names", type: "symbol", source: "streams", minzoom: 11.5,
+      filter: ["all", ["has", "n"], [">=", ["get", "o"], 3]],
+      layout: {"symbol-placement": "line", "text-field": ["get", "n"], "text-font": ["Noto Sans Italic"],
+               "text-size": ["interpolate", ["linear"], ["zoom"], 12, 11, 15, 13], "symbol-spacing": 400,
+               "text-max-angle": 30, "text-offset": [0, -0.7], "symbol-sort-key": ["-", 10, ["get", "o"]]},
+      paint: {"text-color": ["get", "lc"], "text-halo-color": "#fff", "text-halo-width": 1.6}});
+    map.addLayer({id: "flab", type: "symbol", source: "dlabels", minzoom: 10.5, filter: ["==", ["get", "kind"], "fork"],
+      layout: {"text-field": ["get", "name"], "text-font": ["Noto Sans Italic"], "text-size": 12.5, "text-max-width": 30,
+               "symbol-sort-key": ["get", "rank"], "text-padding": 6},
+      paint: {"text-color": ["get", "c"], "text-halo-color": "#fff", "text-halo-width": 1.8}});
+    map.addLayer({id: "dlab", type: "symbol", source: "dlabels", maxzoom: 13.5, filter: ["==", ["get", "kind"], "drainage"],
+      layout: {"text-field": ["upcase", ["get", "name"]], "text-font": ["Noto Sans Medium"], "text-size": 11.5,
+               "text-letter-spacing": 0.14, "text-max-width": 40, "symbol-sort-key": ["get", "rank"], "text-padding": 8},
+      paint: {"text-color": ["get", "c"], "text-halo-color": "#fff", "text-halo-width": 2}});
+    // labels bend along smoothed copies of the trail (06_map.py), one per copy, facing the viewer; each zoom band
+    // uses the copies smoothed for its scale
+    if (D.pct && D.pct_labels) {
+      [[11, 10.5, 12], [12, 12, 13], [13, 13, 24]].forEach(([zb, z0, z1]) => {
+        src("pct-labels-" + zb, {type: "FeatureCollection", features: D.pct_labels.filter(l => l.z === zb).map(l => ({
+          type: "Feature", geometry: {type: "LineString", coordinates: l.p}, properties: l.t ? {t: l.t} : {}}))});
+        map.addLayer({id: "pct-label-" + zb, type: "symbol", source: "pct-labels-" + zb, minzoom: z0, maxzoom: z1,
+          layout: {"symbol-placement": "line-center", "text-field": ["coalesce", ["get", "t"], (D.lbl || {}).long_trail || "Pacific Crest Trail"], "text-font": ["Noto Sans Medium"],
+                   "text-size": ["interpolate", ["linear"], ["zoom"], 11, 10, 15, 12], "text-letter-spacing": 0.03,
+                   "text-pitch-alignment": "viewport", "text-max-angle": 40, "text-offset": [0, -0.8], "text-padding": 4},
+          paint: {"text-color": "#2b2b2b", "text-halo-color": "#ffffff", "text-halo-width": 1.6}});
+      });
+    }
+
+    new maplibregl.Marker({color: "#1864ab"}).setLngLat([D.home.lon, D.home.lat])
+      .setPopup(new maplibregl.Popup({offset: 25}).setText("Start: " + D.home.label)).addTo(map);
+
+    // the colours, the trout calendar's half-month and the drainage in focus the address says (restoreState)
+    splitHash(location.hash).ps.forEach(p => {
+      const k = partKey(p), v = partVal(p);
+      if (k === "mode") mode = {order: "o", fish: "f"}[v] || "d";
+      else if (k === "when" && /^\d+$/.test(v) && +v < 24) calH = +v;
+      else if (k === "focus" && D.drains.some(d => d.name === v && d.b)) focus = v;
+    });
+    buildLayerPanel(ov);
+    wireInteraction();
+    restyle();
+    go();
+    if (search) search.start();     // the search the link carried (map_search.js)
+    restored = true; saveState();   // from now on the address and the storage follow what is shown
+    // live gauge readings and My Waters (map_gauges.js): the ★ button under "my location"; a gauge of this map shown by
+    // its popup; its dot takes the colour of the newest reading the phone has
+    if (window.gaugeLive) {
+      const gIdx = new Map();
+      ((D.gauges || {}).features || []).forEach(f => { const m = /data-gauge=['"](\d+)/.exec(f.properties.html || ""); if (m) gIdx.set(m[1], f); });
+      let gFrame = 0;
+      gaugeLive.mount({kind: "3d", host: map.getContainer(),
+        place: btn => {
+          const box = document.createElement("div");
+          box.className = "maplibregl-ctrl maplibregl-ctrl-group";
+          box.appendChild(btn);
+          map.addControl({onAdd: () => box, onRemove: () => box.remove()}, "top-left");
+          return box;
+        },
+        show: s => {
+          const f = gIdx.get(s), cb = document.querySelector('input[data-o="gauges"]');
+          if (!f) return;
+          if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event("change", {bubbles: true})); }
+          const ll = f.geometry.coordinates;
+          let done = false;
+          const pop = () => { if (done) return; done = true; if (openAt) openAt(new maplibregl.LngLat(ll[0], ll[1]), map.project(ll), "gauges", f.properties); };
+          map.once("moveend", pop);
+          setTimeout(pop, 1500);
+          map.easeTo({center: ll, zoom: Math.max(map.getZoom(), 12), duration: 700});
+        },
+        recolor: (s, c) => {
+          const f = gIdx.get(s);
+          if (!f || f.properties.c === c) return;
+          f.properties.c = c;
+          cancelAnimationFrame(gFrame);
+          gFrame = requestAnimationFrame(() => { const src = map.getSource("gauges"); if (src) src.setData(D.gauges); });
+        }});
+    }
+    // offline use (offline.js): "Offline use" in this panel; with no connection the saved topo, no Esri layers
+    // the 2D map (flat) can save the view on the screen: its topo, terrain and map data (offline.js "This view")
+    if (window.StreamsOffline) StreamsOffline.map3d(map, {host: document.querySelector("#layers .pb"),
+      view: FLAT ? () => { const b = map.getBounds(); return [[b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]]; } : null,
+      setBase: k => { const r = document.querySelector(`input[name=base][value="${k}"]`);
+                      if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event("change")); } },
+      labels: on => { const c = document.getElementById("lbl");
+                      if (c) { c.checked = on; c.dispatchEvent(new Event("change")); } }});
+    // the page's layout, phone first (map_shell.js): the panels, buttons and popups above move into it
+    if (window.mapShell) mapShell.init({map, D, FLAT, open: (...a) => openAt && openAt(...a)});
+  });
+
+  // ---- colour modes + focus ----
+  // the fish colours for the half-month chosen under "When" (map_calendar.js): the fish score scaled by how that
+  // half-month rates on each creek, as on the 2D map (cm, wm, om beside cf, wf, of: PX above); a reach it can't rate is
+  // under LOW
+  function restyle() {
+    const cal = mode === "f" && calH !== null && !!window.troutCal;
+    const k = cal ? "m" : {d: "d", o: "o", f: "f"}[mode];
+    map.setPaintProperty("streams", "line-color", PX("c" + k));
+    map.setPaintProperty("streams", "line-width", zw("w" + k, iso && iso.m ? ["+", HOVER(3), ["case", iso.m, 1.5, 0]] : HOVER(3)));
+    map.setPaintProperty("streams", "line-opacity", ["*", PX("o" + k), focusMul(), likeMul(0.12), isoMul()]);
+    map.setPaintProperty("like-glow", "line-width", zw("w" + k, 7));
+    map.setPaintProperty("iso-glow", "line-width", zw("w" + k, 6));
+    map.setFilter("iso-glow", iso && iso.m ? ["all", iso.m, ["!", ["has", "lk"]]] : ["boolean", false]);
+    lakePaint();
+    map.setPaintProperty("halo", "line-width", zw("w" + k, 2.6));
+    if (map.getLayer("streams-lo")) {
+      map.setPaintProperty("streams-lo", "line-color", PX("c" + k));
+      map.setPaintProperty("streams-lo", "line-width", loW("w" + k));
+      // (its reaches carry no name: a stream isolated, its drainage's at 0.45)
+      map.setPaintProperty("streams-lo", "line-opacity", ["*", LO_OP, focus ? ["case", ["==", ["get", "d"], focus], 1, 0.1] : 1, likeMul(0) === 1 ? 1 : 0.12,
+                                                          iso ? (iso.d ? ["case", ["==", ["get", "d"], iso.d], 0.45, 0.1] : 0.1) : 1]);
+    }
+    map.setPaintProperty("halo", "line-opacity", ["*", focus ? ["case", ["==", ["get", "d"], focus], 0.85, 0] : 0.85, likeMul(0), isoMul(0, 0)]);
+    // the drainage tinted: the one in focus, or the isolated result's (in every colour mode: it says where the result is)
+    const dd = iso ? iso.d : focus;
+    map.setPaintProperty("fork-fill", "fill-opacity", iso ? (dd ? ["case", ["==", ["get", "drainage"], dd], 0.1, mode === "d" ? 0.02 : 0] : 0.02)
+      : mode !== "d" ? 0 : focus ? ["case", ["==", ["get", "drainage"], focus], 0.1, 0.02] : 0.08);
+    map.setPaintProperty("divide", "line-opacity", dd ? ["case", ["==", ["get", "drainage"], dd], 0.7, 0.2] : iso ? 0.2 : 0.6);
+    const lf = dd ? ["==", ["get", "d"], dd] : true;
+    map.setFilter("dlab", ["all", ["==", ["get", "kind"], "drainage"], lf]);
+    map.setFilter("flab", ["all", ["==", ["get", "kind"], "fork"], lf]);
+    renderKey();
+    saveState();
+  }
+  const focusBar = () => focus ? `<div class="fbar">Showing <b>${esc(focus)}</b> · <a href="#" class="clr">show all</a></div>` : "";
+  function renderKey() {
+    document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === mode));
+    const key = document.getElementById("key");
+    if (mode === "f") {
+      const tc = window.troutCal && troutCal.ready() ? troutCal : null, sk = scoreK();
+      const SN = {"": "wild trout score", s: "stocked trout score", b: "best of wild and stocked"};
+      // Wild / Stocked / Best of the two (map_filter.js keeps the choice: the slider and the link follow it)
+      key.innerHTML = focusBar() + (window.streamFilter ? `<div class="seg sco" role="group" aria-label="Which score">` +
+        [["", "Wild"], ["s", "Stocked"], ["b", "Best"]].map(([k, w]) =>
+          `<button type="button" data-k="${k}" aria-pressed="${k === sk}"${k === sk ? ' class="on"' : ""}>${w}</button>`).join("") + `</div>` : "") +
+        `<div class="ramp"><i style="background:${LOWCOL};flex:.9"></i>${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}</div>
+        <div class="rl"><span>0</span><span>${LOW}</span><span>${SN[sk]}</span><span>100</span></div>` +
+        (tc ? `<label class="calwhen">When <select>${[`<option value="">any time (the score)</option>`].concat(
+          Array.from({length: 24}, (_, h) => `<option value="${h}"${h === calH ? " selected" : ""}>${tc.name(h)}` +
+            `${h === tc.now() ? " (now)" : ""}</option>`)).join("")}</select></label>` : "") +
+        `<div class="dm">${(sk === "s" ? "Stocked water only, rated in its stocking or delayed-harvest season; no remoteness. "
+            : sk === "b" ? "The better of the wild and the stocked score on each creek. " : "") +
+          (calH === null || !tc ? `Gray = ${sk === "s" ? "not stocked or " : ""}under ${LOW}${sk ? "" : " (dry, tiny or burned)"}. Wider = better.`
+          : `The score × how ${tc.name(calH)} rates on each creek (trout calendar, in its popup)` +
+            (sk ? "; stocked water out of its season counts a third" : "") + `. Gray = under ${LOW}.`)}</div>`;
+      key.querySelectorAll(".sco button").forEach(b => b.onclick = () => { streamFilter.setScore(b.dataset.k); restyle(); });
+      const sel = key.querySelector(".calwhen select");
+      if (sel) sel.onchange = () => { calH = sel.value === "" ? null : +sel.value; restyle(); };
+    } else if (mode === "o") {
+      key.innerHTML = focusBar() + `<div class="ramp">${BLUE.slice(1, 7).map(c => `<i style="background:${c}"></i>`).join("")}</div>
+        <div class="rl"><span>1</span><span>Strahler order (also line width)</span><span>6</span></div>`;
+    } else {
+      const byReg = {};
+      D.drains.forEach(d => (byReg[d.region || "Other"] ??= []).push(d));
+      key.innerHTML = `<div class="dm hint">Click a drainage to fly to it${focus ? ` · <a href="#" class="clr">show all</a>` : ""}</div><div class="dl">` +
+        Object.entries(byReg).map(([reg, ds]) => (reg !== "Other" ? `<div class="rg">${esc(reg)}</div>` : "") + ds.map(d =>
+          `<div class="di${d.b ? "" : " nb"}${focus === d.name ? " on" : ""}${focus && focus !== d.name ? " off" : ""}" data-d="${esc(d.name)}">` +
+          `<i style="background:${d.color}"></i><span>${esc(d.name)}</span>${d.km2 ? `<em>${SQMI(d.km2)}</em>` : ""}</div>` +
+          (focus === d.name && d.forks && d.forks.length > 1 ? d.forks.map(f =>
+            `<div class="fk"><i style="background:${f.color}"></i>${esc(f.name)}<em>${SQMI(f.km2)}</em></div>`).join("") : "")
+        ).join("")).join("") + "</div>";
+      key.querySelectorAll(".di").forEach(el => el.onclick = () => {
+        const d = D.drains.find(x => x.name === el.dataset.d);
+        if (!d.b) return;
+        focus = focus === d.name ? null : d.name;
+        iso = null;
+        restyle();
+        // on a phone, framed in the map the top bar, the round buttons and the sheet leave, once the sheet has folded
+        // (map_shell.js folds it on this tap, after this handler): padding 60 put the drainage's ends under them
+        if (focus) setTimeout(() => {
+          const sh = parseFloat(getComputedStyle(document.body).getPropertyValue("--sheet")) || 0;
+          map.fitBounds([[d.b[0][1], d.b[0][0]], [d.b[1][1], d.b[1][0]]], {pitch: 55, bearing: map.getBearing(), duration: 2200,
+            padding: window.innerWidth <= 640 ? {top: 80, bottom: sh + 20, left: 20, right: 64} : 60});
+        });
+      });
+    }
+    const clr = key.querySelector(".clr");
+    if (clr) clr.onclick = e => { e.preventDefault(); focus = null; restyle(); };
+  }
+  document.querySelectorAll("#modes button").forEach(b => b.onclick = () => { mode = b.dataset.m; restyle(); });
+  document.querySelectorAll(".tg").forEach(b => b.onclick = () => {
+    const p = b.closest(".panel"); p.classList.toggle("min"); b.textContent = p.classList.contains("min") ? "+" : "–";
+  });
+
+  // ---- layer panel ----
+  // the reaches the filters and Similar streams count miles on (map_filter.js, map_specs.js): first a stand-in that
+  // gives the species and the flow slider, then the per-reach table (index.js) once the first view is drawn, and the
+  // notes counted again
+  const IDX = [{properties: {sp: D.tiles.classes.species.join(""), q: D.tiles.classes.flow ? 1 : null}, mi: 0}];
+  map.once("idle", () => StreamsTiles.index().then(F => {
+    IDX.length = 0; F.forEach(f => IDX.push(f));
+    if (window.streamFilter) streamFilter.recount();
+    if (window.streamSpecs) streamSpecs.recount();
+  }, e => console.error(e)));
+  function buildLayerPanel(ov) {
+    document.getElementById("bases").innerHTML = BASES.map(([k, label], i) =>
+      `<label class="li"><input type="radio" name="base" value="${k}"${i ? "" : " checked"}>${esc(label)}</label>`).join("") +
+      `<label class="li"><input type="checkbox" id="lbl" checked>Place &amp; road labels</label>`;
+    document.querySelectorAll("input[name=base]").forEach(r => r.onchange = () => {
+      BASES.forEach(([k]) => map.setLayoutProperty("base-" + k, "visibility", k === r.value ? "visible" : "none"));
+      map.setPaintProperty("hillshade", "hillshade-exaggeration", r.value === "gray" ? 0.45 : 0.15);
+    });
+    document.getElementById("lbl").onchange = e => map.setLayoutProperty("labels-ref", "visibility", e.target.checked ? "visible" : "none");
+    // the entries in the order of layer_order.js (06_map.py inlines it), the same on every map: each by its id, a drop
+    // class by its name
+    const DROP_CLASSES = Object.keys(D.drop_colors || {});
+    const keyOf = id => /^drop\d+$/.test(id) ? "drop:" + DROP_CLASSES[+id.slice(4)] : id;
+    if (typeof layerRank === "function") ov.sort((a, b) => layerRank(keyOf(a[0])) - layerRank(keyOf(b[0])));
+    // Groups of entries with one switch for them all (the user, 2026-11-23): the drops with the known falls, the trails
+    // with their bike colouring (a group of their own: the way on from the road on foot or by bike, where "All roads"
+    // shows what a car can drive), and the roads. Each entry keeps its own switch. A group's switch shows all on, all
+    // off or mixed; it turns them all on, or all off when they all are. (map_drainages.js does the same on the 2D map.)
+    const GROUPS = [["drops", "All drops &amp; waterfalls", id => /^drop\d+$/.test(id) || id === "falls"],
+                    ["trails", "All trails &amp; bike access", id => id === "trails" || id === "bike"],
+                    ["roads", "All roads", id => id.startsWith("road-")]];
+    const groupOf = id => GROUPS.find(([, , t]) => t(id) && ov.filter(x => t(x[0])).length > 1);
+    const item = ([id, label, sym, , on]) =>
+      `<label class="li"><input type="checkbox" data-o="${id}"${on ? " checked" : ""}><span class="sym">${sym}</span><span>${label}</span></label>`;
+    const placed = new Set();
+    document.getElementById("overlays").innerHTML = ov.map(o => {
+      const g = groupOf(o[0]);
+      if (!g) return item(o);
+      if (placed.has(g[0])) return "";
+      placed.add(g[0]);
+      return `<div class="grp"><label class="li"><input type="checkbox" data-g="${g[0]}"><span class="sym"></span>${g[1]}` +
+             `<span class="gn"></span></label><div class="gm">${ov.filter(x => g[2](x[0])).map(item).join("")}</div></div>`;
+    }).join("");
+    // on by default: streams, drainage outlines and names, the PCT (each overlay's last entry); the rest start hidden
+    ov.forEach(([, , , ids, on]) => ids.forEach(l => { if (map.getLayer(l)) map.setLayoutProperty(l, "visibility", on ? "visible" : "none"); }));
+    // the reaches lying in a lake (lk) show only while the Lakes layer is off: the lake draws that water; and those under
+    // the stream filters (map_filter.js) not at all, nor their names
+    let lakesShown = false;
+    const lakeFilter = lakesOn => {
+      lakesShown = lakesOn;
+      const k = ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], window.streamFilter ? streamFilter.expr() : ["all"]];
+      const set = (id, f) => { if (map.getLayer(id)) map.setFilter(id, f); };
+      set("streams", k);
+      set("streams-lo", ["boolean", !(window.streamFilter && streamFilter.expr().length > 1)]);   // a filter on: the reaches it lets through only
+      set("halo", ["all", [">=", ["get", "o"], 3], k]);
+      const le = window.streamSpecs && streamSpecs.expr();
+      set("like-glow", le ? ["all", k, le] : ["boolean", false]);
+      set("creek-names", ["all", ["has", "n"], [">=", ["get", "o"], 3], k]);
+      set("best", ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]], k]);
+      // a trout species chosen (map_filter.js): the lakes whose fish list doesn't name it dimmed, the others as they are
+      lakePaint();
+    };
+    const lakeOv = ov.find(x => x[0] === "lakes");
+    lakeFilter(!!(lakeOv && lakeOv[4]));
+    // the filters' sliders at the top of this panel, their note under its header while it is folded
+    if (window.streamFilter) {
+      const panel = document.getElementById("layers"), note = document.createElement("div");
+      panel.querySelector(".ph").after(note);
+      streamFilter.init({features: IDX, section: panel.querySelector(".pb"), lakeSpecies: D.lake_species,
+        note, open: () => { if (panel.classList.contains("min")) panel.querySelector(".tg").click(); },
+        apply: () => lakeFilter(lakesShown)});
+    }
+    if (window.streamSpecs) {
+      const panel = document.getElementById("layers"), note = document.createElement("div");
+      (panel.querySelector(".sfnote") || panel.querySelector(".ph")).after(note);
+      streamSpecs.init({features: IDX, note,
+        closePopup: () => { if (streamPopup) streamPopup.remove(); },
+        apply: () => { restyle(); lakeFilter(lakesShown); }});
+    }
+    const show = cb => {
+      const o = ov.find(x => x[0] === cb.dataset.o);
+      o[3].forEach(l => map.setLayoutProperty(l, "visibility", cb.checked ? "visible" : "none"));
+      if (o[0] === "streams") map.setLayoutProperty("creek-names", "visibility", cb.checked ? "visible" : "none");
+      if (o[0] === "lakes") lakeFilter(cb.checked);
+      if (o[5]) o[5](cb.checked);
+    };
+    const members = gb => [...gb.closest(".grp").querySelectorAll("input[data-o]")];
+    const syncGroups = () => document.querySelectorAll("input[data-g]").forEach(gb => {
+      const ms = members(gb), n = ms.filter(cb => cb.checked).length;
+      gb.checked = n === ms.length;
+      gb.indeterminate = n > 0 && n < ms.length;
+      gb.parentNode.querySelector(".gn").textContent = gb.indeterminate ? `${n} of ${ms.length}` : "";
+    });
+    document.querySelectorAll("input[data-o]").forEach(cb => cb.onchange = () => { show(cb); syncGroups(); });
+    document.querySelectorAll("input[data-g]").forEach(gb => gb.onchange = () => {
+      const ms = members(gb), on = !ms.every(cb => cb.checked);
+      ms.forEach(cb => { if (cb.checked !== on) { cb.checked = on; show(cb); } });
+      syncGroups();
+    });
+    syncGroups();
+    // The layers from the 2D map's link (layer_order.js: layerLink): this page's as it says and its base map if this
+    // page has it; the rest is kept for the link back. What this page opened with, first: each entry by its key (the
+    // labels too), and the base map.
+    const radios = [...document.querySelectorAll("input[name=base]")];
+    const entries = () => [...document.querySelectorAll("input[data-o]")].map(cb => [keyOf(cb.dataset.o), cb])
+      .concat([["labels", document.getElementById("lbl")]], FLAT ? [["hillshade", document.getElementById("hshade")]] : []);
+    document.getElementById("hshade").onchange = e => map.setLayoutProperty("hillshade", "visibility", e.target.checked ? "visible" : "none");
+    const baseNow = () => (radios.find(r => r.checked) || {}).value || "";
+    const opened = new Map(entries().map(([k, cb]) => [k, cb.checked])), openedBase = baseNow();
+    const came = layerLink.parse(location.hash);
+    const keep = {on: [...came.on].filter(k => !opened.has(k)), off: [...came.off].filter(k => !opened.has(k)),
+                  base: radios.some(r => r.value === came.base) ? "" : came.base};
+    entries().forEach(([k, cb]) => {
+      const on = came.on.has(k) || (!came.off.has(k) && opened.get(k));
+      if (cb.checked !== on) { cb.checked = on; cb.dispatchEvent(new Event("change")); }
+    });
+    const nb = radios.find(r => r.value === came.base);
+    if (nb && !nb.checked) { nb.checked = true; nb.dispatchEvent(new Event("change")); }
+    radios.forEach(r => r.addEventListener("change", () => { keep.base = ""; }));   // a base map picked here goes back instead
+    layerPart = () => {
+      const on = new Set(keep.on), off = new Set(keep.off), b = baseNow();
+      entries().forEach(([k, cb]) => { if (cb.checked && !opened.get(k)) on.add(k); else if (!cb.checked && opened.get(k)) off.add(k); });
+      return layerLink.part(on, off, b !== openedBase ? b : keep.base);
+    };
+    const ex = document.getElementById("exag");
+    ex.oninput = () => { document.getElementById("exv").textContent = (+ex.value).toFixed(1);
+                         map.setTerrain(+ex.value > 0 ? {source: "dem", exaggeration: +ex.value} : null); };
+    document.getElementById("tilt").onclick = () => {
+      const flat = map.getPitch() < 5;
+      map.easeTo({pitch: flat ? 55 : 0, duration: 1200});
+    };
+    map.on("pitchend", () => document.getElementById("tilt").textContent = map.getPitch() < 5 ? "Tilt (3D)" : "Flat (2D)");
+    document.getElementById("north").onclick = () => map.easeTo({bearing: 0, duration: 1000});
+  }
+
+  // ---- hover tooltips + popups ----
+  function where(p) { return p.d === p.k ? esc(p.d) : `${esc(p.k)} <span class="dm">· ${esc(p.d)}</span>`; }
+  function streamPop(p) {
+    // a side channel opens its river's profile, and the link is given only where the creek's long profile passes this
+    // reach (p.np: a named reach no profile of its name passes, 06_map.py); a reach no source names links its unnamed
+    // creek's profile where it has one (p.pu: that profile's title, "Unnamed tributary of ...")
+    const pn = p.n ? p.n.replace(/ \(side channel\)$/, "") : null;
+    const lq = pn ? (p.np ? null : pn) : (p.pu || null);
+    const prof = lq ? `<a href="profiles.html#q=${encodeURIComponent(lq)}&lat=${p.y}&lon=${p.x}" target="_blank">Open ${pn ? esc(pn) : "this creek's"} profile ↗</a>`
+                    : `<span class="dm">${pn ? "No creek profile here" : "Unnamed reach (no profile)"}</span>`;
+    return `<div class="pp"><b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div><table>` +
+      // the specs and "Similar streams" (map_specs.js) above the fish score (fsRow: map_score.js), in the popup's head,
+      // which onScreen keeps clear of the open panels on a phone
+      `${streamSpecs.row(p)}${fsRow(p)}` +
+      `<tr><td>${p.dq ? "Summer flow" : "NHD flow"}</td><td>${esc(p.dq || p.fl.replace(/^NHD /, ""))}</td></tr>` +
+      `<tr><td>Access</td><td>${esc(p.acc)}${(D.lbl || {}).acc_asof ? `<div class="dm">${esc(D.lbl.acc_asof)}</div>` : ""}</td></tr>` +
+      (window.routeRow ? routeRow(p) : "") +     // map_routes.js: the route's miles, filled in as it is drawn
+      (p.sun ? `<tr><td>Sun</td><td>${esc(p.sun)}</td></tr>` : "") +
+      (p.tr ? `<tr><td>Trout</td><td>${esc(p.tr)}</td></tr>` : "") +
+      (window.streamFilter ? streamFilter.speciesRow(p) : "") +    // map_filter.js: the trout species, recorded or designated
+      (p.bk ? `<tr><td>Bedrock</td><td>${esc(p.bk)}</td></tr>` : "") +   // 11f_bedrock.py: the rock under it (USGS)
+      (p.dr ? `<tr><td>Drains</td><td>${esc(p.dr)}</td></tr>` : "") +
+      (p.ht ? `<tr><td>Heat</td><td class="warn">${esc(p.ht)}</td></tr>` : "") +
+      (p.burn ? `<tr><td>Fire</td><td class="warn">${esc(p.burn)}</td></tr>` : "") +
+      (p.flags ? `<tr><td>Notes</td><td>${esc(p.flags)}</td></tr>` : "") + `</table>${prof}</div>`;
+  }
+  // A waterfall's or unmapped find's way to its creek profile, opened at it (the user, 2026-12-02: "when i click on a
+  // possible drop give me the option to go to the drop on the river profile"). A known fall's popup carries the link
+  // (06_map.py). An unmapped find's: the profile that draws its drop and the drop's own point where 06_map.py gives them
+  // (pq, pt); on a map built before them (no lbl.find_links), its creek's name, its icon's point (at its pool) and the
+  // drop's height, which profiles.html matches to the drop on that creek's profile. Once the card is drawn
+  // (map_shell.js, "shell-popup"), the link is a button of its own under the trailhead's directions, "See it on the
+  // creek profile", in place of the card's small Profile action.
+  function findProfile(p, ll) {
+    const q = p.pq && Array.isArray(p.pt) ? `q=${encodeURIComponent(p.pq)}&lat=${p.pt[0]}&lon=${p.pt[1]}`
+      : p.cr && !(D.lbl || {}).find_links ? `q=${encodeURIComponent(p.cr)}&lat=${ll.lat.toFixed(5)}&lon=${ll.lng.toFixed(5)}&h=${p.hm}` : null;
+    return q ? `<a href="profiles.html#${q}" target="_blank">See it on the creek profile ↗</a>` : "";
+  }
+  document.addEventListener("shell-popup", () => { const c = document.querySelector(".sh-pop .fall-card"); if (c) profileButton(c); });
+  function profileButton(el) {
+    const a = el.querySelector(".sh-acts a[href^='profiles.html']");
+    if (!a) return;
+    const b = document.createElement("a");
+    b.className = "sh-go fall-prof"; b.href = a.getAttribute("href"); b.target = "_blank";
+    const svg = a.querySelector("svg");
+    if (svg) b.append(svg);
+    b.append("See it on the creek profile");
+    a.closest(".sh-acts").before(b);
+    a.remove();
+  }
+  function wireInteraction() {
+    const routes = window.routesMaplibre ? routesMaplibre(map, D) : null;   // a reach's route (map_routes.js)
+    const tip = new maplibregl.Popup({closeButton: false, closeOnClick: false, className: "tip", offset: 12, maxWidth: "300px"});
+    const hoverIds = ["poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "unmapped", "gauges", "trout", "springs", "trailheads", "closures", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
+                      "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors).map((_, i) => "drop" + i), "land", "land-p", "parcels-f", "bedrock"]
+      .filter(id => map.getLayer(id));
+    const tipHtml = (id, p) => {
+      if (id === "streams") return `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · wild ${p.fs}` +
+        (p.ss != null ? ` · stocked ${p.ss}` : "");
+      if (id.startsWith("drop")) return `${FEET(p.h)} drop · ${esc(p.s)}`;
+      if (id === "falls") return `${esc(p.name)} (${esc(p.src)})` + (p.note ? `<br><span class="dm">${esc(p.note)}</span>` : "");
+      if (id === "unmapped") return esc((p.lb || "Unmapped fall").replace("\n", " · ")) + `<br><span class="dm">found in the elevation data, not checked</span>`;
+      if (id === "trout" || id === "springs") return esc(p.tip);
+      if (id === "closures") return `<b>${esc(p.road)}</b> · ${esc(p.severity)}<br>${esc(p.when)} ${esc(p.reason)}` +
+                                    (p.times ? `<br><span class="dm">Approach times: ${esc(p.times)}</span>` : "");
+      if (id === "fires") return `${esc(p.fire)} fire, ${p.year} · ${Math.round(p.acres).toLocaleString()} acres`;
+      if (id === "poi-access") {
+        const ty = (p.t || "fishing access").replace(/^./, c => c.toUpperCase());
+        return `<b>${esc(p.n || ty)}</b>` + (p.st ? `<div class="warn">${esc(p.st)}</div>` : "") +
+          `<div class="dw">${esc(ty)}${p.w ? " · " + esc(p.w) : ""}</div>` +
+          [p.p ? "Parking" : "", p.no ? `<span class="dm">${esc(p.no)}</span>` : "", `<span class="dm">Official access: ${esc(p.src)}</span>`]
+            .filter(Boolean).join("<br>");
+      }
+      if (id === "poi-trailhead" || id === "poi-parking") return `<b>${esc(p.n || (p.k === "trailhead" ? "Trailhead" : "Parking"))}</b>` +
+        (/closed/i.test(p.st || "") ? `<div class="warn">${esc(p.st)} (Forest Service status)</div>` : "") +
+        `<div class="dw">${p.k === "trailhead" ? "Trailhead" + (p.p ? " with parking" : "") : "Parking"}${p.src === "USFS" ? " · Forest Service" : ""}</div>` +
+        [p.fee === "yes" ? "Fee or pass required" : p.fee === "no" ? "No fee" : "", p.cap ? "Spaces: " + esc(p.cap) : "",
+         p.no ? `<span class="dm">${esc(p.no)}</span>` : ""].filter(Boolean).join("<br>");
+      if (id.startsWith("road-core-")) {
+        const LV = {1: "closed / custodial", 2: "high-clearance vehicles", 3: "passenger cars", 4: "moderate comfort", 5: "high comfort"};
+        return `<b>${esc(p.n || "Unnamed road")}</b><div class="dw">${ROAD[p.c][0]}</div>` +
+          [p.fs ? `USFS road ${esc(p.fs)}${p.lv ? ` · maintenance level ${p.lv} (${LV[p.lv] || ""})` : ""}` : "",
+           p.sf ? "Surface: " + esc(p.sf) : "", p.tt ? `Track grade ${esc(String(p.tt).replace("grade", ""))} of 5` : "",
+           p.sm ? "Smoothness: " + esc(String(p.sm).replace(/_/g, " ")) : "",
+           p.se === "yes" ? "<span class='warn'>Seasonal road</span>" : "", p.ac ? "Restrictions: " + esc(p.ac) : "",
+           p.mv ? "Forest Service vehicle rules: " + esc(p.mv) : "", p.od ? "<span class='warn'>Open to " + esc(p.od) + "</span>" : "",
+           p.cw ? "<span class='warn'>" + esc(p.cw) + "</span>" : "",
+           p.src ? "<span class='dm'>From Forest Service records only; not in OpenStreetMap, may be overgrown or gated</span>" : ""]
+            .filter(Boolean).join("<br>");
+      }
+      if (id.startsWith("trail-line")) return `<b>${esc(p.n || (p.k === "fire road" ? "Unnamed fire road" : "Unnamed trail"))}</b>` +
+        `<div class="dw">${p.k === "fire road" ? (p.g ? "Fire road, gated to cars" : "Fire road / dirt road") : "Trail"}` +
+        `${p.rt && p.rt !== p.n ? " · " + esc(p.rt) : ""}</div>` +
+        [p.of ? `Official trail · ${esc(p.of)}${p.no ? " #" + esc(p.no) : ""}` : "",
+         p.us ? "Open to: " + esc(p.us) : "",
+         p.g ? `USFS road ${esc(p.g)}: closed to public vehicles, open on foot` : "",
+         p.u ? "<span class='dm'>Possibly unofficial: not in agency trail data</span>" : "",
+         p.src ? "<span class='dm'>From agency records only; not in OpenStreetMap, may be faint or abandoned</span>" : "",
+         p.s ? "Difficulty: " + esc(p.s) : "", p.sf ? "Surface: " + esc(p.sf) : "",
+         p.cl ? `<span class='warn'>Closed${p.cw ? ": " + esc(p.cw) : " or private"}</span>` : "",
+         p.f && !p.u && !p.src ? "Informal or faint trail" : "", (() => {
+           if (!p.b) return "";
+           const BK = {yes: "Open to bikes", likely: "Likely OK for bikes", unlikely: "Probably no bikes", no: "No bikes",
+                       unknown: "Unknown"};
+           const why = String(p.bw || "").replace(/:\s*(no bikes|open to bikes)$/i, ""), lab = BK[p.b] || p.b;
+           return `<span style="color:${p.b === "no" ? "#c92a2a" : p.b === "yes" ? "#2b8a3e" : "inherit"}">Bikes: ${lab}</span>` +
+             (why && why.toLowerCase() !== lab.toLowerCase() && p.b !== "unknown" ? ` <span class="dm">(${esc(why)})</span>` : "") +
+             (p.mtb ? ` · MTB difficulty S${esc(p.mtb)}` : "");
+         })()].filter(Boolean).join("<br>");
+      if (id === "land" || id === "land-p") return window.landTip ? landTip(p) : "";
+      if (id === "parcels-f") return window.landParcelTip ? landParcelTip(p) : "";
+      if (id === "bedrock") {
+        const c = ((D.lbl || {}).bedrock_key || []).find(([k]) => k === p.r) || [p.r, ""];
+        return `<b>${esc(p.u || "Unnamed unit")}</b><div class="dw">${esc(c[1])}</div>` +
+          (p.k ? esc(p.k.replace(/^./, x => x.toUpperCase())) + "<br>" : "") +
+          `<span class="dm">Bedrock: USGS State Geologic Map Compilation (state maps at 1:50,000 to 1:1,000,000)</span>`;
+      }
+      if (id === "pct-core") return `<b>${esc(p.t || (D.lbl || {}).long_trail || "Pacific Crest Trail")}</b><div class="dw">${esc(p.label)}</div>`;
+      return esc(p.tip);
+    };
+    // Hover: at most one lookup per animation frame, and the highlight is a feature-state flag that widens the line
+    // (changing a layer filter made MapLibre rebuild the layer's tiles on every mouse move, so it lagged behind)
+    let pending = null, hovered = null;
+    const setHover = h => {
+      if (hovered && (!h || h.source !== hovered.source || h.id !== hovered.id)) map.setFeatureState(hovered, {hover: false});
+      if (h) map.setFeatureState(h, {hover: true});
+      hovered = h;
+    };
+    // Hover is for a mouse. A phone sends a mousemove just before each tap's click (iOS's compatibility events), and
+    // the hover, run a frame later, put the desktop label back over the map after the tap's sheet had opened, and
+    // left the creek widened, until the next tap (2026-12-01). So: none on a screen that can't hover, none for a while
+    // after a touch (an iPad with a trackpad, a touch laptop), and a tap drops the one waiting.
+    const canHover = matchMedia("(hover: hover)").matches;
+    let touchAt = -1e9;
+    map.getCanvasContainer().addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") touchAt = e.timeStamp; }, true);
+    const onMove = () => {
+      const e = pending;
+      pending = null;
+      if (!e) return;
+      const f = map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], {layers: hoverIds})[0];
+      map.getCanvas().style.cursor = f ? "pointer" : "";
+      if (!f) { tip.remove(); setHover(null); return; }
+      tip.setLngLat(e.lngLat).setHTML(tipHtml(f.layer.id, f.properties)).addTo(map);
+      setHover(["streams", "trails", "roads"].includes(f.source) && f.id != null ? {source: f.source, id: f.id} : null);
+    };
+    map.on("mousemove", e => {
+      if (!canHover || e.originalEvent.timeStamp - touchAt < 1500) return;
+      if (!pending) requestAnimationFrame(onMove); pending = e; });
+    map.getCanvas().addEventListener("mouseleave", () => { tip.remove(); setHover(null); });
+    // On a phone a popup is about as wide as the screen, and MapLibre sets one beside the tapped point wherever that
+    // isn't near the middle (anchor left or right) and doesn't pan it into view: a tap near an edge put it partly off the
+    // screen with its close button (375 px: 75..415; 320 px: -160..160). There a popup opens under or over the point,
+    // whichever has more room, is held to the screen's width (the CSS above), and the map pans it clear of the controls
+    // and panels. The whole popup is never left under a panel: where it is taller than the room the controls and panels
+    // leave, the open panels across it fold until it closes, and where it is still taller it is held to the room and
+    // scrolls inside (onScreen). When its fish-score breakdown opens or folds (map_score.js's "fs-toggle") the
+    // breakdown is scrolled into view, and so for a trout calendar the user tapped (map_calendar.js, the same event).
+    // Desktop: fitDesk.
+    const narrow = () => window.innerWidth <= 640;
+    let popped = null, folded = [];          // the panels folded for the popup: [panel, for its head (else its breakdown)]
+    let gen = 0, pass = null;                // the placement under way, and the check waiting for the end of its pan
+    // those folded for the breakdown come back when it folds, all of them when the popup closes and no other opens in
+    // its place (those still folded: one the user opened again is left as it is)
+    const unfold = all => { folded = folded.filter(([p, head]) => {
+      if (head && !all) return true;
+      if (p.classList.contains("min")) p.querySelector(".tg").click();
+      return false; }); };
+    // The popup's point moves (dx, dy) on the screen. On a tilted map panBy moves a point high on the screen less than
+    // its offset (a popup tapped left of centre stopped 14 px past the left edge); a ground point read back from the
+    // screen through the raised terrain can land on another ridge (a pass so read jumped the map 1 km); a shift worked
+    // out on flat ground at sea level misses by the height of the land (1,300 m up, a 100 px move came to 3.6 km); and
+    // the popup's own measured moves make a poor guide, as a move up or down also moves it sideways. So the centre is
+    // solved for: where the point, at its own height, shows on the screen for a centre is read from a copy of the
+    // map's camera moved there (easeTo keeps the camera's height), and a few Newton steps find the centre that puts it
+    // where it should go. A second pass takes up anything left; where the solve fails, panBy as before.
+    const shift = (dx, dy, pop = popped) => {
+      const tf = map.transform, ll = pop.getLngLat(), c0 = map.getCenter();
+      const at = c => { const t = tf.clone(); t.setCenter(c); return t.locationToScreenPoint(ll, map.terrain); };
+      try {
+        const s = at(c0), T = [s.x + dx, s.y + dy];
+        let c = c0, p = s;
+        for (let i = 0; i < 6 && Math.hypot(T[0] - p.x, T[1] - p.y) > 0.5; i++) {
+          const e = 1e-5, px = at(new maplibregl.LngLat(c.lng + e, c.lat)), py = at(new maplibregl.LngLat(c.lng, c.lat + e));
+          const a = (px.x - p.x) / e, b = (py.x - p.x) / e, g = (px.y - p.y) / e, d = (py.y - p.y) / e, det = a * d - b * g;
+          if (!det) break;
+          const ex = T[0] - p.x, ey = T[1] - p.y;
+          c = new maplibregl.LngLat(c.lng + (d * ex - b * ey) / det, c.lat + (a * ey - g * ex) / det);
+          p = at(c);
+        }
+        if (Math.hypot(T[0] - p.x, T[1] - p.y) <= 2) return map.easeTo({center: c, duration: 300});
+      } catch (err) { /* an older or newer MapLibre without these: panBy */ }
+      map.panBy([-dx, -dy], {duration: 300});
+    };
+    const onScreen = (again = 2) => {
+      const el = popped && popped.isOpen() && popped.getElement();
+      if (!el) return;
+      const c = el.querySelector(".maplibregl-popup-content");
+      const box = [...el.querySelectorAll(".fsb")].find(b => getComputedStyle(b).display !== "none") ||
+        el.querySelector(".calc.tapped");
+      const m = map.getContainer().getBoundingClientRect(), r = c.getBoundingClientRect();
+      let t = r;
+      // across, the popup whole (it is held to the screen's width), with the breakdown open too (opened mid-pan, the
+      // breakdown alone was kept on the screen and the popup stood 2 px past its edge); whole pixels, rounded outwards,
+      // so the margins of 6 px hold however the move falls
+      const dx = r.left < m.left + 6 ? Math.ceil(m.left + 6 - r.left) : r.right > m.right - 6 ? Math.floor(m.right - 6 - r.right) : 0;
+      // the controls and panels across its width
+      const across = o => o.width && o.height && t.left + dx < o.right && t.right + dx > o.left;
+      const panels = [...document.querySelectorAll(".panel")].filter(p => across(p.getBoundingClientRect()));
+      const obs = [...document.querySelectorAll(".maplibregl-ctrl-top-left .maplibregl-ctrl, .maplibregl-ctrl-top-right " +
+        ".maplibregl-ctrl, .maplibregl-ctrl-bottom-left .maplibregl-ctrl, .maplibregl-ctrl-bottom-right .maplibregl-ctrl")]
+        .map(o => o.getBoundingClientRect()).concat(panels.map(p => p.getBoundingClientRect())).filter(across);
+      const mid = m.top + m.height / 2;
+      const ceil = Math.max(m.top, ...obs.filter(o => o.top + o.bottom < 2 * mid).map(o => o.bottom)) + 6;
+      const floor = Math.min(m.bottom, ...obs.filter(o => o.top + o.bottom >= 2 * mid).map(o => o.top)) - 6;
+      // The whole popup must be seen, not only its head (2026-11-30: a stream popup 733 px tall on an 812 px screen kept
+      // the open legend over its lower half, Access and Route among the rows under it). Taller than the room the
+      // controls and panels leave (its full height, scrolled or not), the open panels across it fold, until it closes;
+      // still taller, it is held to the room and scrolls inside, an open breakdown or a tapped calendar scrolled into
+      // view.
+      const g = gen, fold = c.scrollHeight > floor - ceil ? panels.filter(p => !p.classList.contains("min")) : [];
+      if (fold.length) {
+        fold.forEach(p => { p.querySelector(".tg").click(); folded.push([p, true]); });
+        requestAnimationFrame(() => { if (g === gen) onScreen(again); });
+        return;
+      }
+      c.style.maxHeight = Math.max(120, Math.floor(floor - ceil)) + "px";
+      if (box) {
+        const b = box.getBoundingClientRect(), cr = c.getBoundingClientRect();
+        if (b.bottom > cr.bottom - 4) c.scrollTop += Math.min(b.bottom - cr.bottom + 8, b.top - cr.top - 8);
+        else if (b.top < cr.top + 4) c.scrollTop -= cr.top - b.top + 8;
+      }
+      t = c.getBoundingClientRect();
+      const dy = t.top < ceil ? Math.ceil(ceil - t.top) : t.bottom > floor ? Math.floor(floor - t.bottom) : 0;
+      if (!dx && !dy) return;
+      shift(dx, dy);
+      // the check after the pan runs a frame after its end, never inside it: a pan started while another runs ends that
+      // one, whose "moveend" MapLibre fires from inside the new easeTo, and an easeTo nested there leaves two frame
+      // callbacks on one ease (a tap on the score mid-pan stopped the map: "this._onEaseFrame is not a function").
+      // A newer placement drops it, and so does a move of the user's own.
+      if (again) {
+        pass = () => { pass = null; requestAnimationFrame(() => { if (g === gen && !map.isMoving()) onScreen(again - 1); }); };
+        map.once("moveend", pass);
+      }
+    };
+    // a placement from the start: for a popup just opened, or its breakdown opened or folded
+    const place = () => { gen++; if (pass) { map.off("moveend", pass); pass = null; } onScreen(); };
+    // On a desktop a popup is held to the map's height and scrolls inside; the map pans it whole into view, and an open
+    // breakdown or a tapped calendar is scrolled into view in it (2026-11-30: a stream popup ran 300 px past the foot of
+    // a 1280 x 800 screen, with no way to see its Access and Route rows but to pan the map by hand).
+    let deskPop = null;
+    // MapLibre puts a popup's close button after its content: first, so that it stays at the top while the popup scrolls
+    const closeFirst = pop => { const x = pop.getElement().querySelector(".maplibregl-popup-close-button");
+      if (x && x.parentNode.firstChild !== x) x.parentNode.prepend(x); };
+    const fitDesk = (again = 1) => requestAnimationFrame(() => {
+      const el = deskPop && deskPop.isOpen() && deskPop.getElement();
+      if (!el) return;
+      const c = el.querySelector(".maplibregl-popup-content"), m = map.getContainer().getBoundingClientRect();
+      c.style.maxHeight = Math.max(160, Math.floor(m.height - 24)) + "px";
+      const box = [...el.querySelectorAll(".fsb")].find(b => getComputedStyle(b).display !== "none") || el.querySelector(".calc.tapped");
+      if (box) {
+        const b = box.getBoundingClientRect(), cr = c.getBoundingClientRect();
+        if (b.bottom > cr.bottom - 4) c.scrollTop += Math.min(b.bottom - cr.bottom + 8, b.top - cr.top - 8);
+        else if (b.top < cr.top + 4) c.scrollTop -= cr.top - b.top + 8;
+      }
+      const r = c.getBoundingClientRect();
+      const dy = r.top < m.top + 12 ? r.top - m.top - 12 : r.bottom > m.bottom - 12 ? r.bottom - m.bottom + 12 : 0;
+      if (!dy) return;
+      shift(0, -Math.round(dy), deskPop);      // solved for the tilted map's height and angle, as on a phone
+      // whatever is left after it, once more
+      if (again) map.once("moveend", () => fitDesk(again - 1));
+    });
+    document.addEventListener("fs-toggle", () => {
+      if (!narrow()) { fitDesk(); return; }
+      if (!popped || !popped.isOpen()) return;
+      if (!popped.getElement().querySelector(".fsr.open")) unfold(false);
+      place();
+    });
+    // a popup whose content grew after it opened (map_gauges.js: a gauge's reading came in): placed again on a phone
+    document.addEventListener("popup-grow", () => { if (!narrow()) fitDesk(); else if (popped && popped.isOpen()) place(); });
+    // What a tap or click is on. A mouse points to the pixel: the feature within 4 px. A fingertip covers ~40 px and
+    // a creek is a 1-3 px line, so a tap looked 4 px round missed most creeks (it opened nothing, or the land or
+    // wilderness area under the creek): on a touch screen it looks 4, then 10, then 16 px round, the nearest ring with
+    // something in it winning, and within 10 px a line or a point (a creek, a trail, a fall, a gauge) wins over an
+    // area it lies in.
+    const coarse = matchMedia("(pointer: coarse)").matches;
+    const pick = pt => {
+      let area = null;
+      for (const r of coarse ? [4, 10, 16] : [4]) {
+        const fs = map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], {layers: hoverIds});
+        const f = fs.find(x => x.layer.type !== "fill");
+        if (f) return f;
+        area = area || fs[0] || null;
+        if (area && r >= 10) return area;
+      }
+      return area;
+    };
+    let openSeq = 0;     // the popup asked for last (openAt): a record that comes in after a newer tap is dropped
+    map.on("click", e => {
+      pending = null; tip.remove(); setHover(null);
+      openSeq++;
+      if (window.mapTools && mapTools.measuring()) return;      // a tap adds a measuring point (map_tools.js)
+      let f = pick(e.point);
+      // where nothing else is, with the cell coverage layer on: each carrier's signal there (map_coverage.js)
+      if (!f && !(f = window.cellSpot ? cellSpot() : null)) return;
+      // a depth contour opens its lake's popup when the lakes are shown: over a deep lake the lines cover much of it
+      if (f.layer.id === "lake-depth") f = map.queryRenderedFeatures(e.point, {layers: ["lakes"]})[0] || f;
+      // a waterfall or an unmapped find opens at its icon's own point, not where the finger touched: its card's link to
+      // the creek profile and its Share use it
+      const at = (f.layer.id === "falls" || f.layer.id === "unmapped") && f.geometry && f.geometry.type === "Point"
+        ? new maplibregl.LngLat(f.geometry.coordinates[0], f.geometry.coordinates[1]) : e.lngLat;
+      openAt(at, e.point, f.layer.id, f.properties, f.id);
+    });
+    // a feature's popup at a point of the map (point: where it is on the screen); live gauge readings and the trout
+    // calendar's gauge line are filled in as it opens (map_gauges.js)
+    openAt = (lngLat, point, id, p, fid) => {
+      // a reach's, a drop's or a lake's whole record first (its detail: map_tiles.js), then its popup
+      const tl = id === "streams" ? "streams" : p.dk ? StreamsTiles.layerOf(id) : null;
+      // Only the newest ask opens: tap A then B on a slow line ended with A's sheet over B's. A record that can't be
+      // had (no connection, not saved) opens a short popup that says so; it did nothing but log the error.
+      if (tl && !p.__full) {
+        const s = ++openSeq;
+        StreamsTiles.full(tl, p, fid).then(q => { if (s === openSeq) openAt(lngLat, point, id, Object.assign(q, {__full: 1}), fid); },
+          e => { console.error(e); if (s === openSeq) openAt(lngLat, point, id, Object.assign({}, p, {__full: 1, __err: 1}), fid); });
+        return;
+      }
+      openSeq++;
+      // drop and gauge popups are HTML built by 06_map.py from our own data
+      const html = p.__err ? `<div class="pp"><b>${esc(p.n || p.name || (id === "streams" ? "Unnamed creek" : "This place"))}</b>` +
+          (id === "streams" && p.d ? `<div class="dw">${where(p)}</div>` : "") +
+          `<div class="warn" style="margin-top:6px">Couldn't load its details (no connection?). Tap it again to retry.</div></div>`
+        : id === "streams" ? streamPop(p) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : id === "parcels-f" ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "lakes" || (id === "falls" && p.html)) ? p.html
+        : tipHtml(id, p) + (p.u && id.startsWith("poi") ? `<br><a href="${esc(p.u)}" target="_blank">${id === "poi-access" ?
+            esc(String(p.src).split(", ")[0]) : "Forest Service"} page ↗</a>` : "");
+      tip.remove();
+      // with the cell coverage layer on, each carrier's signal at the spot, at the popup's foot (or the whole popup)
+      const cellHtml = window.cellNote ? cellNote(lngLat, !html) : "";
+      if (!html && !cellHtml) return;
+      // the page's layout (map_shell.js): every popup is its sheet (phone) or sidebar (desktop), placed by it
+      if (window.mapShell && mapShell.on) {
+        const ps = new maplibregl.Popup({className: "sh-pop", maxWidth: "none", focusAfterOpen: false})
+          .setLngLat(lngLat).setHTML(html + cellHtml).addTo(map);
+        closeFirst(ps);
+        if (id === "streams") streamPopup = ps;
+        if (id === "unmapped" && !p.html) p.html = findProfile(p, lngLat);      // its card's link to the creek profile
+        mapShell.popup(ps, {id, p, fid, lngLat, point});
+        if (routes && id === "streams" && !p.__err) routes.show(fid, ps);
+        if (window.gaugeLive) gaugeLive.fill(ps.getElement());
+        return;
+      }
+      if (!narrow()) {
+        const pd = new maplibregl.Popup({maxWidth: "340px"}).setLngLat(lngLat).setHTML(html + cellHtml).addTo(map);
+        if (id === "streams") streamPopup = pd;
+        if (routes && id === "streams") routes.show(fid, pd);
+        if (window.gaugeLive) gaugeLive.fill(pd.getElement());
+        closeFirst(pd); deskPop = pd; fitDesk();
+        return;
+      }
+      folded.forEach(x => { x[1] = true; });  // a popup opened in place of another keeps the panels folded for that one
+      const pop = popped = new maplibregl.Popup({maxWidth: (window.innerWidth - 16) + "px",
+                                     anchor: point.y < map.getContainer().clientHeight / 2 ? "top" : "bottom"})
+        .setLngLat(lngLat).setHTML(html + cellHtml).addTo(map);
+      closeFirst(pop);
+      pop.on("close", () => { if (popped === pop) { popped = null; unfold(true); } });
+      if (id === "streams") streamPopup = pop;
+      if (routes && id === "streams") routes.show(fid, pop);
+      if (window.gaugeLive) gaugeLive.fill(pop.getElement());
+      place();
+    };
+    // keep the 2D link pointed at the current view, with the layers that are on (layerPart, buildLayerPanel)
+    const to2d = document.getElementById("to2d");
+    // what is shown after the view: the layers, the stream filter (map_filter.js), the similar streams (map_specs.js),
+    // the search (map_search.js), the colours, the half-month and the focus (restoreState)
+    const shown = () => layerPart() + (window.streamFilter ? streamFilter.part() : "") +
+      (window.streamSpecs ? streamSpecs.part() : "") + (window.streamSearch ? streamSearch.part() : "") +
+      (mode !== "d" ? "&mode=" + (mode === "o" ? "order" : "fish") : "") + (calH !== null ? "&when=" + calH : "") +
+      (focus ? "&focus=" + layerLink.enc(focus) : "");
+    const viewNow = () => { const c = map.getCenter();
+      return `${c.lat.toFixed(5)},${c.lng.toFixed(5)},${+(map.getZoom() + 1).toFixed(2)}`; };
+    let saveT = 0;
+    saveState = () => {
+      if (!restored) return;
+      clearTimeout(saveT);
+      saveT = setTimeout(() => {
+        const v = viewNow(), p = shown();
+        setAddress(v + (FLAT ? "" : `,${Math.round(map.getPitch())},${Math.round(map.getBearing())}`) + p);
+        const old = stRead() || {}, s = {h: v + p, t: Date.now()};
+        if (!FLAT) { s.p = Math.round(map.getPitch()); s.b = Math.round(map.getBearing()); }
+        else if (old.p != null) { s.p = old.p; s.b = old.b; }
+        stWrite(s);
+      }, 300);
+    };
+    const sync = () => { to2d.href = `${OTHER}#${viewNow()}${shown()}`; saveState(); };
+    map.on("moveend", sync); sync();
+    document.getElementById("layers").addEventListener("change", sync);
+    document.addEventListener("streamfilter", sync);
+    document.addEventListener("streamlike", sync);
+    document.addEventListener("streamsearch", sync);
+    to2d.addEventListener("click", sync);
+    // "Go to": another area's 3D map, or the map of all areas at this view
+    const asel = document.getElementById("areasel");
+    ((D.lbl || {}).areas || []).filter(a => a.k !== D.lbl.area).forEach(a => asel.add(new Option(a.t, a.k)));
+    asel.onchange = () => { const c = map.getCenter();
+      if (asel.value === "*") location.href = `../index.html#${c.lat.toFixed(4)},${c.lng.toFixed(4)},${Math.min(Math.round(map.getZoom()) + 1, 10)}`;
+      else if (asel.value) location.href = `../${asel.value}/${FLAT ? "stream_map.html" : "stream_map_3d.html"}`; };
+  }
+
+  // open at #lat,lon,zoom[,pitch,bearing] (same links as the 2D map; the 2D map's adds its layers after the view, read
+  // by buildLayerPanel). The zoom in a link is the 2D map's: MapLibre shows the same scale one zoom level lower, so it is
+  // shifted by one here and in the link back to 2D above
+  // ",pin,<label>" after the zoom: the creek profile viewer's "Show on map" (map_tools.js pin)
+  function go() {
+    const parts = layerLink.parse(location.hash).view.split(","), pinned = parts[3] === "pin";
+    const h = (pinned ? parts.slice(0, 3) : parts).map(Number);
+    if (!(h.length >= 2 && h.every(v => !isNaN(v)))) return;
+    map.jumpTo({center: [h[1], h[0]], zoom: h[2] ? h[2] - 1 : 13, pitch: FLAT ? 0 : h.length > 3 && !pinned ? h[3] : 60,
+                bearing: FLAT ? 0 : h.length > 4 && !pinned ? h[4] : map.getBearing()});
+    if (pinned) showPin({seq: "hash" + location.hash, kind: "hover", lat: h[0], lon: h[1],
+                         text: parts[4] ? decodeURIComponent(parts.slice(4).join(",")) : "Profile spot"});
+  }
+  window.addEventListener("hashchange", go);
+});
+</script>
+</body>
+</html>
