@@ -1,73 +1,16 @@
 {
- "base_tag": "base-20261202-1134",
- "main": "88bdb6f",
- "patches": [
-  {
-   "name": "ui-sheet.patch",
-   "md5": "b4a73c9d8082a89e682fc10995f49663"
-  },
-  {
-   "name": "ui-keys.patch",
-   "md5": "c4f7f670592329d13c37fd12aaff26fa"
-  },
-  {
-   "name": "ui-taps.patch",
-   "md5": "d32c534d593e4b67a6254e116a041573"
-  },
-  {
-   "name": "filters-button-on-ui.patch",
-   "md5": "7e60b3518d10af9674729060084d2f2c"
-  },
-  {
-   "name": "ui-panels.patch",
-   "md5": "5267c71d16140a65bf566ec7800f8b03"
-  },
-  {
-   "name": "ui-pop.patch",
-   "md5": "7c9e9d9551f329fecdb14486a662baf3"
-  },
-  {
-   "name": "ui-targets.patch",
-   "md5": "3320215a30fb3e206be19a8feb8799e3"
-  },
-  {
-   "name": "search-isolate-on-ui.patch",
-   "md5": "4aa34abc83ac474735b562abd3e185a2"
-  },
-  {
-   "name": "falls-zoom-c.patch",
-   "md5": "59e9c71f7f30768c596515d671131e6d"
-  },
-  {
-   "name": "offline-libs-and-test.patch",
-   "md5": "afb5606245850fb48ac2d18e80cdb3a7"
-  },
-  {
-   "name": "directions-chooser-on-ui.patch",
-   "md5": "fd0935ba7912d0880580a559de55d1cc"
-  },
-  {
-   "name": "keep-state.patch",
-   "md5": "25841c702d84dc281650704a67335293"
-  },
-  {
-   "name": "profiles-feature-row.patch",
-   "md5": "cfb5a48e5c9803e1c29e9f3f44110a4c"
-  },
-  {
-   "name": "profile-button-page-on-ui2.patch",
-   "md5": "78d647fe0b75068e63f696391708c128"
-  }
- ],
- "baseline": "pub_d98cb3d",
+ "base_tag": "base-20261202-2320",
+ "main": "96ea0cb",
+ "patches": [],
+ "baseline": "pub_1edc2bd",
  "maps": [
   "lexington_va",
   "central_vt"
  ],
- "built": "2026-12-02 11:35 PT",
+ "built": "2026-12-02 23:59 PT",
  "rebuilt": {
-  "lexington_va": "nothing it shows changed since its last build",
-  "central_vt": "nothing it shows changed since its last build"
+  "lexington_va": "profiles.html copied in; run_area.sh from 05f_falls rebuilt in 35 min",
+  "central_vt": "profiles.html copied in; run_area.sh from 05f_falls rebuilt in 4 min"
  },
  "url": "https://alexanderswann.github.io/streams-sandbox/"
 }

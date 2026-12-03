@@ -37,6 +37,9 @@ the maps' tiles. When you're happy with it, commit and push.
 reload. Pages can be cached for up to 10 minutes. To see your edit sooner, add `?1` to the end of the address, then
 `?2` next time, and so on.
 
+"Save for offline" doesn't work in the sandbox, on purpose: pages always come fresh from the site, so your edits
+show at once.
+
 If you break something, nothing is lost. Every commit is kept, and GitHub's History view can bring back an older
 version.
 
@@ -91,4 +94,4 @@ When the real maps get a newer build, we'll send it here as a **pull request**. 
 Merging it keeps your edits wherever the new build didn't change the same lines. If GitHub says there are conflicts,
 leave it open and tell us.
 
-Started from: tag `base-20261202-1134` (main `88bdb6f`).
+Started from: tag `base-20261202-2320` (main `96ea0cb`).
