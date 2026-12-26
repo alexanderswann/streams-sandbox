@@ -131,8 +131,11 @@ function initDrainageMap(map, ctrl) {
       (window.routeRow ? routeRow(p) : "") +     // map_routes.js: the route's miles, filled in as it is drawn
       (p.sun ? `<tr><td>Sun</td><td>${esc(p.sun)}</td></tr>` : "") +
       (p.tr ? `<tr><td>Trout</td><td>${esc(p.tr)}</td></tr>` : "") +
+      (p.uc ? `<tr><td>Water class</td><td>${esc(p.uc)}</td></tr>` : "") +     // a state class no score reads
       (p.bk ? `<tr><td>Bedrock</td><td>${esc(p.bk)}</td></tr>` : "") +
       (p.dr ? `<tr><td>Drains</td><td>${esc(p.dr)}</td></tr>` : "") +
+      (p.so ? `<tr><td>Soil</td><td>${esc(p.so)}</td></tr>` : "") +
+      (p.bd ? `<tr><td>Fish barrier downstream</td><td>${esc(p.bd)}</td></tr>` : "") +
       (window.streamFilter ? streamFilter.speciesRow(p) : "") +    // map_filter.js: the trout species, recorded or designated
       (p.ht ? `<tr><td>Heat</td><td class="warn">${esc(p.ht)}</td></tr>` : "") +
       (p.burn ? `<tr><td>Fire</td><td class="warn">${esc(p.burn)}</td></tr>` : "") +
@@ -632,7 +635,7 @@ function initDrainageMap(map, ctrl) {
   panel.onAdd = () => {
     const div = L.DomUtil.create("div", "lgd");
     const LBLX = window.LBL || {};
-    div.innerHTML = `<div class="lh"><b>${LBLX.title || "LA mountain streams"}</b><span><a class="to3d" href="stream_map_3d.html">3D view ↗</a><select class="areasel" title="Go to another area" style="font:inherit;font-size:11px;max-width:108px;margin-left:6px;border:1px solid #c9ced6;border-radius:5px;background:#fff;color:#1d1d1f;padding:1px 2px">${["<option value=''>Go to…</option>", "<option value='*'>All areas map</option>"].concat(((LBLX.areas) || []).filter(a => a.k !== LBLX.area).map(a => `<option value="${a.k}">${a.t}</option>`)).join("")}</select>
+    div.innerHTML = `<div class="lh"><b>${LBLX.title || "Streams"}</b><span><a class="to3d" href="stream_map_3d.html">3D view ↗</a><select class="areasel" title="Go to another area" style="font:inherit;font-size:11px;max-width:108px;margin-left:6px;border:1px solid #c9ced6;border-radius:5px;background:#fff;color:#1d1d1f;padding:1px 2px">${["<option value=''>Go to…</option>", "<option value='*'>All areas map</option>"].concat(((LBLX.areas) || []).filter(a => a.k !== LBLX.area).map(a => `<option value="${a.k}">${a.t}</option>`)).join("")}</select>
       <button class="lx" title="Hide / show">–</button></span></div>
       <div class="lb">
         <div class="seg">${[["drainage", "Drainage"], ["order", "Stream order"], ["fish", "Fish score"]]
@@ -889,7 +892,7 @@ function initDrainageMap(map, ctrl) {
     const ge = gEntry();
     if (ge && ge.layer.getLayers) ge.layer.getLayers().forEach(mk => {
       const pc = mk.getPopup && mk.getPopup() && mk.getPopup().getContent();
-      const mm = /data-gauge=['"](\d+)/.exec(typeof pc === "string" ? pc : pc && pc.innerHTML || "");
+      const mm = /data-gauge=['"]([^'"]+)/.exec(typeof pc === "string" ? pc : pc && pc.innerHTML || "");
       if (mm) gMarks.set(mm[1], mk);
     });
     gaugeLive.mount({kind: "2d", host: map.getContainer(),

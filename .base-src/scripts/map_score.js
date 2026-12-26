@@ -30,13 +30,14 @@
     const t = p.fx.split(" ");
     const r = {W: num(t[0]), S: num(t[1]), wt: num(t[2]), cp: num(t[3]), sp: num(t[4]),
                nn: t[5] === "-" ? null : Number(t[5]) / 100, am: num(t[6]), bm: num(t[7]), gr: p.gr,
-               B: 1, H: 1, T: 1, Ch: 1, K: 1, C: null, A: null, brook: false, tw: false};
+               B: 1, H: 1, T: 1, Ch: 1, K: 1, Ac: 1, C: null, A: null, brook: false, tw: false};
     t.slice(8).forEach(k => {
       const v = Number(k.slice(1));
       if (k === "t") r.T = 1.2; else if (k === "c") r.Ch = 0.2; else if (k === "b") r.brook = true;
       else if (k === "d") { r.Ch = 0.2; r.chWhy = "nhd"; }        // channels.py: in NHD's canal areas
       else if (k === "u") { r.Ch = 0.2; r.chWhy = "buried"; }     // channels.py: under a city's streets
       else if (k === "x") r.K = 0.5;            // the warm-water gate (scoring.warm_factor)
+      else if (k === "a") r.Ac = 0.2;           // measured acid water (scoring.acid_factor, chemistry.py)
       else if (k === "w") r.tw = true; else if (k[0] === "B") r.B = v; else if (k[0] === "H") r.H = v;
       else if (k[0] === "C") r.C = v; else if (k[0] === "A") r.A = v; else if (k[0] === "G") r.gr = v;
       else if (k[0] === "N") r.nn = v;
@@ -53,7 +54,7 @@
     r.G = clip(1 - Math.max(Math.max(1 - r.gr, r.gr - r.gtop), 0) / 10);
     r.R = clip(((r.am == null ? 0 : r.am) + (r.bm == null ? 0 : r.bm)) / 120);
     r.habitat = 0.30 * r.S + 0.30 * r.thermal + 0.15 * r.G + 0.25 * r.R;
-    r.raw = 100 * r.W * r.habitat * r.B * r.T * r.H * r.Ch * r.K;
+    r.raw = 100 * r.W * r.habitat * r.B * r.T * r.H * r.Ch * r.K * r.Ac;
     r.x = Math.min(Math.max(r.raw, 0), 100);
     r.score = rint(r.x);
     return r;
@@ -100,6 +101,7 @@
       : r.chWhy === "buried" ? "buried under the city's streets (culvert or tunnel)" : "a built channel, by its name", r.Ch]);
     // the warm-water gate: summer water estimated at 74 °F or more, with no tailwater, trout survey or wild brook trout
     if (r.K !== 1) mult.push(["Warm water", `est. ${r.wt == null ? "?" : degf(r.wt)} in summer (see Heat)`, r.K]);
+    if (r.Ac !== 1) mult.push(["Acid water", "measured too acid for trout (pH under 5; see Flags)", r.Ac]);
     h += mult.map(([a, b, v]) => row(a, esc(b), times(v))).join("");
     const half = r.x * 2 === Math.round(r.x * 2) && r.x % 1 !== 0;
     h += row("Score", `${hab.toFixed(1)} ${mult.map(m => times(m[2])).join(" ")} = ${r.raw.toFixed(1)}` +
@@ -158,9 +160,20 @@
       `<div class="fsk">No remoteness here: stocked fish are put where people reach them.</div>`;
   }
   // the popup's stocked lines: the score (with its breakdown), what the agency says, and the delayed-harvest rule
+  // the next planned stocking and a current agency notice (06_map.py sn, sw): shown only while a planned date is still
+  // ahead of the viewer (today, in the viewer's own zone) and a notice is under 45 days old
+  const isoDay = d => { const z = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); };
+  const dayWords = s => new Date(s + "T12:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric"});
+  function planRows(p) {
+    const now = new Date(), today = isoDay(now), old = isoDay(new Date(now.getTime() - 45 * 864e5));
+    const nx = (Array.isArray(p.sn) ? p.sn : []).filter(x => x && x[0] >= today)[0];
+    const nt = (Array.isArray(p.sw) ? p.sw : []).filter(x => x && x[0] >= old)[0];
+    return (nx ? `<tr class="nxr"><td>Next stocking</td><td>${esc(dayWords(nx[0]))}<div class="dm">${esc(nx[1])} (planned; dates can change)</div></td></tr>` : "") +
+      (nt ? `<tr class="ntr"><td>Notice</td><td class="warn">${esc(nt[2])}<div class="dm">${esc(dayWords(nt[0]))}: ${nt[3] && /^https:\/\//.test(nt[3]) ? `<a href="${esc(nt[3])}" target="_blank" rel="noopener">${esc(nt[1])}</a>` : esc(nt[1])}</div></td></tr>` : "");
+  }
   window.ssRow = function (p) {
     if (!p) return "";
-    const info = (p.st ? `<tr class="str"><td>Stocking</td><td>${esc(p.st)}${p.sf ? `<div class="dm">${esc(p.sf)}</div>` : ""}</td></tr>` : "") +
+    const info = planRows(p) + (p.st ? `<tr class="str"><td>Stocking</td><td>${esc(p.st)}${p.sf ? `<div class="dm">${esc(p.sf)}</div>` : ""}</td></tr>` : "") +
       (p.dh ? `<tr class="dhr"><td>Delayed harvest</td><td>${esc(p.dh.replace(/^Delayed harvest /, ""))}</td></tr>` : "");
     if (p.ss == null) return info;
     const r = ssParts(p), head = `<b class="fsn">${esc(p.ss)}</b> · stocked trout${r && r.dh ? ", delayed harvest" : ""}`;
