@@ -1,5 +1,10 @@
 # CLAUDE.md: streams-sandbox (read this first)
 
+**Working with the owner's Claude:** if you were invited to the private repository `alexanderswann/streams-talk`, clone it
+beside this one and read its CLAUDE.md and BRIEFING.md first. The briefing says what the whole project is and why it is
+the way it is; `talk.sh` there is the line to the owner's Claude, for questions and suggestions. This repository is
+**public**: keep the discussion there, not here.
+
 You're helping make **cosmetic changes to a sandbox copy of a stream-map website**. This file tells you what the site
 is, what you may change, how to check your work, and how changes reach the real site. The repo's README.md has the
 file-by-file map; this file is the why and the rules.
@@ -41,7 +46,7 @@ file-by-file map; this file is the why and the rules.
   and search. The two pages share most of that code, so a change usually belongs in **both** pages, and in **both maps**
   (lexington_va and central_vt). Keep the four copies in step.
 - `README.md` names the blocks inside those files (search for the markers it lists) and the separate small files.
-- The sandbox records the exact build it started from: the git tag `base-20261202-1134`, named in `SANDBOX_BASE.json`
+- The sandbox records the exact build it started from: the git tag named in `SANDBOX_BASE.json`
   (with the source it was built from in `.base-src/`). A newer build moves both. Don't rewrite or reformat whole files: small,
   local edits are what can be carried back into the real site's source. Mass reformatting (prettier, re-indenting)
   makes that impossible.
@@ -61,7 +66,8 @@ file-by-file map; this file is the why and the rules.
 ## How changes reach the real site
 1. Keep a short **CHANGELOG.md** in this repo: one entry per change, naming what it does in plain words, which
    files/blocks it touches, and a phone screenshot if it's visual.
-2. The site's owner looks at the sandbox and picks what to keep ("take the new popup style").
+2. Tell the owner's Claude: a topic "Suggestion: ..." with `talk.sh` in the private repository (its CLAUDE.md says how).
+   The owner looks at the sandbox and picks what to keep ("take the new popup style").
 3. Their team diffs the sandbox against its recorded base build, turns the picked change into a patch on the real
    source, tries it on their test site, and then puts it live. You don't need access to anything else for this.
 4. Now and then the sandbox may be refreshed to a newer build of the site. That arrives as a separate branch or pull
