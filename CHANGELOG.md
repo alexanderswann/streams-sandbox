@@ -1,3 +1,12 @@
 # Changelog
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
+
+All six below: docs/lexington_va/stream_map.html and stream_map_3d.html only (central_vt is unchanged). Phone before and after: changelog/2026-12-26-phone.png
+
+- 2026-12-26: a Chat button and a menu line that open the Virginia creek chat in a new tab: a plain link to a private test page on claude.ai, for invited people (page script by the map controls, shell menu())
+- 2026-12-26: one button for satellite and topo (USGS), by the zoom buttons or with the phone's round ones. It says what the next tap gives; if the new map doesn't load, the old one stays. On satellite the small creeks get the light outline too, from zoom 12 (page script: baseBtn, buildLayerPanel, lakeFilter; shell fabs())
+- 2026-12-26: layer names of a few words, their full text behind an info button, and the seldom used under "More layers" with a count of those on. Every layer keeps its id (shell GROUPS, MORE, NAMES, shortName(), regroup(); buildLayerPanel members())
+- 2026-12-26: the four shortcuts in a 2 × 2 grid, all in sight on a phone, the sheet no taller: the offline note moved beside "Filter creeks" (shell CHIPS, chips(), homeSheet(), css)
+- 2026-12-26: a creek's wild and stocked scores side by side on its card ("Not stocked" or "No data" where there is none), and both in the search results. The search's stocked scores are a small table in the page, STOCKED_BEST, used only while names.js has the same number of entries: a new build should put them in names.js (shell card(); map_search render())
+- 2026-12-26: opens colored by fish score, the better of wild and stocked, with its key on the phone's folded sheet. A link's or a visitor's own choice comes first; a drainage choice is now written in the link as mode=drainage (page script: address parse, restoreState(), shown(), renderKey(); shell shortKey())
