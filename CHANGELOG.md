@@ -7,6 +7,12 @@ Lexington only (docs/lib/streams/owners.js, property.js); no new file
 - 2026-12-27: owner lookup in seven more Virginia counties: Accomack, Culpeper, Fluvanna, Madison, Mathews, Rappahannock and Shenandoah, so 95 of 135 counties, cities and towns now have it. Culpeper, Madison, Rappahannock and Shenandoah come from a regional commission's public copy that is one to four years old or gives no date, and the card says so. The other 40 keep the link to the county's own record
 - 2026-12-27: property lines in Rappahannock County, which Virginia's statewide layer leaves out, from the same regional copy. Madison County's parcel numbers are shown the way the county writes them
 
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus two new files, docs/lib/streams/labels.js and docs/lexington_va/creek_labels.js.gz (10 KB, in offline.json); no score changes. Phone: changelog/2026-12-27-score-labels.jpg
+
+- 2026-12-27: every score says what it is for: "Wild brook trout · 87", "Stocked rainbow and tiger trout · 94", "Wild trout, species not confirmed · 62". On the card, hover, search, ranked list, "Why" line and shared link, in 2D and 3D. A wild label names a species only where a survey on that stretch or Virginia DWR's own listing does. A stocking never counts as proof of wild fish, and a side creek's listing no longer counts for the river it runs into
+- 2026-12-27: "Which trout, and how we know" on the card gives each species its evidence: confirmed here with the year, designated, nearby only with the distance, likely, or stocking only
+- 2026-12-27: filters: "Confirmed only" for a species goes by the label, and "Are wild trout there?" shows only confirmed, or confirmed and likely, creeks
+
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html, docs/lib/streams/property.js); no new file
 
 - 2026-12-27: public land's card says what you need to fish there, from the agency's own page: national forest, Shenandoah, Blue Ridge Parkway, state wildlife areas, state forests and natural area preserves (property.js rules()). The county's own owner line there is now called "Owner in county record", so it doesn't read as a second owner
