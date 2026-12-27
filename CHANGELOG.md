@@ -10,6 +10,24 @@ Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus 
 - 2026-12-26: the built-in 2022 parcel outlines and private owners' names are no longer drawn, and the land key no longer promises names. The names are still inside land.pmtiles
 - For the pipeline: leaving private owners' names out of land.pmtiles would take them off the site and make the file smaller
 
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html); no data or tile file changed. Screen, on the real USGS topo: changelog/2026-12-27-topo-land.jpg
+
+- 2026-12-27: on the topo maps the land ownership shading and outlines are lighter, so the towns, roads and names printed on the topo can be read under them; the other base maps keep theirs (page script: TOPO_LAND, landOver())
+- 2026-12-27: a parcel the county lists many times (one record per unit) no longer turns solid red: the tap area over each parcel is now fully clear, and a tap still opens its card (parcels-f)
+
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html). Phone: changelog/2026-12-27-first-tip.png
+
+- 2026-12-27: the first-visit tip and the short notes are white on green again; the new look had made their text dark on dark (shell css, #shell-hint, #shell-toast)
+
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html); no data or tile file changed. Phone, on a stand-in satellite picture: changelog/2026-12-27-towns-roads.png
+
+- 2026-12-27: towns are written on the map as text (the search's own Census places, names.js), over the land shading. They were part of Esri's label picture, drawn at 55% as the lowest layer above the base map; that picture is gone, and with it Esri's highway numbers (page script: "towns, roads and their names")
+- 2026-12-27: the map's own roads show from the start as thin light lines, dashed for gravel or dirt, with their names and Forest Service numbers; the layers by condition are as they were. Order from the bottom: land, parcel lines, roads, creeks, road names, creek names, towns, pins
+- 2026-12-27: the private-land hatching and its outlines are fainter, more so closer in (land-p, land-o)
+- 2026-12-27: an open creek card also names the roads that cross the creek and the one its parking is on, where the map has their names (nameCrossings())
+- 2026-12-27: two switches at the top of Layers, "Towns" and "Roads & road names", kept in the address and storage; off=labels in an older link turns both off. On the two topo maps, which print their own, both stay off (shell GROUPS, NAMES; buildLayerPanel printed())
+- Waiting for an answer: PLACES in the page script names a tile file with every street, highway shields and more places. It is null, and the file isn't here
+
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus one new font folder, docs/lib/overpass-19 (39 KB, SIL Open Font License); no data or tile file changed. Screens: changelog/2026-12-26-new-look.png
 
 - 2026-12-26: new look: Overpass, served from the site itself; dark spruce, river blue, trout red and gold on pale land; text 16 px or larger, small notes 14, buttons 44 px. The new styles are one block at the end of the shell's css ("the new look"); the old accent #1864ab is #0b5068 throughout, and pale gray small text is darker
