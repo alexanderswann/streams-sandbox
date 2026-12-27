@@ -60,7 +60,8 @@ if(only.includes("rest")){
    while(q.length){const i=q.pop();for(const j of[...up[i],dn[i]])if(j>=0&&R[j].n===nm&&!L.has(j)){L.add(j);q.push(j)}}
    const inb=i=>{const m=mid[i];return m[0]>=bx[0]-.002&&m[0]<=bx[2]+.002&&m[1]>=bx[1]-.002&&m[1]<=bx[3]+.002};
    (byN.get(nm)||[]).forEach(i=>{if(R[i].d===R[e[6]].d&&R[i].k===R[e[6]].k&&inb(i))L.add(i)});
-   const A1=[...L].filter(inb),sum=A1.reduce((t,i)=>t+R[i].mi,0);if(Math.abs(sum-mi)>Math.max(.15,mi*.05))bad++;
+   // a river cut in two by a lake (the Jackson) has parts in two drainages: every stretch of the name in the box, where that fits its miles better
+   const mile=l=>l.reduce((t,i)=>t+R[i].mi,0),part=[...L].filter(inb),all=(byN.get(nm)||[]).filter(inb),A1=Math.abs(mile(all)-mi)<Math.abs(mile(part)-mi)-.15?all:part,sum=mile(A1);if(Math.abs(sum-mi)>Math.max(.15,mi*.05))bad++;
    const c=A1.filter(i=>R[i].ws!=null&&!R[i].lake),b=c.length?c.reduce((x,i)=>R[i].ws>R[x].ws?i:x):e[6],lab=LABEL[R[b].lab]+(R[b].bs?" "+R[b].bs:""),ev=A1.some(i=>SX.some(s=>R[i].S[s].conf))?"b":"-";
    if(b!==e[6]){moved++;const ok=e[3]+","+e[4],m=mid[b];mv[ok]=(e[3]=+m[0].toFixed(5))+","+(e[4]=+m[1].toFixed(5));e[6]=b}
    e[2]=e[2].replace(/fish score \d+/,`fish score ${R[b].ws??0} (${lab})`);e[8]=ev;
