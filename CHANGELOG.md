@@ -2,6 +2,10 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va data files and offline.json; wild-score-build/build.js)
+
+- 2026-12-27: a correction to the new wild trout score. 687 stretches said "Not enough data" because of a wording mistake in the code and now say "Possible"; 615 scores change, by 28 points at most. The cards no longer call a flow a guess where it is not
+
 Lexington only (docs/lib/streams/property.js). Phone: changelog/2026-12-26-where-am-i.jpg
 
 - 2026-12-26: the location button now also says which parcel you're on and how far the nearest property line is, or "Too close to tell" when the GPS isn't good enough to say. Your spot stays on the device: the parcel service is asked for the whole square around it, about 1.5 miles wide (whereAmI())
