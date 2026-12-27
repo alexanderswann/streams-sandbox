@@ -3433,6 +3433,7 @@ window.riverSection = (function () {
   return {list: S.list, fits, of, name};
 })();
 </script>
+<script src="big_trout.js"></script>
 <style>
   html, body, #map { margin: 0; height: 100%; }
   body { font: 12px/1.4 system-ui, -apple-system, sans-serif; color: #212529; }
@@ -6214,6 +6215,8 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
                       if (c) { c.checked = on; c.dispatchEvent(new Event("change")); } }});
     // the page's layout, phone first (map_shell.js): the panels, buttons and popups above move into it
     if (window.mapShell) mapShell.init({map, D, FLAT, open: (...a) => openAt && openAt(...a)});
+    // "Big Trout" (big_trout.js): its button heads the Find sheet; its stretches stay bright while the rest fades
+    if (window.bigTrout) bigTrout.init({map, isolate: s => { iso = s; if (s) focus = fork = null; restyle(); }});
   });
 
   // the marks that are page elements (home, the list's pins, the search's, my location) keep names off themselves: a point

@@ -2,6 +2,11 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus two new files, docs/lexington_va/big_trout.js and big_trout_data.js.gz (135 KB); no existing data or tile file changed. Screens: changelog/2026-12-27-big-trout.png
+
+- 2026-12-27: Big Trout, the top 25: a button over the ranked list opens 25 stretches that could hold a big brown or rainbow, by a score of its own (cold water, connection, holding water, food, steady flow, oxygen, few reports). Each has a confidence label, why, why not, the current flow and the math. A County filter gives the best stretches of each Virginia county that has any scoring 45 or more. Mostly estimates, not proof of fish. Private and unknown land is listed, marked, with no parking or directions; SHOW_PRIVATE at the top of big_trout.js leaves it out. The fish and stocked scores are unchanged
+- For the pipeline: how the list is built is in big-trout-build/README.md; the two new files go in the area's offline list
+
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus one new file, docs/lexington_va/section_names.js; no data or tile file changed. Screens: changelog/2026-12-27-river-sections.png
 
 - 2026-12-27: named river sections, from Virginia DWR's lists and river pages: zoomed in on the map (from zoom 11), in the search under every name they go by, in the ranked list and on the creek's card, with start, end, county, rule, source and date. Names, sources and dates are one file to edit by hand, section_names.js; it is ignored when the build has another count of stretches (page script riverSection, nameCreeks(), section-names; map_search load(), search(); shell card(), ranked())
