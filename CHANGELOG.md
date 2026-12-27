@@ -5,7 +5,7 @@
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus two new files, docs/lib/streams/property.js and owners.js; no data or tile file changed. Screen: changelog/2026-12-26-property-lines.jpg
 
 - 2026-12-26: a "Property lines" layer: the states' own parcel lines, unsmoothed, fetched for the area on screen from zoom 13 (VGIN for Virginia, WVDOT for West Virginia). Drawn over the land shading and under creeks and roads (property.js propertyMaplibre(); LAYER_ORDER, GROUPS, NAMES)
-- 2026-12-26: a tap on land from zoom 13 outlines the parcel and shows its ID, acres, county and owner, with the source and its date. The owner is looked up for that one spot, by county service (28 places) or the state's copy of the land book (59, mostly 2022); the other 48 places get the county link. No addresses, no search by name (owners.js; property.js slot(); popup(), landRecord())
+- 2026-12-26: a tap on land from zoom 13 outlines the parcel and shows its ID, acres, county and owner, with the source and its date. The owner is looked up for that one spot, by county service (28 places) or the state's copy of the land book (60, mostly 2022); the other 47 places get the county link. No addresses, no search by name (owners.js; property.js slot(); popup(), landRecord())
 - 2026-12-26: a permission letter to copy or print, and a permission log kept only in the browser, with export and import (property.js letter(), ask(), merge())
 - 2026-12-26: the built-in 2022 parcel outlines and private owners' names are no longer drawn, and the land key no longer promises names. The names are still inside land.pmtiles
 - For the pipeline: leaving private owners' names out of land.pmtiles would take them off the site and make the file smaller
