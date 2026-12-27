@@ -2,6 +2,12 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus two new files, docs/lib/streams/labels.js and docs/lexington_va/creek_labels.js.gz (10 KB, in offline.json); no score changes. Phone: changelog/2026-12-27-score-labels.jpg
+
+- 2026-12-27: every score says what it is for: "Wild brook trout · 87", "Stocked rainbow and tiger trout · 94", "Wild trout, species not confirmed · 62". On the card, hover, search, ranked list, "Why" line and shared link, in 2D and 3D. A wild label names a species only where a survey on that stretch or Virginia DWR's own listing does. A stocking never counts as proof of wild fish, and a side creek's listing no longer counts for the river it runs into
+- 2026-12-27: "Which trout, and how we know" on the card gives each species its evidence: confirmed here with the year, designated, nearby only with the distance, likely, or stocking only
+- 2026-12-27: filters: "Confirmed only" for a species goes by the label, and "Are wild trout there?" shows only confirmed, or confirmed and likely, creeks
+
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html, docs/lib/streams/property.js); no new file
 
 - 2026-12-27: public land's card says what you need to fish there, from the agency's own page: national forest, Shenandoah, Blue Ridge Parkway, state wildlife areas, state forests and natural area preserves (property.js rules()). The county's own owner line there is now called "Owner in county record", so it doesn't read as a second owner
