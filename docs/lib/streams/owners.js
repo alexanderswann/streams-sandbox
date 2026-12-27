@@ -10,8 +10,13 @@
   const LINES = "https://vginmaps.vdem.virginia.gov/arcgis/rest/services/VA_Base_Layers/VA_Parcels/FeatureServer/0";
   const VIMS = "https://cmap22.vims.edu/arcgis/rest/services/VirginiaAndBaywide/VirginiaParcelsAndTables/MapServer/";
   const A = "https://services", R = "/arcgis/rest/services/";
-  // FIPS: [publisher, layer, owner fields (first and last names of one owner joined by "+"), as of ("" = the layer's own edit date)]
+  // the regional commission's public copies of three counties' parcels (posted Sept 2026; they give no terms and no record date,
+  // so the year here is that of the newest sale in them; checked 2026-12-27 at 12 parcels each in Culpeper and Madison)
+  const RR = A + "9.arcgis.com/qoIL2Yd5pjdAD2CP" + R + "WIP_Tool_Update_September2026_WFL1/FeatureServer/", RRC = "Rappahannock-Rapidan Regional Commission's copy of the county's parcels";
+  // FIPS: [publisher, layer, owner fields (first and last names of one owner joined by "+"), as of ("" = the layer's own edit date),
+  //        1 = an old copy]
   const LIVE = {
+    51001: ["Accomack County", A + "2.arcgis.com/WI8dxiMINK74milM" + R + "Cadastral_Public_View/FeatureServer/7", ["Owner1", "Owner2"], ""],
     51003: ["Albemarle County", A + "2.arcgis.com/khVz7mitcPJHUnlM" + R + "redacted_parcels/FeatureServer/0", ["owner", "owner2"], ""],
     51015: ["Augusta County", "https://gis.co.augusta.va.us" + R + "Parcel_Test_2/MapServer/1", ["CAMRA.OWNERNAME"], "2025-06"],
     51017: ["Central Shenandoah Planning District", A + "2.arcgis.com/VkOe3q7u7LGe1XcE" + R + "BathCoVA_Parcels_20260529/FeatureServer/0", ["MLNAM+MFNAM"], "2026-05-29"],
@@ -19,17 +24,23 @@
     51031: ["Campbell County", A + "1.arcgis.com/d6RVn1EQDwncFtWo" + R + "Parcel_Ownership/FeatureServer/6", ["NAME1", "NAME2"], ""],
     51036: ["Charles City County", A + "5.arcgis.com/7ELQsoO4nWXrJNri" + R + "Parcels_with_Sales_Valuation_and_Reports/FeatureServer/0", ["Owner_Line1"], ""],
     51041: ["Chesterfield County", A + "3.arcgis.com/TsynfzBSE6sXfoLq" + R + "Cadastral_ProdA/FeatureServer/3", ["OwnerName"], ""],
+    51047: [RRC, RR + "118", ["Owner_Full", "CoOwner_Fu"], "2024", 1],
     51053: ["Dinwiddie County", A + ".arcgis.com/pXJ1hE8HkwpsRwne" + R + "Dinwiddie_Operational_Layers_view/FeatureServer/13", ["MLNAM+MFNAM"], ""],
     51061: ["Fauquier County", A + ".arcgis.com/oAoeYJ1kqmAwcEC2" + R + "Tax_Parcels_DL/FeatureServer/0", ["OWNERNME1", "Co_Owner2"], ""],
+    51065: ["Fluvanna County", A + "6.arcgis.com/r1gSVrLMgENXcPiq" + R + "FluvannaCo_GIS_View/FeatureServer/2", ["MLNAM+MFNAM"], ""],
     51067: ["Franklin County", "https://gis.franklincountyva.gov" + R + "OpenDataServices/FranklinCoVA_TaxParcels/MapServer/0", ["owner_name"], null],
     51091: ["Highland County", A + "7.arcgis.com/nMfXWhdCyTwElIOK" + R + "Parcels_Temp/FeatureServer/0", ["OwnerName"], ""],
     51097: ["King and Queen County (hosted by VGIN)", A + "5.arcgis.com/3nxbJkEr3Ec1aN0g" + R + "KingAndQueen_WL_P/FeatureServer/11", ["AMNAME"], ""],
+    51113: [RRC, RR + "121", ["MLNAM+MFNAM"], "2022", 1],
+    51115: ["Mathews County", A + "5.arcgis.com/DvUHhhcJDK6FHDIv" + R + "Mathews_WL_P/FeatureServer/6", ["Owner1", "Owner2"], ""],
     51119: ["Middlesex County", A + "9.arcgis.com/UrElc2PRESEUr5jw" + R + "Parcels/FeatureServer/14", ["OwnerName", "OwnerName2"], ""],
     51121: ["Montgomery County", "https://maps.montva.com/server/rest/services/Land/Parcels_Public/MapServer/1", ["OWNER1", "OWNER2"], null],
     51127: ["New Kent County", A + "2.arcgis.com/wRTEaR3VIVeAhJdr" + R + "Parcels_Vision/FeatureServer/0", ["OWN_NAME1", "OWN_NAME2"], ""],
     51137: ["Orange County", "https://gis.orangecountyva.gov" + R + "PublicOpenData/OCVA_PublicFacing_Parcels_SPNAD83_2011/MapServer/17", ["AccountName"], null],
     51145: ["Powhatan County", A + "5.arcgis.com/nip9boeHfv9Av5yj" + R + "Tax_Parcels/FeatureServer/0", ["MLNAM+MFNAM"], ""],
     51153: ["Prince William County", "https://gisweb.pwcva.gov" + R + "GTS/Cadastral/MapServer/5", ["CAMA_OWNER_CUR"], null],
+    51157: [RRC, RR + "123", ["RENAME"], null, 1],
+    51171: ["Northern Shenandoah Valley Regional Commission's copy of the county's parcels", A + "3.arcgis.com/Xc1WHX1cdzveRoFl" + R + "NSVRC_RegionExplorer_WFL1/FeatureServer/58", ["MLNAM+MFNAM"], "2023-11-14", 1],
     51177: ["Spotsylvania County", "https://gis.spotsylvania.va.us" + R + "EagleView/Parcel_View/MapServer/1", ["FULLNAME"], null],
     51199: ["York County", "https://maps.yorkcounty.gov" + R + "AGOservices/Landrecords_Service/FeatureServer/7", ["ownerName"], null],
     51660: ["City of Harrisonburg", "https://gis.harrisonburgva.gov" + R + "CityServices/MyParcelTaxData/MapServer/0", ["Owner"], null],
@@ -101,7 +112,7 @@
       own = live[2]; src = live[0];
       let d;
       [rows, d] = await Promise.all([ask(live[1], Object.assign({outFields: cols(own)}, at(lat, lon))), live[3] === "" ? editDate(live[1]) : live[3]]);
-      asof = d;
+      asof = d; old = !!live[4];
     } else {
       const [t, o, key, which, how] = tab, n = which === "P" ? f.PARCELID : f.PTM_ID;
       if (!norm(n)) return {st: "norecord", why: "This parcel has no number in the state's map."};
@@ -115,10 +126,10 @@
       asof = /^\d{8}$/.test(d) ? d.slice(0, 4) + "-" + d.slice(4, 6) + "-" + d.slice(6) : "2022";
     }
     const all = [...new Set(rows.map(r => names(r.attributes, own)).filter(Boolean))];
-    if (!rows.length) return {st: "norecord", src, asof, why: old ? `Its number isn't in the ${asof.slice(0, 4)} table (split, merged or renumbered since?).` : "The county's service has no record at this spot."};
+    if (!rows.length) return {st: "norecord", src, asof, why: tab && !live ? `Its number isn't in the ${asof.slice(0, 4)} table (split, merged or renumbered since?).` : "The county's service has no record at this spot."};
     if (!all.length) return {st: "norecord", src, asof, why: "The record has no owner's name."};
     if (all.length > 1) return {st: "norecord", src, asof, why: `The source has ${all.length} different records for this parcel.`};
     return {st: "ok", owner: all[0], src, asof, old, lot: !live && clash(f) ? norm(f.PTM_ID) : null};
   }
-  root.owners = {owner, clash, LINES, LIVE, TABLE, TERMS, ask, at, norm};
+  root.owners = {owner, clash, LINES, RAPP: RR + "123", LIVE, TABLE, TERMS, ask, at, norm};
 })(typeof window !== "undefined" ? window : globalThis);

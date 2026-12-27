@@ -11,6 +11,8 @@
   const WV = "https://gis.transportation.wv.gov/arcgis/rest/services/Economic/MapServer/5";
   // west of this the two states' lines both may be on screen: West Virginia is asked only inside its own box
   const inWV = b => b[0] < -77.7 && b[2] > -82.7 && b[3] > 37.2;
+  // Rappahannock County isn't in Virginia's layer: its lines come from the regional commission's public copy, in its own box
+  const inRP = b => b[0] < -77.9 && b[2] > -78.4 && b[1] < 38.9 && b[3] > 38.5, PF = "FID,NEWPARCELI";
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const row = (a, b) => b ? `<tr><td>${a}</td><td>${b}</td></tr>` : "";
   const day = d => /^\d{4}-\d\d-\d\d$/.test(d || "") ? new Date(d + "T12:00:00").toLocaleDateString("en-US", {year: "numeric", month: "short", day: "numeric"})
@@ -44,13 +46,16 @@
   const env = b => ({geometry: b.join(","), geometryType: "esriGeometryEnvelope", inSR: "4326", spatialRel: "esriSpatialRelIntersects"});
   const shape = (f, st) => {
     const a = f.properties;
-    f.properties = st === "VA" ? {k: "VA" + a.OBJECTID, st, fips: a.FIPS, loc: a.LOCALITY, pid: a.PARCELID, ptm: a.PTM_ID, upd: iso(a.LASTUPDATE)}
+    // the state writes Madison's numbers with the map and lot run on again at the end ("22  9229" for the county's 22 9)
+    if (a.FIPS === "51113" || a.FIPS === 51113) ["PARCELID", "PTM_ID"].forEach(k => { a[k] = String(a[k] || "").replace(/^(\d+)(\S*\s.*?)(\S+)\1\3$/, "$1$2$3"); });
+    f.properties = st === "RP" ? {k: "RP" + a.FID, st: "VA", fips: "51157", loc: "Rappahannock County", pid: tidy(a.NEWPARCELI), ptm: "", rp: 1} : st === "VA" ? {k: "VA" + a.OBJECTID, st, fips: a.FIPS, loc: a.LOCALITY, pid: a.PARCELID, ptm: a.PTM_ID, upd: iso(a.LASTUPDATE)}
                                : {k: "WV" + a.OBJECTID, st, loc: "West Virginia", pid: a.GISPID, ptm: a.Label, ac: a.Acres_C};
     return f;
   };
   // (Virginia's layer also holds a few road and river polygons with no parcel number, one of them a county wide: left out)
   const fetchBox = b => Promise.all([pages(owners.LINES, Object.assign({where: "PARCELID IS NOT NULL", outFields: VF}, env(b))).then(l => l.map(f => shape(f, "VA"))),
-    inWV(b) ? pages(WV, Object.assign({where: "1=1", outFields: WF}, env(b))).then(l => l.map(f => shape(f, "WV"))) : []]).then(l => l.flat());
+    inWV(b) ? pages(WV, Object.assign({where: "1=1", outFields: WF}, env(b))).then(l => l.map(f => shape(f, "WV"))) : [],
+    inRP(b) ? pages(owners.RAPP, Object.assign({where: "1=1", outFields: PF}, env(b))).then(l => l.map(f => shape(f, "RP"))) : []]).then(l => l.flat());
   // a square kept with a saved view (saveLines): read when the services can't be reached
   const CACHE = "streams-tiles-v1", addr = (x, y) => new URL("prop-lines/" + GRID + "/" + x + "/" + y, location.href).href;
   const kept = async (x, y) => { try { const r = await caches.match(addr(x, y), {cacheName: CACHE, ignoreVary: true}); return r ? await r.json() : null; } catch (e) { return null; } };
@@ -150,6 +155,7 @@
     let va;
     try { va = await ask(owners.LINES, "PARCELID IS NOT NULL", VF, "VA"); }
     catch (e) { const l = await kept(tx(lo), ty(la)); if (!l) throw e; return l.filter(f => inside(f.geometry, lo, la)); }
+    if (!va.length && inRP([lo, la, lo, la])) va = await ask(owners.RAPP, "1=1", PF, "RP");
     return va.length || !inWV([lo, la, lo, la]) ? va : ask(WV, "1=1", WF, "WV");
   }
   async function wvOwner(la, lo) {
@@ -185,7 +191,7 @@
     select(f, el());
     const num = v => { const t = tidy(v); return t === "0" ? "" : t; };       // some counties leave it blank or 0
     const alt = num(p.ptm), pid = num(p.pid) || alt, rec = window.landRecord ? landRecord(va ? p.loc : null, c.la, c.lo) : "";
-    const lines = va ? `Virginia parcel map (VGIN)${p.upd ? ", updated " + day(p.upd) : ""}` : "West Virginia tax parcels (WVDOT), tax year 2025";
+    const lines = p.rp ? "Rappahannock-Rapidan Regional Commission's copy of the county's parcels, date not recorded" : va ? `Virginia parcel map (VGIN)${p.upd ? ", updated " + day(p.upd) : ""}` : "West Virginia tax parcels (WVDOT), tax year 2025";
     c.pid = pid || "no number recorded"; c.key = pid ? (va ? p.fips : "WV") + ":" + pid : null; c.loc = va ? p.loc : "West Virginia";
     el().innerHTML = `<table>${row(c.k === 3 || c.k == null ? "Owner" : "Owner in county record", `<span class="prop-own" role="status"><span class="dm">Looking up…</span></span>`)}` +
       row("Parcel ID", pid ? `${esc(pid)}${alt && alt !== pid ? ` <span class="dm">(map no. ${esc(alt)})</span>` : ""} <button type="button" class="prop-b sm" data-a="copy">Copy</button>` : "Not recorded") +
@@ -199,7 +205,7 @@
     catch (e) { o = {st: "fail"}; }
     const n = el() && el().querySelector(".prop-own");
     if (!n) return;
-    const from = o.src ? `<div class="dm">${esc(o.src)}, ${o.asof ? (o.old ? "from " : "as of ") + esc(day(o.asof)) : "looked up today; it gives no date"}${o.old ? ". It may have changed hands since: check the county record." : ""}</div>` : "";
+    const from = o.src ? `<div class="dm">${esc(o.src)}, ${o.asof ? (o.old ? "from " : "as of ") + esc(day(o.asof)) : "it gives no date"}${o.old ? ". It may have changed hands since: check the county record." : ""}</div>` : "";
     n.innerHTML = o.st === "ok" ? esc(o.owner) + (o.lot ? `<div class="warn">${p.fips === "51163" ? `The county appears to tax this lot with parcel ${esc(o.lot)}. The name is from that account.` : `The state also lists this as parcel ${esc(o.lot)}.`} Check the county record.</div>` : "") + from
       : o.st === "fail" ? (navigator.onLine === false ? "Needs a connection" : "The owner service didn't answer") + ` <button type="button" class="prop-b sm" data-a="again">Try again</button>`
       : `Not recorded<div class="dm">${esc(o.why)} Use the county record.</div>` + from;
