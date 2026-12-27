@@ -2,6 +2,11 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lib/streams/creek.js), plus one new file, docs/lexington_va/creek_history.js.gz (23 KB, in offline.json). Phone: changelog/2026-12-26-fish-history.jpg
+
+- 2026-12-26: a History section on every creek card: how many years brook trout were surveyed there or within a mile on the same creek, the catch by year, whether young fish turned up, any clear trend, and the very dry and flood years at a nearby river gauge. 425 survey sites, 1982 to 2020, from the USGS brook trout file; 77 have ten years or more. It says "No long-term data" where there is none, and isn't part of any score (creek.js story())
+- 2026-12-26: the same section shows how often Virginia DWR stocked the water each year from 2017 to 2026 and in which months, matched by name and county. Off DWR's mapped stocked section, the card says so. West Virginia's past years aren't in it
+
 Lexington only (docs/lib/streams/property.js). Phone: changelog/2026-12-26-where-am-i.jpg
 
 - 2026-12-26: the location button now also says which parcel you're on and how far the nearest property line is, or "Too close to tell" when the GPS isn't good enough to say. Your spot stays on the device: the parcel service is asked for the whole square around it, about 1.5 miles wide (whereAmI())
