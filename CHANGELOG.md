@@ -2,6 +2,12 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html); no data or tile file changed. Screens: changelog/2026-12-26-creeks-by-zoom.png
+
+- 2026-12-26: creeks fade in by watershed size as you zoom in, and out again: 50+ sq mi under zoom 9, 15+ from 9, 5+ from 10.5, 1+ from 11.5, all from 13. The cutoffs are one list, CREEK_ZOOM. A faded creek can not be tapped. Creeks from a filter, a search, an open card, "Similar streams" or a chosen drainage stay. A small label says Big rivers, Main creeks or Every creek (page script: CREEK_ZOOM to zoomLabel, keepSeen(), restyle(); #zoom-label)
+- 2026-12-26: creek names now draw along the creeks from zoom 9; they never appeared before, as each short piece of creek was too short for its name (page script nameCreeks(), creek-names)
+- For the pipeline: leaving creeks under 15 sq mi out of the tiles below zoom 9 would make the map load faster; the pages already hide them
+
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html); lib/ is untouched. Screens: changelog/2026-12-26-loading.png
 
 - 2026-12-26: closing a card by its ×, Escape or a drag down also takes away its route, the searched creek, its marker and the fading; the route stays only after the card's own Route button (shell shutCard(); map_search clear(); map_routes closed())
