@@ -6,6 +6,11 @@ Lexington only (docs/lexington_va data files and offline.json; wild-score-build/
 
 - 2026-12-27: a correction to the new wild trout score. 687 stretches said "Not enough data" because of a wording mistake in the code and now say "Possible"; 615 scores change, by 28 points at most. The cards no longer call a flow a guess where it is not
 
+Lexington only (docs/lib/streams/creek.js), plus one new file, docs/lexington_va/creek_history.js.gz (23 KB, in offline.json). Phone: changelog/2026-12-26-fish-history.jpg
+
+- 2026-12-26: a History section on every creek card: how many years brook trout were surveyed there or within a mile on the same creek, the catch by year, whether young fish turned up, any clear trend, and the very dry and flood years at a nearby river gauge. 425 survey sites, 1982 to 2020, from the USGS brook trout file; 77 have ten years or more. It says "No long-term data" where there is none, and isn't part of any score (creek.js story())
+- 2026-12-26: the same section shows how often Virginia DWR stocked the water each year from 2017 to 2026 and in which months, matched by name and county. Off DWR's mapped stocked section, the card says so. West Virginia's past years aren't in it
+
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus two new files, docs/lexington_va/find_trout.js and find_data.js.gz (390 KB, loaded on the first search); no existing data or tile file changed. Screens: changelog/2026-12-27-find-my-trout.jpg
 
 - 2026-12-27: Find my trout: a button at the top of the Find sheet asks what fish, how far, and proven or hidden, then shows up to three stretches of each, in Virginia, on land recorded as public or open by permit, with a way in that doesn't cross other land. Each has a page: why it ranks, what's unknown, confidence, flow and water temperature with the reading's time, warnings (high or rising water, 68 °F, nesting trout), where to start, parking, and rules with their date. Big browns and rainbows go by the Big Trout score, any trout by the map's own scores. Unlikely water is never shown, and one sighting is not proof

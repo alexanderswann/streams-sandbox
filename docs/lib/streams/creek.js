@@ -1,6 +1,7 @@
 // What kind of stream a creek is and who owns its banks, on the Lexington map's creek card (2D and 3D).
 //   creek.load()          creek_facts.js beside the page: one letter per reach for its type, its confidence, its access
 //   creek.box(p, id, go)  the card's part: the type with its evidence, the access with the parcels, and a note by "go"
+//                         and the fish history (creek_history.js: surveys, stocking, dry and flood years)
 //   creek.color / expr    the "Stream type" colors and filter as MapLibre expressions, on the reach's number (its id)
 // The rules that set each type are in creek_facts.js itself (rule). The type is never part of a fish score.
 (function () {
@@ -48,6 +49,50 @@
     return {head, say, need: o < 20 || !!(f & 1), warn: o === 0 ? (near ? `Permission needed away from ${near.map(esc).join(" and ")}` : "Permission needed: no open public land is recorded along this stretch") + ". These directions only get you to the road."
       : f & 1 ? "Permission needed: the mapped walk in crosses land that isn't listed as public." : o < 20 ? "Part of this stretch is private. Ask before you leave the public land." : ""};
   }
+  // ---- fish history: brook trout surveys by year, Virginia's stocking by year, dry and flood years (creek_history.js) ----
+  let H = null, hw = null;
+  const past = () => hw || (hw = StreamsLoad.script("creek_history.js").then(() => { H = window.CREEK_HISTORY; if (!H) throw new Error("no creek_history");
+    H.st = {}; H.off = {}; H.stock.forEach((w, i) => [[4, H.st], [5, H.off]].forEach(([k, o]) => w[k].reduce((v, d) => (o[v + d] = i, v + d), 0))); }).catch(e => { hw = null; throw e; }));
+  const years = l => { const o = []; l.forEach(y => { const e = o[o.length - 1]; if (e && e[1] === y - 1) e[1] = y; else o.push([y, y]); }); return o.map(e => e[0] === e[1] ? e[0] : e[0] + " to " + e[1]).join(", "); };
+  const MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  // bars by year; v: [year, height or -1 (found, not counted), text]; dry and wet: years marked under the bars
+  function bars(v, a, b, dry, wet, label) {
+    const n = b - a + 1, w = 300 / n, top = Math.max(1, ...v.map(e => e[1]));
+    return `<svg viewBox="0 0 300 74" role="img" aria-label="${esc(label)}">` + v.map(e => { const x = (e[0] - a) * w, h = e[1] < 0 ? 3 : Math.max(2, 50 * e[1] / top);
+      return `<rect x="${(x + w * 0.12).toFixed(1)}" y="${(52 - h).toFixed(1)}" width="${(w * 0.76).toFixed(1)}" height="${h.toFixed(1)}" fill="${e[1] < 0 ? "#8a979d" : "#0b4f6c"}"><title>${e[0]}: ${esc(e[2])}</title></rect>`; }).join("") +
+      `<path d="M0 52.5H300" stroke="#8a979d"/>` + [[dry, "#d55e00"], [wet, "#0072b2"]].map(([l, c], i) => l.filter(y => y >= a && y <= b).map(y => `<circle cx="${((y - a + (i ? 0.62 : 0.38)) * w).toFixed(1)}" cy="57" r="2.6" fill="${c}"/>`).join("")).join("") +
+      `<text x="0" y="72">${a}</text><text x="300" y="72" text-anchor="end">${b}</text></svg>`;
+  }
+  function story(id) {
+    const at = H.reach[id], s = at && H.site[at[1]], w = H.stock[H.st[id]], off = H.stock[H.off[id]];
+    let head = "No long-term data", out = "";
+    if (s) {
+      const y = s[4], a = y[0][0], b = y[y.length - 1][0], g = H.gage[s[2]], seen = y.filter(e => e[2] >= 0), yo = seen.filter(e => e[2] === 1).length, in_ = l => l.filter(v => v >= a && v <= b);
+      const n = y.length, per = v => Math.round(v * 0.9144), src = H.src[s[1]].replace("Nat'l", "National").replace("VA Dept. Wildlife", "Virginia Department of Wildlife").replace("Dept.", "Department of").replace("Univ.", "University");
+      head = n === 1 ? `Surveyed once, ${a}` : `Surveyed in ${n} years, ${a} to ${b}`;
+      out += `<p><b>Brook trout surveys.</b> ${esc(src)} counted brook trout ${at[0] < 0.1 ? "on this stretch" : `on this creek, about ${at[0]} mi away`}.</p>`;
+      if (n > 2) out += bars(y.map(e => [e[0], e[1], e[1] < 0 ? "surveyed, no rate recorded" : per(e[1]) + " grown brook trout per 100 yards"]), a, b, g[1], g[2], `Grown brook trout caught per 100 yards by survey year, ${a} to ${b}`) +
+        `<div class="dm">Bars: grown brook trout caught per 100 yards on the first pass, up to ${per(Math.max(0, ...y.map(e => e[1])))}. Gaps are years with no survey.${in_(g[1]).length || in_(g[2]).length ? ` <span class="cr-dot" style="background:#d55e00"></span> very dry year <span class="cr-dot" style="background:#0072b2"></span> flood year.` : ""}</div>`;
+      const say = [];
+      if (seen.length) say.push(yo ? (seen.length === 1 ? "Young fish were found too, a sign they spawn here." : `Young fish turned up in ${yo} of ${seen.length} years, a sign they spawn here.`) : "No young fish were recorded.");
+      say.push(s[3] == null ? "Too few surveys to show a trend." : s[3] ? `The catch went ${s[3] > 0 ? "up" : "down"} over these years.` : "The catch rose and fell with no clear trend.");
+      if (in_(g[1]).length) say.push(`Very dry years nearby: ${years(in_(g[1]))}.`);
+      if (in_(g[2]).length) say.push(`Flood years nearby: ${years(in_(g[2]))}.`);
+      if (b < 2017) say.push(`The last survey here was in ${b}, so check newer reports.`);
+      out += `<ul>${say.map(x => `<li>${x}</li>`).join("")}</ul>`;
+    }
+    if (w) {
+      const f = w[2].slice(1), k = f.filter(Boolean), lo = Math.min(...k), hi = Math.max(...k), mo = w[3].map((n, i) => n ? i : -1).filter(i => i >= 0), order = [8, 9, 10, 11, 0, 1, 2, 3, 4, 5, 6, 7].filter(i => mo.includes(i));
+      const since = 2017 + f.findIndex(Boolean);
+      if (!s) head = f.every(Boolean) ? "Stocked every year since 2017" : `Stocked in ${k.length} of the last 10 years`;
+      out += `<p><b>Stocking.</b> Virginia DWR stocked ${esc(w[0].replace(/\s*\[.*/, ""))} (${esc(w[1])}) ${f.every(Boolean) ? "every year from 2017 to 2026" : `in ${k.length} of the 10 years from 2017 to 2026, first in ${since}`}, ${lo === hi ? `${lo} ${lo === 1 ? "time" : "times"}` : `${lo} to ${hi} times`} a year.</p>` +
+        bars(f.map((n, i) => [2017 + i, n, n + (n === 1 ? " stocking" : " stockings")]).filter(e => e[1]), 2017, 2026, [], [], "Stockings a year, 2017 to 2026") + `<ul><li>Months stocked: ${order.map(i => MO[i]).join(", ")}.</li></ul>`;
+    }
+    if (off) { const k = off[2].slice(1).filter(Boolean), lo = Math.min(...k), hi = Math.max(...k); out += `<p><b>Stocking.</b> Virginia DWR stocked water it lists as ${esc(off[0].replace(/\s*\[.*/, ""))} (${esc(off[1])}), ${lo === hi ? lo : `${lo} to ${hi}`} ${hi === 1 ? "time" : "times"} a year${k.length < 10 ? ` in ${k.length} of the 10 years` : ""} from 2017 to 2026. Its map doesn't put this stretch in the stocked section, but stocked fish can move.</p>`; }
+    if (!s) out += `<p>No long-term data on wild trout here. No survey in the public brook trout file could be matched to this creek within a mile.</p>`;
+    out += `<div class="dm">Sources: ${s ? `<a href="https://doi.org/10.5066/P9DQID6G" target="_blank" rel="noopener">USGS brook trout survey file</a>, which counts brook trout only and stops in 2020. Nearly every survey in it found some, so it can't show where they're missing. ${s[4].length > 2 ? `Dry and flood years: USGS gauge, ${esc(H.gage[s[2]][0].toLowerCase().replace(/(^|\s)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/, (..)$/, m => m.toUpperCase()).replace(/ (Near|At) /, m => m.toLowerCase()))}.` : ""} ` : ""}${w || off ? `<a href="https://dwr.virginia.gov/fishing/trout-stocking-schedule/" target="_blank" rel="noopener">Virginia DWR stocking schedule</a>, read Dec 26, 2026. ` : ""}${s || w || off ? "" : `<a href="https://doi.org/10.5066/P9DQID6G" target="_blank" rel="noopener">USGS brook trout survey file</a>, 1982 to 2020 here. `}Not part of any score.</div>`;
+    return {head, out};
+  }
   function box(p, id, go) {
     const d = document.createElement("div");
     d.className = "cr"; d.innerHTML = `<div class="dm" role="status">Loading the stream type…</div>`;
@@ -56,7 +101,9 @@
       d.innerHTML = `<details class="cr-d"><summary><i style="background:${t[2]}"></i><span>${t[1]}${c ? " · " + c : ""}</span></summary><ul>${evidence(id, p).map(x => `<li>${x}</li>`).join("")}</ul>` +
         (t[3] ? `<p><b>How this type fishes:</b> ${t[3]} <span class="dm">A general guide. It doesn't mean big browns are recorded here.</span></p>` : "") + `</details>` +
         `<details class="cr-d"><summary><i class="cr-${a.need ? "ask" : "ok"}"></i><span>${a.head}</span></summary><ul>${a.say.map(x => `<li>${x}</li>`).join("")}</ul>` +
-        `<button type="button" class="prop-b" data-c="list">List the parcels along this stretch</button><div class="cr-l"></div></details>`;
+        `<button type="button" class="prop-b" data-c="list">List the parcels along this stretch</button><div class="cr-l"></div></details><div class="cr-h"></div>`;
+      past().then(() => { const o = story(id); d.querySelector(".cr-h").innerHTML = `<details class="cr-d"><summary><i class="cr-hi"></i><span>History: ${o.head}</span></summary>${o.out}</details>`; },
+        () => { d.querySelector(".cr-h").innerHTML = `<div class="dm">The fish history didn't load.</div>`; });
       if (a.warn && go) setTimeout(() => { const w = document.createElement("div"); w.className = "sh-warn cr-w"; w.innerHTML = `<div>${a.warn}</div>`; go.before(w); });     // (the button is in the card by then)
       const b = d.querySelector("[data-c=list]");
       if (window.property && property.along) b.onclick = () => property.along(id, d.querySelector(".cr-l"), b); else b.remove();
@@ -66,9 +113,9 @@
   }
   const key = () => `<div class="cr-k">${TYPES.map(t => `<div><i style="background:${t[2]}"></i>${t[1]}</div>`).join("")}</div><div class="dm">Tap a creek for its evidence and confidence. Most creeks are sorted by rock, springs, slope and dams, not by a field visit.</div>`;
   const css = document.createElement("style");
-  css.textContent = `.cr{margin:8px 0}.cr-d{border-top:1px solid #dde3e6}.cr-d:last-child{border-bottom:1px solid #dde3e6}.cr-d>summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:600;list-style:none}
+  css.textContent = `.cr{margin:8px 0}.cr-d{border-top:1px solid #dde3e6}.cr-h .cr-d{border-bottom:1px solid #dde3e6}.cr-d>summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:600;list-style:none}
 .cr-d>summary::-webkit-details-marker{display:none}.cr-d>summary::after{content:"›";margin-left:auto;transform:rotate(90deg);color:#56606b}.cr-d[open]>summary::after{transform:rotate(-90deg)}
-.cr i{flex:none;width:14px;height:14px;border-radius:50%}.cr-ask{background:#c92a2a}.cr-ok{background:#2f9e44}.cr ul{margin:0 0 6px;padding-left:20px}.cr p{margin:0 0 8px}.cr-w{margin-bottom:0}
+.cr i{flex:none;width:14px;height:14px;border-radius:50%}.cr-ask{background:#c92a2a}.cr-ok{background:#2f9e44}.cr-hi{background:#0b4f6c}.cr svg{display:block;width:100%;height:auto;margin:2px 0}.cr svg text{font-size:12px;fill:#33454c}.cr-dot{display:inline-block;width:8px;height:8px;border-radius:50%}.cr ul{margin:0 0 6px;padding-left:20px}.cr p{margin:0 0 8px}.cr-w{margin-bottom:0}
 .cr-l h4{margin:8px 0 2px;font-size:14px}.cr-l button.cr-p{display:flex;width:100%;min-height:44px;gap:8px;align-items:center;justify-content:space-between;text-align:left;border:0;border-top:1px solid #eef1f3;background:none;font:inherit;color:inherit;cursor:pointer;padding:4px 0}
 .cr-l button.cr-p[aria-pressed=true]{background:#fff3bf}.cr-k{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:4px 0}.cr-k div{display:flex;gap:6px;align-items:center}.cr-k i{flex:none;width:22px;height:6px;border-radius:3px}`;
   document.head.appendChild(css);
