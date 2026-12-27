@@ -2763,7 +2763,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
   }
   const openFilters = () => openPanel(".sh-filter");
 
-  // ---- the tabs: Map (the sheet folded), Find (the ranked list) and Saved. A Log tab comes with the log itself ----
+  // ---- the tabs: Map (the sheet folded), Find (the ranked list) and Saved. find_trout.js adds the Log tab ----
   function tabs() {
     const t = make("nav"); t.id = "shell-tabs"; t.setAttribute("aria-label", "Main");
     t.innerHTML = [["map", "map", "Map"], ["find", "find", "Find"], ["saved", "star", "Saved"]].map(([k, i, n]) => `<button type="button" data-t="${k}">${ic(i)}${n}</button>`).join("");
@@ -3353,6 +3353,8 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     offlineNote(text) { const e = $("#shell-menu .sh-oflst"); if (e) { e.textContent = text || ""; e.hidden = !text; } },
     openOffline() { openOffline(); },
     toast,
+    // for find_trout.js: the Saved list drawn again, and the tabs marked
+    savedList: () => saved(), tabSync: () => tabSync(),
     // a feature found by the map search (map_search.js), which has already moved the map to it: its sheet opens as a
     // tap's would, and the map stays where it is (a phone's sheet covers the screen's lower 56 %: the search keeps the
     // result above it; body's --sheet is the home sheet's height)
@@ -3445,6 +3447,7 @@ window.riverSection = (function () {
 })();
 </script>
 <script src="big_trout.js"></script>
+<script src="find_trout.js"></script>
 <style>
   html, body, #map { margin: 0; height: 100%; }
   body { font: 12px/1.4 system-ui, -apple-system, sans-serif; color: #212529; }
@@ -6265,6 +6268,8 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     if (window.mapShell) mapShell.init({map, D, FLAT, open: (...a) => openAt && openAt(...a)});
     // "Big Trout" (big_trout.js): its button heads the Find sheet; its stretches stay bright while the rest fades
     if (window.bigTrout) bigTrout.init({map, isolate: s => { iso = s; if (s) focus = fork = null; restyle(); }});
+    // "Find my trout" (find_trout.js): its button heads the Find sheet, and its private log adds the Log tab
+    if (window.findTrout) findTrout.init({map, isolate: s => { iso = s; if (s) focus = fork = null; restyle(); }});
   });
 
   // the marks that are page elements (home, the list's pins, the search's, my location) keep names off themselves: a point
@@ -7093,7 +7098,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       return `${c.lat.toFixed(5)},${c.lng.toFixed(5)},${+(map.getZoom() + 1).toFixed(2)}`; };
     let saveT = 0;
     saveState = () => {
-      if (!restored) return;
+      if (!restored || (window.findTrout && findTrout.on)) return;   // a private spot stays out of the address
       clearTimeout(saveT);
       saveT = setTimeout(() => {
         const v = viewNow(), p = shown();
