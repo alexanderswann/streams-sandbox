@@ -95,7 +95,7 @@ ${o.hw ? `<p><b>High water:</b> estimated from the ${esc(o.hw.gn)} gauge ${o.hw.
       marks.push(new maplibregl.Marker({element: e}).setLngLat(at).addTo(map)); b.extend(at); });
     map.fitBounds(b, {padding: pad(), maxZoom: 13, duration: 700}); live(my);
   }
-  const pad = () => innerWidth <= 640 ? {top: 90, left: 30, right: 30, bottom: P.offsetHeight + 30} : {top: 70, left: 420, right: 70, bottom: 60};
+  const pad = () => phoneMap.is() ? phoneMap.pad(phoneMap.half()) : {top: 70, left: 420, right: 70, bottom: 60};
   function focus(i, scroll) {
     P.querySelectorAll(".c").forEach(c => c.classList.toggle("on", +c.dataset.i === i)); marks.forEach((m, j) => m.getElement().classList.toggle("on", j === i));
     if (scroll) $(`.c[data-i="${i}"]`).scrollIntoView({block: "start"});
@@ -145,7 +145,7 @@ ${sel("c", "Confidence", [["", "Any"], ["High", "High"], ["Medium", "Medium"], [
     // o: {map, isolate(s)}: the page's map, and what fades all but the reaches given
     init(o) {
       opts = o; map = o.map; const seg = document.querySelector("#shell-home .sh-seg"); if (!seg || opener) return;
-      const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
+      const st = document.createElement("style"); st.textContent = phoneMap.media(CSS); document.head.appendChild(st);
       opener = document.createElement("button"); opener.type = "button"; opener.id = "bt-open"; opener.textContent = "Big Trout: the top 25"; opener.onclick = open; seg.after(opener);
     },
   };

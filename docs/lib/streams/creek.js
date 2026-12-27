@@ -1,7 +1,8 @@
 // What kind of stream a creek is and who owns its banks, on the Lexington map's creek card (2D and 3D).
 //   creek.load()          creek_facts.js beside the page: one letter per reach for its type, its confidence, its access
-//   creek.box(p, id, go)  the card's part: the type with its evidence, the access with the parcels, and a note by "go"
-//                         and the fish history (creek_history.js: surveys, stocking, dry and flood years)
+//   creek.box(p, id, go)  the card's three parts, each a .cr: .cr-a the access with the parcels, .cr-t the type with its
+//                         evidence, .cr-h the fish history (creek_history.js: surveys, stocking, dry and flood years).
+//                         Where permission is needed "go" moves into the access, and "Check access first" stands in its place
 //   creek.color / expr    the "Stream type" colors and filter as MapLibre expressions, on the reach's number (its id)
 // The rules that set each type are in creek_facts.js itself (rule). The type is never part of a fish score.
 (function () {
@@ -94,21 +95,27 @@
     return {head, out};
   }
   function box(p, id, go) {
-    const d = document.createElement("div");
-    d.className = "cr"; d.innerHTML = `<div class="dm" role="status">Loading the stream type…</div>`;
+    const d = document.createDocumentFragment(), [A, Y, H_] = ["cr-a", "cr-t", "cr-h"].map(k => { const e = document.createElement("div"); e.className = "cr " + k; d.appendChild(e); return e; });
+    A.innerHTML = `<div class="dm" role="status">Checking access…</div>`; Y.innerHTML = `<div class="dm">Loading the stream type…</div>`;
     const fill = () => {
       const k = type(id), t = T[k], c = CONF[F.conf[id]], a = access(id, p);
-      d.innerHTML = `<details class="cr-d"><summary><i style="background:${t[2]}"></i><span>${t[1]}${c ? " · " + c : ""}</span></summary><ul>${evidence(id, p).map(x => `<li>${x}</li>`).join("")}</ul>` +
-        (t[3] ? `<p><b>How this type fishes:</b> ${t[3]} <span class="dm">A general guide. It doesn't mean big browns are recorded here.</span></p>` : "") + `</details>` +
-        `<details class="cr-d"><summary><i class="cr-${a.need ? "ask" : "ok"}"></i><span>${a.head}</span></summary><ul>${a.say.map(x => `<li>${x}</li>`).join("")}</ul>` +
-        `<button type="button" class="prop-b" data-c="list">List the parcels along this stretch</button><div class="cr-l"></div></details><div class="cr-h"></div>`;
-      past().then(() => { const o = story(id); d.querySelector(".cr-h").innerHTML = `<details class="cr-d"><summary><i class="cr-hi"></i><span>History: ${o.head}</span></summary>${o.out}</details>`; },
-        () => { d.querySelector(".cr-h").innerHTML = `<div class="dm">The fish history didn't load.</div>`; });
-      if (a.warn && go) setTimeout(() => { const w = document.createElement("div"); w.className = "sh-warn cr-w"; w.innerHTML = `<div>${a.warn}</div>`; go.before(w); });     // (the button is in the card by then)
-      const b = d.querySelector("[data-c=list]");
-      if (window.property && property.along) b.onclick = () => property.along(id, d.querySelector(".cr-l"), b); else b.remove();
+      Y.innerHTML = `<details class="cr-d"><summary><i style="background:${t[2]}"></i><span>${t[1]}${c ? " · " + c : ""}</span></summary><ul>${evidence(id, p).map(x => `<li>${x}</li>`).join("")}</ul>` +
+        (t[3] ? `<p><b>How this type fishes:</b> ${t[3]} <span class="dm">A general guide. It doesn't mean big browns are recorded here.</span></p>` : "") + `</details>`;
+      A.innerHTML = `<details class="cr-d"><summary><i class="cr-${a.need ? "ask" : "ok"}"></i><span>${a.head}</span></summary><ul>${a.say.map(x => `<li>${x}</li>`).join("")}</ul>` +
+        `<button type="button" class="prop-b" data-c="list">List the parcels along this stretch</button><div class="cr-l"></div></details>`;
+      past().then(() => { const o = story(id); H_.innerHTML = `<details class="cr-d"><summary><i class="cr-hi"></i><span>History: ${o.head}</span></summary>${o.out}</details>`; },
+        () => { H_.innerHTML = `<div class="dm">The fish history didn't load.</div>`; });
+      if (a.warn && go) setTimeout(() => {      // (the button is in the card by then)
+        const w = document.createElement("div"), b = document.createElement("button"), more = A.querySelector("details");
+        w.className = "sh-warn cr-w"; w.innerHTML = `<div>${a.warn}</div>`;
+        b.type = "button"; b.className = "sh-chk"; b.textContent = "Check access first";
+        b.onclick = () => { more.open = true; more.scrollIntoView({block: "start", behavior: "smooth"}); };
+        go.before(b); more.querySelector("summary").after(w, go);
+      });
+      const b = A.querySelector("[data-c=list]");
+      if (window.property && property.along) b.onclick = () => property.along(id, A.querySelector(".cr-l"), b); else b.remove();
     };
-    if (F) fill(); else load().then(fill, () => { d.innerHTML = `<div class="dm">The stream type didn't load.</div>`; });
+    if (F) fill(); else load().then(fill, () => { A.innerHTML = `<div class="dm">Access: the land record didn't load. Treat it as private until you can check.</div>`; Y.innerHTML = `<div class="dm">The stream type didn't load.</div>`; });
     return d;
   }
   const key = () => `<div class="cr-k">${TYPES.map(t => `<div><i style="background:${t[2]}"></i>${t[1]}</div>`).join("")}</div><div class="dm">Tap a creek for its evidence and confidence. Most creeks are sorted by rock, springs, slope and dams, not by a field visit.</div>`;

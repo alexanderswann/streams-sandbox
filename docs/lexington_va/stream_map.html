@@ -37,7 +37,7 @@
 </script><!--/site-mark-head-->
 
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SANDBOX · Lexington, Virginia streams · 2D</title>
 <link rel="stylesheet" href="../lib/maplibre-gl-5.24.1/maplibre-gl.css">
 <script src="../lib/maplibre-gl-5.24.1/maplibre-gl.js"></script>
@@ -56,6 +56,7 @@
 <script src="../lib/streams/property.js"></script>
 <script src="../lib/streams/creek.js"></script>
 <script src="../lib/streams/labels.js"></script>
+<script src="phone.js"></script>
 <script>// Cell coverage on the map pages (the user, 2026-11-25, a feature of onWater's: where each carrier has signal, to know
 // where to save an offline map before heading out). 11e_coverage.py writes a map's coverage to coverage_data.js
 // (window.CELL): each carrier's 4G LTE or 5G-NR outdoors from the FCC's National Broadband Map, drawn on the FCC's own
@@ -1816,7 +1817,7 @@ window.streamSearch = (function () {
   }
   // the camera for a result: its whole extent, or its point at its zoom; never under the zoom its feature first shows
   function camera(e) {
-    const map = o.map, el = map.getContainer(), small = el.clientWidth <= 640, H = el.clientHeight;
+    const map = o.map, el = map.getContainer(), small = phoneMap.is(), H = el.clientHeight;
     // room for the popup that opens: the result in the upper part of the screen, clear of the legend when it is open
     // (on a phone it spans the screen's width: above it; on a computer it sits at the left: beside it)
     // (in the map's own box: beside the shell's sidebar on a computer the map does not start at the window's left)
@@ -1832,7 +1833,7 @@ window.streamSearch = (function () {
     // the shell on a phone: a feature's sheet covers about the lower 56 %; with no popup, its home sheet (--sheet px)
     if (shell && small) {
       const sheet = parseFloat(getComputedStyle(document.body).getPropertyValue("--sheet")) || 0;
-      pad.bottom = Math.round(Math.min(H - pad.top - 120, K[e[0]][3] ? 0.56 * H + 10 : Math.max(60, sheet + 20)));
+      Object.assign(pad, phoneMap.pad(K[e[0]][3] ? phoneMap.half() : Math.min(sheet, phoneMap.half())));
     }
     let cam;
     if (Array.isArray(e[5])) {
@@ -2042,7 +2043,7 @@ window.streamSearch = (function () {
 //  - the menu: another area, all areas, My Waters, offline, measure, creek profiles, credits;
 //  - a hint on the first visit.
 (function () {
-  const narrow = () => window.innerWidth <= 640;
+  const narrow = () => phoneMap.is();
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const make = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -2081,7 +2082,7 @@ window.streamSearch = (function () {
     if (document.getElementById("shell-css")) return;
     const st = document.createElement("style");
     st.id = "shell-css";
-    st.textContent = `
+    st.textContent = phoneMap.media(`
 body.shell{--top:calc(env(safe-area-inset-top) + 8px);--sheet:150px;-webkit-text-size-adjust:100%}
 /* a touch screen: selects and text boxes at 16 px, as iOS zooms the page into one under 16 px when it is tapped and
    leaves it zoomed ("When" was 12 px, "Go to another area" 11 px, the offline zoom pickers 12 px: 2026-12-01) */
@@ -2441,19 +2442,20 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
   #zoom-label,.shell #zoom-label{left:412px}
   .shell :is(#shell-hint,#net-note){left:calc(50% + 200px)}
 }
-@media (min-width:641px) and (max-width:1000px){.shell #shell-side{width:320px}.shell #map{left:320px}.shell .maplibregl-popup.sh-pop{left:332px;width:340px}.shell #zoom-label{left:332px}.shell #shell-top .sh-to2d{display:none}}
+@media (min-width:641px) and (min-height:501px) and (max-width:1000px){.shell #shell-side{width:320px}.shell #map{left:320px}.shell .maplibregl-popup.sh-pop{left:332px;width:340px}.shell #zoom-label{left:332px}.shell #shell-top .sh-to2d{display:none}}
 @media (prefers-reduced-motion:no-preference){.shell .rk-m .rk-pin{transition:transform .15s}}
-`;
+`);
     document.head.appendChild(st);
+    phoneMap.css();
   }
 
   // ---- small helpers ----
   let toastT = 0;
-  function toast(text) {
+  function toast(text, ms = 2200) {
     let t = document.getElementById("shell-toast");
     if (!t) { t = make("div"); t.id = "shell-toast"; document.body.appendChild(t); }
     t.textContent = text; t.hidden = false;
-    clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2200);
+    clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms);
   }
   // a layer switch of the page's own (its handlers do the work); on: true, false or toggle
   const sw = id => $(`#layers input[data-o="${id}"]`);
@@ -2505,7 +2507,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     if (a) { e.preventDefault(); const [la, lo] = a.dataset.ll.split(","); dirPick(la, lo); }
   }, true);
 
-  let M = null, O = {}, home = null, popped = null, openOffline = () => {};
+  let M = null, O = {}, home = null, homeS = null, popped = null, cardAt = "", fromList = false, openOffline = () => {};
 
   // ---- Map layers: the panel's pieces by purpose ----
   // each: its key, icon, name, the layers in sight, and the seldom used, folded under "More"
@@ -2659,6 +2661,18 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
 
   // ---- the home sheet / sidebar ----
   function setSheet() {
+    const up = home.classList.contains("open"), body = $(".sh-body", home), key = $(".sh-more", home), keys = $("#shell-keys", home);
+    if (!up) home.classList.remove("full");
+    if (homeS && narrow() && !home.classList.contains("drag")) {
+      const at = !up ? "peek" : home.classList.contains("full") ? "full" : "half";
+      if (homeS.at !== at) return homeS.set(at);                    // (it comes back here once it has its height)
+    }
+    // on a phone what the colors mean stands under the open list, and by itself on the folded sheet; the land's and the signal's key under it
+    const inList = narrow() && (up || home.classList.contains("drag"));
+    if (narrow() ? keys.parentNode !== body : keys.nextElementSibling !== key) narrow() ? body.append(keys) : home.insertBefore(keys, key.parentNode === home ? key : body);
+    if ((key.parentNode === body) !== inList) inList ? keys.before(key) : home.insertBefore(key, $(".sh-kb", home));
+    $(".sh-kb", home).hidden = !keys.children.length;
+    if (homeS && narrow() && !inList) home.style.height = homeS.heights().peek + "px";
     const h = narrow() ? (popped ? 0 : innerHeight - home.getBoundingClientRect().top) : 0;
     if (narrow() && !home.classList.contains("drag") && !!shKept().open !== home.classList.contains("open")) shKeep({open: home.classList.contains("open")});
     tabSync();
@@ -2711,11 +2725,11 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     $$("#layers > .sfnote, #layers > .lknote").forEach(n => notes.appendChild(n));
     home = make("section", "sh-sheet"); home.id = "shell-home";
     if (narrow() && shKept().open) home.classList.add("open");      // as it was left (shKeep in setSheet)
-    home.innerHTML = `<div class="sh-grab" role="button" tabindex="0" aria-label="Show more or less"></div>` +
+    home.innerHTML = `<div class="sh-grab" role="button" tabindex="0" aria-label="Show more or less"></div><div class="sh-frow">` +
       `<div class="sh-seg" role="group" aria-label="Which creeks">${[["all", "All", ""], ["proven", "Proven", "red"], ["stocked", "Stocked", "blue"], ["hidden", "Hidden", "gold"]].map(([k, t, c]) =>
         `<button type="button" data-k="${k}" aria-pressed="${k === "all"}">${c ? `<i class="rk-${c}"></i>` : ""}${t}</button>`).join("")}</div>` +
-      `<div class="sh-quick" role="group" aria-label="Quick filters"></div><div id="shell-keys"></div>` +
-      `<button type="button" class="sh-more"></button><div class="sh-body"><div class="rk"></div><div class="sv"></div></div>`;
+      `<div class="sh-quick" role="group" aria-label="Quick filters"></div></div><div id="shell-keys"></div>` +
+      `<button type="button" class="sh-more"></button><button type="button" class="sh-kb" hidden>Land and signal colors ›</button><div class="sh-body"><div class="rk"></div><div class="sv"></div></div>`;
     const body = $(".sh-body", home), panel = $("#layers");
     // The keys of the layers that bring one (map_land.js: who owns the land; map_coverage.js: cell signal and its
     // carrier picker) go under the shortcuts, in sight with the sheet folded: they went into the old legend, hidden
@@ -2731,23 +2745,13 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     ranked();
     saved();
     $(".sh-grab", home).addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.target.click(); } });
-    const grab = $(".sh-grab", home);
+    $(".sh-kb", home).addEventListener("click", () => { home.classList.add("open"); setSheet(); $("#shell-keys", home).scrollIntoView({block: "start"}); });
     $(".sh-more", home).addEventListener("click", () => openPanel(".sh-cols"));
-    // the handle: the sheet follows the finger, then opens or folds by the way it went; a tap does the other
-    let y0 = null, h0 = 0, moved = false;
-    grab.addEventListener("pointerdown", e => { if (!narrow()) return; y0 = e.clientY; h0 = home.getBoundingClientRect().height; moved = false; grab.setPointerCapture(e.pointerId); });
-    grab.addEventListener("pointermove", e => {
-      if (y0 == null || (!moved && Math.abs(e.clientY - y0) < 6)) return;
-      moved = true; home.classList.add("drag"); home.style.height = Math.max(120, h0 + y0 - e.clientY) + "px";
-    });
-    const drop = e => {
-      if (y0 == null) return;
-      const dy = e.clientY - y0; y0 = null; home.classList.remove("drag"); home.style.height = "";
-      if (moved && Math.abs(dy) > 25) home.classList.toggle("open", dy < 0);
-      setSheet();
-    };
-    grab.addEventListener("pointerup", drop); grab.addEventListener("pointercancel", drop);
-    grab.addEventListener("click", () => { if (moved) { moved = false; return; } home.classList.toggle("open"); setSheet(); });
+    // the sheet's three heights (phone.js): open is half, open and full the whole
+    homeS = phoneMap.sheet(home, {head: ".sh-grab", at: home.classList.contains("open") ? "half" : "peek", size: h => { home.style.height = h ? h + "px" : ""; },
+      most: () => innerHeight - phoneMap.tabsH() - phoneMap.barFoot() - 8,
+      peek: () => [".sh-grab", ".sh-frow", ".sh-more", ".sh-kb"].reduce((t, s) => { const e = $(s, home); return t + (s === ".sh-more" && e.parentNode !== home ? 48 : e.offsetHeight); }, 4),
+      on: at => { home.classList.toggle("open", at !== "peek"); home.classList.toggle("full", at === "full"); setSheet(); }});
     new ResizeObserver(setSheet).observe(home);
     addEventListener("resize", setSheet);
     // a drainage tapped in the list flies to it: Layers folds on a phone, to show the map
@@ -2760,9 +2764,10 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const panel = $("#layers"), d = $(part, panel);
     if (popped && narrow()) popped.remove();
     if (panel.classList.contains("min")) $(".tg", panel).click();
-    if (d) { d.open = true; requestAnimationFrame(() => d.scrollIntoView({block: "start"})); }
+    if (d) { d.open = true; if (!panel.classList.contains("only-f")) requestAnimationFrame(() => d.scrollIntoView({block: "start"})); }
   }
-  const openFilters = () => openPanel(".sh-filter");
+  // on a phone the filters have the whole screen to themselves
+  const openFilters = () => { if (narrow()) { $("#layers").classList.add("only-f"); $("#layers .ph b").textContent = "Filters"; } openPanel(".sh-filter"); };
 
   // ---- the tabs: Map (the sheet folded), Find (the ranked list) and Saved. find_trout.js adds the Log tab ----
   function tabs() {
@@ -2773,7 +2778,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       const b = e.target.closest("button"); if (!b) return;
       if (narrow() && popped) shutCard(popped);
       document.body.classList.toggle("sh-saved", b.dataset.t === "saved");
-      home.classList.toggle("open", b.dataset.t !== "map");
+      home.classList.toggle("open", b.dataset.t !== "map"); home.classList.remove("full");
       $(".sh-body", home).scrollTop = 0;
       setSheet();
     });
@@ -2801,7 +2806,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
         (F.active().length > 1 ? `<button type="button" class="sh-fclr">Clear all</button>` : "");
       bar.onclick = e => {
         const b = e.target.closest("button"); if (!b) return;
-        if (b.dataset.q) { const q = Q[b.dataset.q]; F.update(q[isOn(q) ? 2 : 1]); $(`[data-q="${b.dataset.q}"]`, bar).focus(); }
+        if (b.dataset.q) { const q = Q[b.dataset.q]; F.update(q[isOn(q) ? 2 : 1]); $(`[data-q="${b.dataset.q}"]`, bar).focus({preventScroll: true}); }
         else if (b.dataset.i) F.update(rest[b.dataset.i].off);
         else if (b.classList.contains("sh-fclr")) F.clear();
         else openFilters();
@@ -2829,7 +2834,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const words = r => { const m = [...r.matchAll(/([A-Z])(\d{4})?/g)], y = Math.max(...m.map(x => +x[2] || 0));
       return m.map(x => SPN[x[1]] || "trout").join(", ") + (y ? `, latest ${y}` : ""); };
     const mark = () => { $$(".rk-r", box).forEach(r => r.classList.toggle("on", +r.dataset.i === cur)); pins.forEach(p => p.el.classList.toggle("on", p.i === cur)); };
-    const go = i => { cur = i; mark(); if (narrow()) { home.classList.remove("open"); setSheet(); } streamSearch.show(i, kind === "stocked" && E[i][9]); };
+    const go = (i, listed) => { cur = i; mark(); fromList = !!listed && narrow(); if (narrow()) { home.classList.remove("open"); setSheet(); } streamSearch.show(i, kind === "stocked" && E[i][9]); };
     const draw = () => {
       pins.forEach(p => p.m.remove()); pins = [];
       if (!E) return;
@@ -2840,7 +2845,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       const ct = M.getContainer().getBoundingClientRect(), y1 = ct.height - (narrow() ? Math.min(ct.height * .5, parseFloat(getComputedStyle(document.body).getPropertyValue("--sheet")) || 0) : 0);
       const y0 = narrow() ? 60 : 0, k = window.streamFilter ? streamFilter.score() : "", F = window.streamFilter && streamFilter.on() && idx;
       // the part of the map in sight (a tilted map: its lower four fifths, short of the far horizon)
-      const inView = e => { const p = M.project([e[3], e[4]]); return p.x > 0 && p.x < ct.width && p.y > (M.getPitch() > 30 ? ct.height * .2 : y0) && p.y < y1; };
+      const inView = e => { const p = M.project([e[3], e[4]]); return p.x > (phoneMap.side() ? phoneMap.clear(0).l : 0) && p.x < ct.width && p.y > (M.getPitch() > 30 ? ct.height * .2 : y0) && p.y < y1; };
       const xs = [];
       // the wild lists (Proven, Best trout 75+) go by the wild score; well stocked creeks have a list of their own
       const own = kind === "stocked", wild = kind === "proven" || k === "b" && F && streamFilter.state().fish >= 75;
@@ -2867,7 +2872,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       const at = [];
       top.forEach((x, j) => {
         const p = M.project([x.e[3], x.e[4]]);
-        if (at.some(q => Math.hypot(q.x - p.x, q.y - p.y) < 30)) return;
+        if (at.some(q => Math.hypot(q.x - p.x, q.y - p.y) < (phoneMap.finger() ? 46 : 30))) return;
         at.push(p);
         const el = make("button", "rk-m", `<span class="rk-pin ${own ? "rk-blue" : x.rec ? "rk-red" : "rk-any"}">${j + 1}</span>`);
         el.type = "button"; el.tabIndex = -1; el.title = x.t; el.setAttribute("aria-label", `${x.t}, number ${j + 1}`);      // the list is the keyboard's way in
@@ -2877,7 +2882,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       });
       mark();
     };
-    box.addEventListener("click", e => { const r = e.target.closest(".rk-r"); if (r) go(+r.dataset.i); });
+    box.addEventListener("click", e => { const r = e.target.closest(".rk-r"); if (r) go(+r.dataset.i, true); });
     seg.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
       kind = b.dataset.k; if (kind === "stocked" && window.streamFilter && streamFilter.state().fish) streamFilter.update({fish: 0}); $$("button", seg).forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -2888,9 +2893,13 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     M.on("moveend", () => { if (!popped) draw(); });
     document.addEventListener("streamfilter", draw);
     document.addEventListener("mapkey", draw);
-    document.addEventListener("card-shut", () => { cur = -1; mark(); });
-    box.innerHTML = `<div class="rk-hd">Loading the creeks…</div>`;
-    streamSearch.names().then(x => { E = x; draw(); }, () => { box.innerHTML = `<div class="rk-none">The creek list didn't load. Reload the page to try again.</div>`; });
+    // a card opened from the list gives the list back
+    document.addEventListener("card-shut", () => { cur = -1; mark(); if (fromList && narrow()) { fromList = false; home.classList.add("open"); setSheet(); } });
+    const get = () => {
+      box.innerHTML = `<div class="rk-hd" role="status">Loading the creeks…</div>`;
+      streamSearch.names().then(x => { E = x; draw(); }, () => { box.innerHTML = `<div class="rk-none" role="alert">The creek list didn't load. Check your connection.<br><button type="button" class="sh-chip on rk-again">Try again</button></div>`; $(".rk-again", box).onclick = get; });
+    };
+    get();
     StreamsTiles.index().then(x => { idx = x; draw(); }, () => {});
   }
 
@@ -2916,15 +2925,19 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
         const ll = new maplibregl.LngLat(...list[+r.dataset.i].ll);
         if (narrow()) { home.classList.remove("open"); setSheet(); }
         M.easeTo({center: ll, zoom: Math.max(M.getZoom(), 14), duration: 700});
-        // the creek under the saved point opens as a tap there would, once its line is in (15 s on a slow connection)
-        const t0 = Date.now(), open = () => {
-          const pt = M.project(ll), R = 12;
-          if (Date.now() - t0 < 15000 && (M.isMoving() || !M.queryRenderedFeatures([[pt.x - R, pt.y - R], [pt.x + R, pt.y + R]], {layers: ["streams"]}).length)) return setTimeout(open, 300);
-          M.fire("click", {lngLat: ll, point: pt, originalEvent: new MouseEvent("click")});
-        };
-        setTimeout(open, 300);
+        openSpot(ll);
       }
     };
+  }
+  // the creek at a point opens as a tap there would, once its line is in (15 s on a slow connection); id: its number, where known
+  function openSpot(ll, id) {
+    const t0 = Date.now(), open = () => {
+      const pt = M.project(ll), R = 12, fs = M.isMoving() ? [] : M.queryRenderedFeatures([[pt.x - R, pt.y - R], [pt.x + R, pt.y + R]], {layers: ["streams"]});
+      if (!fs.length) return Date.now() - t0 < 15000 ? void setTimeout(open, 300) : toast("That creek didn't load. Check your connection, then tap it on the map.", 5000);
+      const f = fs.find(q => q.id === id);
+      if (f) O.open(ll, pt, "streams", f.properties, f.id); else M.fire("click", {lngLat: ll, point: pt, picked: true, originalEvent: new MouseEvent("click")});
+    };
+    setTimeout(open, 300);
   }
 
   // ---- the round buttons (phone) ----
@@ -2935,12 +2948,10 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     lay.addEventListener("click", () => { if (panel.classList.contains("min")) tg.click(); });
     f.appendChild(lay);
     // satellite/topo and the chat link: here on a phone, under the zoom buttons on a wider screen
-    const own = $$(".bsw").map(b => b.closest(".maplibregl-ctrl-group")), phone = matchMedia("(max-width:640px)");
-    const put = () => own.forEach(c => (phone.matches ? f : $(".maplibregl-ctrl-top-left")).appendChild(c));
-    put(); phone.addEventListener("change", put);
-    const geo = $(".maplibregl-ctrl-geolocate");
-    if (geo) f.appendChild(geo.closest(".maplibregl-ctrl-group") || geo);
+    const geo = $(".maplibregl-ctrl-geolocate"), own = $$(".bsw").concat(geo || []).map(b => b.closest(".maplibregl-ctrl-group"));
+    const put = () => { const to = narrow() ? f : $(".maplibregl-ctrl-top-left"); if (own[0].parentNode !== to) to === f ? lay.after(...own) : to.append(...own); };
     document.body.appendChild(f);
+    f.appendChild(own[0]); put(); addEventListener("resize", put);
   }
 
   // ---- the map's credits on a phone: folded to their ⓘ ----
@@ -2953,7 +2964,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     let tapped = 0;
     a.addEventListener("click", () => { tapped = Date.now(); }, true);
     const fold = () => {
-      if (narrow() && Date.now() - tapped > 800 && a.classList.contains("maplibregl-compact-show")) a.classList.remove("maplibregl-compact-show");
+      if ((phoneMap.is() || phoneMap.finger() || innerWidth <= 1000) && Date.now() - tapped > 800 && a.classList.contains("maplibregl-compact-show")) a.classList.remove("maplibregl-compact-show");
     };
     new MutationObserver(fold).observe(a, {attributes: true, attributeFilter: ["class"]});
     fold();
@@ -2997,7 +3008,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const noSS = p.st || p.dh || p.sn || /stocked it/.test(p.tr || "") ? "No data" : "Not stocked";
     const lab = window.wildLabel ? wildLabel(p) : "";
     const badge = (k, t, v, none, top) => `<button type="button" class="sh-sc${v === null ? " none" : ""}${top ? " top" : ""}" data-s="${k}"` +
-      `${v === null ? "" : ` style="background:${fsCol(v)};color:${v < 30 ? "#10231f" : "#fff"}"`} aria-label="${t}: ${v === null ? none : v + " of 100"}${k === "w" && lab ? ", " + lab : ""}${top ? ", the higher score" : ""}. Show why">` +
+      `${v === null ? "" : ` style="background:${fsCol(v)};color:${v < 43.4 ? "#10231f" : "#fff"}"`} aria-label="${t}: ${v === null ? none : v + " of 100"}${k === "w" && lab ? ", " + lab : ""}${top ? ", the higher score" : ""}. Show why">` +
       `<span>${t}${top ? "<i>▲ higher</i>" : ""}${k === "w" && lab && v !== null ? `<em>${lab}</em>` : ""}</span><b>${v === null ? none : v}</b></button>`;
     const hd = make("div", "sh-hd", `<div class="sh-hx"></div>`), hx = $(".sh-hx", hd);
     const rs = riverSection.of(info.fid), sc = rs.s || rs.w;
@@ -3090,6 +3101,13 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     tbl.remove();
     pp.prepend(...parts);
     secs.filter(Boolean).forEach(s => pp.insertBefore(s, prof || null));
+    // the order a person needs (Andrew, 2026-12-27): the name, the scores, the access, the way there or "Check access
+    // first", now, the stream type, then the rest, folded
+    const kid = s => $$(":scope > " + s, pp), wy = kid(".sh-wy")[0], words = wy && make("details", "sh-sec", `<summary>The score in words</summary><div></div>`);
+    scs.classList.add("two"); $(`.sh-sc[data-s=${useS ? "s" : "w"}]`, scs).classList.add("best");
+    if (words) words.lastChild.appendChild(wy);
+    const first = [hd, ...kid(":is(.sw,.sw-0,.sh-scs)"), ...kid(".cr-a"), go, acts, ...kid(".sh-warn"), ...kid(".sh-now"), ...kid(".sh-trip"), ...kid(".cr-t")];
+    pp.prepend(...first, ...kid(".cr:not(.cr-a,.cr-t,.cr-h)"), ...kid(".cr-h"), ...(words ? [words] : []));
     if (prof) prof.remove();
     const noProf = $(":scope > span.dm:last-child", pp);      // "No creek profile here": the actions say it by its absence
     if (noProf) noProf.remove();
@@ -3112,9 +3130,13 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const like = $(".sh-a-like", el);
     if (like) like.addEventListener("click", () => { const b = $(".lkb", el); if (b) b.click(); });
   }
+  const atPart = (ll, id) => `&at=${ll.lat.toFixed(5)},${ll.lng.toFixed(5)}${Number.isInteger(id) ? "," + id : ""}`;
   function share(p, info) {
-    const ll = info.lngLat, z = Math.max(14, Math.round(M.getZoom()) + 1), name = p.n || p.name || "";
-    const url = `${location.origin}${location.pathname}#${ll.lat.toFixed(5)},${ll.lng.toFixed(5)},${z}` + (name ? `,pin,${encodeURIComponent(name)}` : "");
+    const ll = info.lngLat, z = Math.max(14, Math.round(M.getZoom()) + 1), name = p.n || p.name || "", c = M.getCenter();
+    // a creek: the map as it stands, its layers and filters, and the card open. Else a pin at the place
+    const url = `${location.origin}${location.pathname}#` + (info.id === "streams"
+      ? `${c.lat.toFixed(5)},${c.lng.toFixed(5)},${+(M.getZoom() + 1).toFixed(2)}` + location.hash.split("&").slice(1).filter(k => !/^(at|q|sel|focus|fork)=/.test(k)).map(k => "&" + k).join("") + atPart(ll, info.fid)
+      : `${ll.lat.toFixed(5)},${ll.lng.toFixed(5)},${z}` + (name ? `,pin,${encodeURIComponent(name)}` : ""));
     if (navigator.share) navigator.share({title: name || document.title, text: [name || "Unnamed creek", window.troutLabel && info.fid != null && p.fs != null ? `${troutLabel.wild(+info.fid)} · ${Math.round(+p.fs)}` : "", window.troutLabel && info.fid != null && p.ss != null ? `${troutLabel.stocked(+info.fid)} · ${Math.round(+p.ss)}` : ""].filter(Boolean).join("\n"), url}).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast("Link copied"), () => toast(url));
     else toast(url);
@@ -3238,7 +3260,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       cv.width = cv.height = 44; cv.getContext("2d").putImageData(fallIcon(k), 0, 0); icons[k] = cv.toDataURL(); });
     flist = make("section", "fl-box", `<div class="fl-hd"><b>Waterfalls &amp; swimming holes</b><span class="fl-n"></span></div>
       <div class="fl-tabs">${[["near", "Nearest"], ["tall", "Tallest"], ["swim", "Swimming"], ["un", "Unmapped"]].map(([k, t]) => `<span data-s="${k}"${k === fsort ? ' class="on"' : ""}>${t}</span>`).join("")}</div><div class="fl-rows"></div>`);
-    $(".sh-quick", home).after(flist);
+    $(".sh-frow", home).after(flist);
     let here = null;
     M.on("moveend", () => { if (fallsOn()) render(); });
     const ctl = (M._controls || []).find(c => c instanceof maplibregl.GeolocateControl);
@@ -3287,31 +3309,9 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
 
   // a card closed by hand (its ×, Escape, dragged down): what it left on the map goes too (map3d.html "card-shut")
   const cardShut = () => document.dispatchEvent(new Event("card-shut"));
-  const shutCard = pop => { pop.remove(); cardShut(); };
-  // ---- a popup as the sheet ----
-  function dragSheet(pop, el) {
-    const c = $(".maplibregl-popup-content", el), grab = make("div", "sh-grab");
-    grab.setAttribute("role", "button"); grab.setAttribute("aria-label", "More");
-    const x = $(".maplibregl-popup-close-button", c);
-    c.insertBefore(grab, x ? x.nextSibling : c.firstChild);
-    const H = () => window.innerHeight, set = h => el.style.setProperty("--pop-h", Math.round(h) + "px");
-    // half the screen, or less for a short popup (a waterfall's, a gauge's); a stream's card grows past it
-    const half = () => Math.min(H() * 0.56, natural + 4), full = () => H() - 10;
-    el.style.setProperty("--pop-h", "auto");
-    const natural = c.getBoundingClientRect().height;
-    set(half());
-    let y0 = null, h0 = 0;
-    grab.addEventListener("click", () => set(c.getBoundingClientRect().height < H() * 0.75 ? full() : half()));
-    grab.addEventListener("pointerdown", e => { y0 = e.clientY; h0 = c.getBoundingClientRect().height; el.classList.add("dragging"); grab.setPointerCapture(e.pointerId); });
-    grab.addEventListener("pointermove", e => { if (y0 != null) set(Math.max(80, h0 - (e.clientY - y0))); });
-    const up = e => {
-      if (y0 == null) return;
-      const h = h0 - (e.clientY - y0); y0 = null; el.classList.remove("dragging");
-      if (Math.abs(h - h0) < 8) return;
-      if (h < H() * 0.25) shutCard(pop); else set(h > H() * 0.72 ? full() : half());
-    };
-    grab.addEventListener("pointerup", up); grab.addEventListener("pointercancel", up);
-  }
+  // moved: the map went elsewhere, so the list it came from stays shut
+  const shutCard = (pop, moved) => { if (moved) fromList = false; pop.remove(); cardShut(); };
+  // ---- a popup as the sheet (phone.js popSheet) ----
   function popup(pop, info) {
     const el = pop.getElement();
     el.classList.add("sh-pop");
@@ -3324,13 +3324,19 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     if (info.id === "falls" || info.id === "unmapped") fallCard(el, info.p, info, pop);
     if (/^drop\d+$/.test(info.id) && info.p && info.p.s && !info.p.__err) dropCard(el, info.p, info);
     if (narrow()) {
-      dragSheet(pop, el);
-      // what was tapped stays in sight above the sheet
-      const top = window.innerHeight * 0.44, y = info.point && info.point.y;
-      if (y != null && y > top - 30) M.panBy([0, Math.round(y - top * 0.5)], {duration: 300});
-    } else if (info.point && info.point.x < 420) M.panBy([Math.round(info.point.x - 460), 0], {duration: 300});      // out from under the card
+      phoneMap.popSheet(el, () => shutCard(pop));
+      // what was tapped goes to the middle of the map in sight, above the sheet (beside it, on a phone held sideways)
+      const c = phoneMap.clear(phoneMap.half()), q = info.point || !M.isMoving() && M.project(pop.getLngLat());
+      const dx = q && (q.x < c.l + 10 || q.x > c.r) ? q.x - (c.l + c.r) / 2 : 0, dy = q && (q.y < c.t + 10 || q.y > c.b - 10) ? q.y - (c.t + c.b) / 2 : 0;
+      if (dx || dy) M.panBy([Math.round(dx), Math.round(dy)], {duration: 300});
+    } else if (info.point) {      // out from under the card
+      const over = $(".maplibregl-popup-content", el).getBoundingClientRect().right - M.getContainer().getBoundingClientRect().left;
+      if (over > 0 && info.point.x < over + 18) M.panBy([Math.round(info.point.x - over - 58), 0], {duration: 300});
+    }
+    cardAt = info.id === "streams" && !(info.p || {}).__err ? atPart(info.lngLat, info.fid) : "";
     setSheet();
-    pop.on("close", () => { if (popped === pop) { popped = null; document.body.classList.remove("pop-open"); setSheet(); } });
+    pop.on("close", () => { if (popped === pop) { popped = null; cardAt = ""; document.body.classList.remove("pop-open"); setSheet(); document.dispatchEvent(new Event("streamsearch")); } });
+    document.dispatchEvent(new Event("streamsearch"));      // the address takes the open creek
     document.dispatchEvent(new CustomEvent("shell-popup"));
   }
 
@@ -3350,10 +3356,21 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       if (mm) notes.appendChild(mm);      // with the notes (CSS: .shell .mt-measure)
       foldCredits();
       hint();
+      phoneMap.init(M, {toast, popped: () => popped, shut: moved => popped && shutCard(popped, moved)});
       setSheet();
       this.on = true;
+      // the creek a link carries, its card open again; the map moves only where it would be out of sight
+      const at = /[#&]at=(-?[\d.]+),(-?[\d.]+)(?:,(\d+))?/.exec(o.link || "");
+      if (at && Math.abs(at[1]) <= 90 && Math.abs(at[2]) <= 180) {
+        const ll = new maplibregl.LngLat(+at[2], +at[1]), q = M.project(ll), c = narrow() ? phoneMap.clear(phoneMap.half()) : {l: 0, t: 0, r: M.getContainer().clientWidth, b: M.getContainer().clientHeight};
+        if (narrow()) { home.classList.remove("open"); setSheet(); }
+        if (q.x < c.l || q.x > c.r || q.y < c.t || q.y > c.b) M.jumpTo({center: ll});
+        openSpot(ll, at[3] ? +at[3] : undefined);
+      }
     },
     popup,
+    // the open creek, for the page's address (never while Find my trout is open: its spots are private)
+    at: () => window.findTrout && findTrout.on ? "" : cardAt,
     // for offline.js: its line about this map stands in the menu only (offlineNote: "Save for offline", its second line)
     status() {},
     offlineNote(text) { const e = $("#shell-menu .sh-oflst"); if (e) { e.textContent = text || ""; e.hidden = !text; } },
@@ -3590,7 +3607,7 @@ window.streamFilter = (function () {
     cfs: {steps: [0, 0.5, 1, 3, 5, 10, 15, 25, 50, 100], lo: "cfs", hi: "cfsmax", name: "Mean flow", unit: "cfs"}};
   const TOP = k => RANGES[k].steps.length;
   const KM2 = 2.589988;                                  // km² in a sq mi: the reaches carry km² (06_map.py "a")
-  const THUMB = 26;                                      // the sliders' thumb, px (the tick labels sit under its centre)
+  const THUMB = window.matchMedia && matchMedia("(pointer:coarse)").matches ? 36 : 26;                                      // the sliders' thumb, px (the tick labels sit under its centre)
   // the species (troutspecies.py): key, the reaches' code letter, the name, the button's word, its group (GROUPS: one row
   // of buttons each, in this order)
   const GROUPS = ["Trout", "Char", "Salmon", "Grayling, whitefish"];
@@ -4903,7 +4920,7 @@ window.streamSpecs = (function () {
     if (!fm) return;
     fm.scrollIntoView({block: "nearest"});
     const empty = ["q0", "q1"].map(k => fm.elements[k]).find(i => !i.value);
-    if (empty && window.innerWidth > 640) empty.focus();     // (on a phone the keyboard would cover the list at once)
+    if (empty && !phoneMap.is()) empty.focus();     // (on a phone the keyboard would cover the list at once)
   }
   // the list; edit: a gauge whose editor opens (one just added), at: one to show (one already in it)
   function open(edit, at) {
@@ -4931,7 +4948,7 @@ window.streamSpecs = (function () {
   // gauge=, read by fromHash there)
   function goTo(f) {
     if (!f) return;
-    if (mapGauges().has(f.s) && opts.show) { if (window.innerWidth <= 640) close(); opts.show(f.s); return; }
+    if (mapGauges().has(f.s) && opts.show) { if (phoneMap.is()) close(); opts.show(f.s); return; }
     if (!f.a || f.y == null) return;
     const page = window.MAP_FLAT || opts.kind !== "3d" ? "stream_map.html" : "stream_map_3d.html";
     location.href = `../${encodeURIComponent(f.a)}/${page}#${(+f.y).toFixed(5)},${(+f.x).toFixed(5)},13&on=gauges&gauge=${encodeURIComponent(f.s)}`;
@@ -5095,6 +5112,7 @@ const mapBoot = {done: false, t: 0,
     if (again) e.querySelector("button").onclick = () => { this.say("Loading the map…"); StreamsLoad(["map3d_core.js"], this.run); this.watch(); };
   },
   watch() { clearTimeout(this.t); this.t = setTimeout(() => { if (!this.done) this.say("The map is slow to load.", true); }, 12000); }};
+mapBoot.say("Loading the map…");
 mapBoot.watch();
 StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/load.js: the map's data, then this
   if (mapBoot.done) return;                      // a first try that came in after "Try again"'s
@@ -5107,6 +5125,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   // the 2D map is this page flat (06_map.py writes it as stream_map.html with window.MAP_FLAT set, 2026-11-30: the user
   // moved the 2D map to MapLibre): no terrain or tilt, OpenTopoMap among the base maps, a switch for the terrain
   // shading, the pointer's coordinates; its link goes to the 3D map
+  const LINK = location.hash;      // as the page was opened: an open creek in it (at=) isn't kept in this browser's storage
   const FLAT = !!window.MAP_FLAT, MODE = FLAT ? " · 2D" : " · 3D", OTHER = FLAT ? "stream_map_3d.html" : "stream_map.html";
   if (D.lbl && D.lbl.title) { document.title = D.lbl.title + MODE; document.getElementById("ttl").textContent = D.lbl.title + MODE; }
   if (FLAT) {
@@ -5359,7 +5378,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   };
   net.lastChild.onclick = reload;
   window.addEventListener("online", () => { if (lost.size) reload(); });
-  if (FLAT) map.touchZoomRotate.disableRotation();
+  if (FLAT && !phoneMap.finger()) map.touchZoomRotate.disableRotation();     // two fingers turn it; the N button turns it back
   // ---- the mouse wheel: one kind and one direction a gesture (the user, 2026-12-02: "sometimes when im scrolling in 3d
   // while holding control my mouse randomly reverses direction") ----
   // MapLibre's scroll zoom guesses, event by event, whether a wheel event comes from a mouse wheel (an eased step of
@@ -6282,7 +6301,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       labels: on => { const c = document.getElementById("lbl");
                       if (c) { c.checked = on; c.dispatchEvent(new Event("change")); } }});
     // the page's layout, phone first (map_shell.js): the panels, buttons and popups above move into it
-    if (window.mapShell) mapShell.init({map, D, FLAT, open: (...a) => openAt && openAt(...a)});
+    if (window.mapShell) mapShell.init({map, D, FLAT, link: LINK, open: (...a) => openAt && openAt(...a)});
     // "Big Trout" (big_trout.js): its button heads the Find sheet; its stretches stay bright while the rest fades
     if (window.bigTrout) bigTrout.init({map, isolate: s => { iso = s; if (s) focus = fork = null; restyle(); }});
     // "Find my trout" (find_trout.js): its button heads the Find sheet, and its private log adds the Log tab
@@ -6483,7 +6502,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       const fitTo = (b, minZ = 0) => setTimeout(() => {
         const sh = parseFloat(getComputedStyle(document.body).getPropertyValue("--sheet")) || 0;
         map.fitBounds([[b[0][1], b[0][0]], [b[1][1], b[1][0]]], {pitch: 55, bearing: map.getBearing(), duration: 2200,
-          padding: window.innerWidth <= 640 ? {top: 80, bottom: sh + 20, left: 20, right: 64} : 60});
+          padding: phoneMap.is() ? phoneMap.pad(Math.min(sh, phoneMap.half())) : 60});
         if (minZ) map.once("moveend", () => { if (map.getZoom() < minZ) map.easeTo({zoom: minZ, duration: 500}); });
       });
       key.querySelectorAll(".di[data-d]").forEach(el => el.onclick = () => {
@@ -6838,7 +6857,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     // scrolls inside (onScreen). When its fish-score breakdown opens or folds (map_score.js's "fs-toggle") the
     // breakdown is scrolled into view, and so for a trout calendar the user tapped (map_calendar.js, the same event).
     // Desktop: fitDesk.
-    const narrow = () => window.innerWidth <= 640;
+    const narrow = () => phoneMap.is();
     let popped = null, folded = [];          // the panels folded for the popup: [panel, for its head (else its breakdown)]
     let gen = 0, pass = null;                // the placement under way, and the check waiting for the end of its pan
     // those folded for the breakdown come back when it folds, all of them when the popup closes and no other opens in
@@ -6979,11 +6998,32 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       return area;
     };
     document.addEventListener("card-shut", () => { openSeq++; tip.remove(); setHover(null); if (search && search.clear) search.clear(); });
+    // A finger's tap that could mean more than one thing (Andrew, 2026-12-27): the creeks, trails and points within 22 px of
+    // it, nearly as near as the nearest one, and the property or land under it where none is right at the finger
+    const KIND = {falls: "Waterfall or swimming hole", unmapped: "Possible waterfall", gauges: "Stream gauge", trout: "Trout record", barriers: "Fish barrier", springs: "Spring", "poi-access": "Fishing access", "poi-parking": "Parking", "poi-trailhead": "Trailhead", trailheads: "Approach point", closures: "Road closure", "pct-core": "Trail"};
+    const choices = pt => {
+      const R = 22, near = new Map();
+      map.queryRenderedFeatures([[pt.x - R, pt.y - R], [pt.x + R, pt.y + R]], {layers: hoverIds}).forEach(q => {
+        const id = q.layer.id; if (q.layer.type === "fill" || id === "lake-depth" || /^drop\d+-/.test(id)) return;
+        let d;
+        if (q.geometry.type === "Point") { const c = map.project(q.geometry.coordinates); d = Math.hypot(c.x - pt.x, c.y - pt.y); }
+        else { const n = nearestOn([q], pt); if (!n) return; d = Math.sqrt(n.d2); }
+        const box = document.createElement("div"); if (id !== "streams") box.innerHTML = tipHtml(id, q.properties, q.id) || "";
+        const t = id === "streams" ? riverSection.name(q.id, q.properties.n) || "Unnamed creek" : ((box.querySelector("b") || box.firstChild || {}).textContent || "").trim() || "Unnamed", k = (id === "streams" ? "s" : id) + "|" + t;
+        if (d <= R && !(near.has(k) && near.get(k).d <= d)) near.set(k, {q, d, t, s: id === "streams" ? "Creek" : KIND[id] || (id.startsWith("trail") ? "Trail" : id.startsWith("road") ? "Road" : id.startsWith("drop") ? "Drop in the creek" : "On the map")});
+      });
+      const l = [...near.values()].sort((a, b) => a.d - b.d), out = l.filter(x => x.d <= l[0].d + 9).slice(0, 5);
+      const land = l.length && l[0].d > 9 && map.queryRenderedFeatures(pt, {layers: ["prop-f", "land", "land-p", "parcels-pb"].filter(i => map.getLayer(i))})[0];
+      if (land) out.push({q: land, t: "The land here", s: "Whose it is, and its property lines"});
+      return out;
+    };
     let openSeq = 0;     // the popup asked for last (openAt): a record that comes in after a newer tap is dropped
     map.on("click", e => {
       pending = null; tip.remove(); setHover(null);
       openSeq++;
       if (window.mapTools && mapTools.measuring()) return;      // a tap adds a measuring point (map_tools.js)
+      const many = coarse && !e.picked && window.mapShell && mapShell.on ? choices(e.point) : [];
+      if (many.length > 1) return phoneMap.choose(many, x => openAt(x.q.geometry.type === "Point" ? new maplibregl.LngLat(...x.q.geometry.coordinates) : e.lngLat, e.point, x.q.layer.id, x.q.properties, x.q.id));
       let f = pick(e.point);
       const shut = !!document.querySelector(".maplibregl-popup") || !!focus || !!iso;     // a tap that only puts something away
       // A drainage in focus (the list) or a search result's (map_search.js; its own tap handler ends the isolation outside
@@ -7111,7 +7151,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     const shown = () => layerPart() + (window.streamFilter ? streamFilter.part() : "") +
       (window.streamSpecs ? streamSpecs.part() : "") + (window.streamSearch ? streamSearch.part() : "") +
       "&mode=" + {d: "drainage", o: "order", f: "fish", t: "type"}[mode] + (calH !== null ? "&when=" + calH : "") +
-      (focus ? "&focus=" + layerLink.enc(focus) + (fork ? "&fork=" + layerLink.enc(fork) : "") : "");
+      (focus ? "&focus=" + layerLink.enc(focus) + (fork ? "&fork=" + layerLink.enc(fork) : "") : "") + (window.mapShell && mapShell.at ? mapShell.at() : "");
     const viewNow = () => { const c = map.getCenter();
       return `${c.lat.toFixed(5)},${c.lng.toFixed(5)},${+(map.getZoom() + 1).toFixed(2)}`; };
     let saveT = 0;
@@ -7155,7 +7195,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     if (pinned) showPin({seq: "hash" + location.hash, kind: "hover", lat: h[0], lon: h[1],
                          text: parts[4] ? decodeURIComponent(parts.slice(4).join(",")) : "Profile spot"});
   }
-  window.addEventListener("hashchange", go);
+  window.addEventListener("hashchange", () => { if (!phoneMap.quiet()) go(); });
 });
 </script>
 <script>// The trout calendar in the stream popups: when in the year a reach fishes best, by half-month, under the fish score

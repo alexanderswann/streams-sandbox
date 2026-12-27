@@ -142,7 +142,7 @@
   const $ = s => P.querySelector(s);
   // back: [label, action] of the button beside the close one
   function screen(v, title, html, back) {
-    view = v; P.classList.toggle("tall", v === "ask" || v === "spot"); document.body.classList.toggle("ft-log", v === "log"); tabSync();
+    view = v; P.classList.toggle("tall", v === "ask" || v === "log" || (v === "spot" && !phoneMap.is()));     // (a phone shows the spot on the map above its card) document.body.classList.toggle("ft-log", v === "log"); tabSync();
     P.innerHTML = `<div class="h"><h2 tabindex="-1">${title}</h2>${back ? `<button type="button" class="x" data-a="${back[1]}">${back[0]}</button>` : ""}<button type="button" class="x" data-a="close" aria-label="Close">✕</button></div><div class="b">${html}</div>`;
     $("h2").focus({preventScroll: true});
   }
@@ -152,7 +152,7 @@
   function ask() {
     clear(); seq++;
     screen("ask", "Find my trout", `<fieldset><legend>What fish?</legend>${radio("fish", Object.entries(FISH).map(([k, v]) => [k, v.t]))}</fieldset>
-<fieldset><legend>How far?</legend><div class="two">${pick("drive", [30, 60, 90, 120, 150, 180], "Longest drive")}${pick("walk", [10, 20, 30, 45, 60, 90], "Longest walk")}</div></fieldset>
+<fieldset><legend>How far?</legend><div class="two">${pick("drive", [30, 45, 60, 90, 120, 150, 180], "Longest drive")}${pick("walk", [10, 20, 30, 45, 60, 90], "Longest walk")}</div></fieldset>
 <fieldset><legend>Proven or hidden?</legend>${radio("kind", [["proven", "Proven", "red"], ["hidden", "Hidden", "gold"], ["mix", "Mix", ""]])}</fieldset>
 <button type="button" class="main" data-a="find">Find my trout</button>
 <p class="dm">Drives are from Lexington. Virginia only, on water that is likely public or open by permit. Your answers stay on this device.</p>
@@ -245,7 +245,7 @@ ${S.no.length ? `<p class="dm">Changed by ${S.no.length} "Not for me" ${S.no.len
   // ---- the map: the spots at full strength, everything else faded
   const fc = f => ({type: "FeatureCollection", features: f});
   function clear() { marks.forEach(m => m.remove()); marks = []; shown = []; if (map && map.getSource("ft")) map.getSource("ft").setData(fc([])); if (opts) opts.isolate(null); }
-  const pad = () => innerWidth <= 640 ? {top: 120, left: 40, right: 70, bottom: innerHeight * .62 + 20} : {top: 70, left: 430, right: 70, bottom: 60};
+  const pad = () => phoneMap.is() ? phoneMap.pad(phoneMap.half()) : {top: 70, left: 430, right: 70, bottom: 60};
   function draw() {
     if (!shown.length) return;
     if (!map.getSource("ft")) {
@@ -337,7 +337,7 @@ ${l.map((x, i) => `<div class="lg"><div><b>${esc(x.place)}</b><br>${day(x.date)}
     init(o) {
       opts = o; map = o.map;
       const seg = document.querySelector("#shell-home .sh-seg"), nav = document.getElementById("shell-tabs"); if (!seg || opener) return;
-      const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
+      const st = document.createElement("style"); st.textContent = phoneMap.media(CSS); document.head.appendChild(st);
       opener = document.createElement("button"); opener.type = "button"; opener.id = "ft-open"; opener.textContent = "Find my trout"; opener.onclick = () => open(ask); seg.before(opener);
       if (!nav) return;
       tab = document.createElement("button"); tab.type = "button"; tab.dataset.t = "log"; tab.innerHTML = `<svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 8h7M8 12h7M8 16h4"/></svg>Log`;
