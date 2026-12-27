@@ -6092,7 +6092,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     const NOTO = ["Noto Sans Medium"], ink = {"text-color": "#22282e", "text-halo-color": "#fff", "text-halo-width": 1.8};
     const zoomTo = (...s) => ["interpolate", ["linear"], ["zoom"], ...s];
     {
-      if (PLACES) map.addSource("places", {type: "vector", url: StreamsTiles.archive(PLACES),
+      if (PLACES) map.addSource("places", {type: "vector", url: StreamsTiles.archive(PLACES, [5, 13, 7e3]),
         attribution: "© <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors, <a href='https://overturemaps.org'>Overture Maps Foundation</a>"});
       const pl = l => ({source: "places", "source-layer": l});
       // a thin light line with a soft dark edge; a loose surface (gravel, dirt, a track) is dashed
