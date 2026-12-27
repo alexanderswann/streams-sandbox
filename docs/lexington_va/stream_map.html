@@ -54,6 +54,7 @@
 <script src="../lib/streams/load.js"></script>
 <script src="../lib/streams/owners.js"></script>
 <script src="../lib/streams/property.js"></script>
+<script src="../lib/streams/creek.js"></script>
 <script>// Cell coverage on the map pages (the user, 2026-11-25, a feature of onWater's: where each carrier has signal, to know
 // where to save an offline map before heading out). 11e_coverage.py writes a map's coverage to coverage_data.js
 // (window.CELL): each carrier's 4G LTE or 5G-NR outdoors from the FCC's National Broadband Map, drawn on the FCC's own
@@ -2690,7 +2691,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const m = ($("#modes button.on") || {dataset: {}}).dataset.m, k = window.streamFilter ? streamFilter.score() : "";
     const w = $("#key .calwhen select"), when = w && w.value ? ", " + w.selectedOptions[0].textContent.replace(" (now)", "") : "";
     const t = m === "f" ? {"": "Wild trout score", s: "Stocked trout score", b: "Trout score, best of wild and stocked"}[k] + when
-      : m === "o" ? "Colors show stream order" : "Colors show drainages";
+      : m === "t" ? "Colors show stream type" : m === "o" ? "Colors show stream order" : "Colors show drainages";
     const b = $(".sh-more", home), orange = sw("best") && sw("best").checked;
     b.innerHTML = `<span>${esc(t)} ›</span>` + (m === "f" ? `<span class="sh-rp">Low<i style="background:${LOWCOL}"></i>${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}High</span>` : "") +
       (orange ? `<span class="sh-kl">Orange line: best remote water, wild score 55 or more</span>` : "");
@@ -3028,6 +3029,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     if (warn.length) parts.push(make("div", "sh-warn", warn.map(r => `<div>${esc(r.cells[1].textContent)}</div>`).join("")));
     const go = make("a", "sh-go", `${ic("car")}Directions to the trailhead`); go.hidden = true; go.target = "_blank"; go.rel = "noopener";
     parts.push(go);
+    if (window.creek && info.fid != null) parts.splice(2, 0, creek.box(p, +info.fid, go));     // its type and access (lib/streams/creek.js)
     const prof = $(":scope > a[href^='profiles.html']", pp);
     const acts = make("div", "sh-acts",
       `<button type="button" class="sh-act sh-a-route" hidden>${ic("route")}Route</button>` +
@@ -3622,8 +3624,8 @@ window.streamFilter = (function () {
     lwf: ["whitefish", "lake whitefish", "Coregonus clupeaformis"], blw: ["whitefish", "Bear Lake whitefish", "Prosopium abyssicola"],
     bwf: ["whitefish", "Bonneville whitefish", "Prosopium spilonotus"], hwf: ["whitefish", "humpback whitefish", "Coregonus pidschian"],
     rwf: ["whitefish", "round whitefish", "Prosopium cylindraceum"], bci: ["cisco", "Bonneville cisco", "Prosopium gemmifer"]};
-  const st = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: ""};   // 0 or "": no limit
-  const NONE = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: ""};
+  const st = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: "", ty: ""};   // 0 or "": no limit
+  const NONE = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: "", ty: ""};
   // the chosen score: "" wild (the fish score), "s" stocked, "b" the better of the two; its value on a reach (null:
   // none, a reach with no stocked score under "s"), its MapLibre expression (-1: none) and its name
   const SCORES = {"": "wild score", s: "stocked score", b: "best score"};
@@ -3634,7 +3636,7 @@ window.streamFilter = (function () {
   let o = null, el = null, note = null, miles = null, timer = 0, applied = "", have = [], hasFlow = false;
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-  const on = () => !!(st.fish || st.sqmi || st.sqmax || st.cfs || st.cfsmax || st.sp);
+  const on = () => !!(st.fish || st.sqmi || st.sqmax || st.cfs || st.cfsmax || st.sp || st.ty);
   // a reach has the chosen species: a record on the reach names it (the capital), or, unless "recorded here only", a
   // designation does (small) or a record reported nearby along like water does (06_map.py's "spn", spread.py)
   const recorded = (p, k) => (p.sp || "").includes(SPC[k]);
@@ -3664,14 +3666,14 @@ window.streamFilter = (function () {
   const pass = (p, anyScore) => (anyScore === true || !st.fish || (fishKey() === "" ? +p.fs >= st.fish : scoreOf(p) !== null && scoreOf(p) >= st.fish)) && (!st.sqmi || (p.a || 0) >= minKm2(st.sqmi)) &&
                     (!st.sqmax || (p.a || 0) < maxKm2(st.sqmax)) &&
                     (!st.cfs || (hasQ(p) && p.q >= st.cfs)) && (!st.cfsmax || (hasQ(p) && p.q <= st.cfsmax)) &&
-                    (!st.sp || (st.rec ? recSel(p) : hasSel(p)));
+                    (!st.sp || (st.rec ? recSel(p) : hasSel(p))) && (!st.ty || !p.ty || p.ty === st.ty);
   // (a number keeps its unit on its line: \u00a0, a space no line breaks at)
   const rangeWords = k => { const R = RANGES[k], a = st[R.lo], b = st[R.hi], u = "\u00a0" + R.unit.replace(" ", "\u00a0");
     return a && b ? `${a}–${b}${u}` : a ? `${a}+${u}` : b ? `up to ${b}${u}` : ""; };
   const sizeWords = () => rangeWords("sqmi");
   const spWords = () => st.sp ? selName() + (st.rec ? " (recorded)" : "") : "";
   const words = () => [st.fish ? `${SCORES[fishKey()]} ${st.fish}+` : "", sizeWords() && `drainage ${sizeWords()}`,
-                        rangeWords("cfs") && `mean flow ${rangeWords("cfs")}`, spWords()]
+                        rangeWords("cfs") && `mean flow ${rangeWords("cfs")}`, spWords(), st.ty ? creek.name(st.ty).toLowerCase() : ""]
     .filter(Boolean).join(", ");
   // a two-thumb slider's thumbs as places on its track: the least (0: none) and the most (its TOP: none)
   const places = k => { const R = RANGES[k];
@@ -3686,6 +3688,7 @@ window.streamFilter = (function () {
     String(hash || "").replace(/^#/, "").split("&").slice(1).forEach(p => {
       const i = p.indexOf("="), k = p.slice(0, i), v = p.slice(i + 1);
       if (k === "score") r.score = v === "stocked" ? "s" : v === "best" ? "b" : "";
+      else if (k === "type") { if (window.creek && /^[SFTL]$/.test(v)) r.ty = v; }
       else if (k === "fish") {
         const f = parseFloat(v);
         if (f > 0) r.fish = Math.min(FISH[1], Math.floor(f / FISH[2]) * FISH[2]);
@@ -3769,6 +3772,12 @@ window.streamFilter = (function () {
       sr.querySelector(".sfrec").hidden = !st.sp;
       sr.querySelector(".sfrec input").checked = st.rec;
     }
+    const yr = el.querySelector(".sfr[data-k=ty]");
+    if (yr) {
+      yr.querySelectorAll("button").forEach(t => t.setAttribute("aria-pressed", String(t.dataset.t === st.ty)));
+      yr.querySelector(".sfv").textContent = st.ty ? creek.name(st.ty) : "any";
+      yr.querySelector(".sfv").classList.toggle("any", !st.ty);
+    }
     el.querySelector(".sfclr").hidden = !on();
     const n = el.querySelector(".sfn");
     if (!on()) { n.textContent = "All streams shown"; note.hidden = true; return; }
@@ -3792,7 +3801,7 @@ window.streamFilter = (function () {
   // hide and show the streams (the page's own way), then tell the page (its links to the other map: "streamfilter")
   function apply() {
     clearTimeout(timer); timer = 0;
-    const key = [st.fish, st.sqmi, st.sqmax, st.cfs, st.cfsmax, st.sp, st.kd, st.rec, st.score].join("|");
+    const key = [st.fish, st.sqmi, st.sqmax, st.cfs, st.cfsmax, st.sp, st.kd, st.rec, st.score, st.ty].join("|");
     if (key !== applied) { applied = key; o.apply(on() ? pass : null); }
     render();
     document.dispatchEvent(new CustomEvent("streamfilter", {detail: Object.assign({}, st)}));
@@ -3868,6 +3877,8 @@ window.streamFilter = (function () {
         `<label class="sfrec" hidden><input type="checkbox"><span>Recorded here only<small>a survey, a stocking, a ` +
         `sighting names it on this water, not only nearby along the same water, a designated ` +
         `water or an agency's list of a lake's fish</small></span></label></div>` : "") +
+      (window.creek ? `<div class="sfr" data-k="ty">${head("Stream type")}<div class="sfc" role="group" aria-label="Stream type"><button type="button" data-t="">Any</button>` +
+        creek.TYPES.slice(0, 4).map(t => `<button type="button" data-t="${t[0]}">${t[1]}</button>`).join("") + `</div></div>` : "") +
       `<div class="sfn"></div>`;
     o.section.insertBefore(el, o.section.firstChild);
     const fr = el.querySelector(".sfr[data-k=fish]"), fi = fr.querySelector("input");
@@ -3936,6 +3947,7 @@ window.streamFilter = (function () {
     ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => w.addEventListener(ev, end));
     });
 
+    el.querySelectorAll("button[data-t]").forEach(t => t.addEventListener("click", () => set({ty: t.dataset.t}, true)));
     const sr = el.querySelector(".sfr[data-k=sp]");
     if (sr) {
       sr.querySelectorAll("button[data-s]").forEach(t => t.addEventListener("click", () =>
@@ -4075,21 +4087,22 @@ window.streamFilter = (function () {
                       (st.fish ? "&fish=" + st.fish : "") +
                       (st.sqmi || st.sqmax ? "&sqmi=" + st.sqmi + (st.sqmax ? "-" + st.sqmax : "") : "") +
                       (st.cfs || st.cfsmax ? "&cfs=" + st.cfs + (st.cfsmax ? "-" + st.cfsmax : "") : "") +
-                      (st.sp ? "&trout=" + st.sp + (st.kd ? "." + st.kd : "") + (st.rec ? "-recorded" : "") : ""),
+                      (st.sp ? "&trout=" + st.sp + (st.kd ? "." + st.kd : "") + (st.rec ? "-recorded" : "") : "") + (st.ty ? "&type=" + st.ty : ""),
           // the filter as a MapLibre expression (map3d.html): ["all"] unfiltered
           expr: () => ["all", ...(st.fish ? [[">=", scoreExpr(fishKey()), st.fish]] : []),
                               ...(st.sqmi ? [[">=", ["to-number", ["get", "a"], 0], minKm2(st.sqmi)]] : []),
                               ...(st.sqmax ? [["<", ["to-number", ["get", "a"], 0], maxKm2(st.sqmax)]] : []),
                               ...(st.cfs ? [["all", ["has", "q"], [">=", ["to-number", ["get", "q"], -1], st.cfs]]] : []),
                               ...(st.cfsmax ? [["all", ["has", "q"], ["<=", ["to-number", ["get", "q"], 1e12], st.cfsmax]]] : []),
-                              ...(st.sp ? [spExpr()] : [])],
+                              ...(st.sp ? [spExpr()] : []), ...(st.ty ? [creek.expr(st.ty)] : [])],
           state: () => Object.assign({}, st),
           // the filters that are on, each its words and the change that takes it off (map_shell.js: a chip each under
           // "Filter creeks", its × taking it off); update(change) sets the filter, clear() takes them all off
           active: () => [st.fish ? {t: `${SCORES[fishKey()][0].toUpperCase() + SCORES[fishKey()].slice(1)} ${st.fish}+`, off: {fish: 0}} : null,
                          st.sqmi || st.sqmax ? {t: `Drainage ${sizeWords()}`, off: {sqmi: 0, sqmax: 0}} : null,
                          st.cfs || st.cfsmax ? {t: `Mean flow ${rangeWords("cfs")}`, off: {cfs: 0, cfsmax: 0}} : null,
-                         st.sp ? {t: spWords()[0].toUpperCase() + spWords().slice(1), off: {sp: "", kd: "", rec: false}} : null].filter(Boolean),
+                         st.sp ? {t: spWords()[0].toUpperCase() + spWords().slice(1), off: {sp: "", kd: "", rec: false}} : null,
+                         st.ty ? {t: creek.name(st.ty), off: {ty: ""}} : null].filter(Boolean),
           update: change => { if (o) set(change, true); }, clear: () => { if (o) clear(); },
           // the chosen score (above): "" wild, "s" stocked, "b" the better; setScore changes it and filters again
           score: () => st.score, scoreOf, scoreExpr, scoreName: k => SCORES[k === undefined ? st.score : k],
@@ -5033,7 +5046,7 @@ window.streamSpecs = (function () {
   <div class="ph"><b id="ttl">Lexington, Virginia streams · 2D</b><span><a id="to2d" href="stream_map.html">2D map ↗</a><select id="areasel" title="Go to another area" style="font:inherit;font-size:11px;max-width:108px;margin-left:6px;border:1px solid #c9ced6;border-radius:5px;background:#fff;color:#1d1d1f;padding:1px 2px"><option value="">Go to…</option><option value="*">All areas map</option></select>
     <button class="tg" title="Hide / show">–</button></span></div>
   <div class="pb">
-    <div class="seg" id="modes"><button data-m="d">Drainage</button><button data-m="o">Stream order</button><button data-m="f">Fish score</button></div>
+    <div class="seg" id="modes"><button data-m="d">Drainage</button><button data-m="o">Stream order</button><button data-m="f">Fish score</button><button data-m="t">Stream type</button></div>
     <div id="key"></div>
     <div id="asof" class="asof" hidden></div>
   </div>
@@ -5106,7 +5119,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     const saved = stRead();
     if (!saved || typeof saved.h !== "string") return;
     const now = splitHash(location.hash), was = splitHash(saved.h);
-    const GROUPS = [["fish", "sqmi", "cfs", "trout"], ["like"], ["q", "sel"], ["mode"], ["when"], ["focus", "fork"]];
+    const GROUPS = [["fish", "sqmi", "cfs", "trout", "type"], ["like"], ["q", "sel"], ["mode"], ["when"], ["focus", "fork"]];
     let ps = now.ps.filter(p => !["on", "off", "base"].includes(partKey(p)));
     GROUPS.forEach(ks => { if (!now.ps.some(p => ks.includes(partKey(p)))) ps = ps.concat(was.ps.filter(p => ks.includes(partKey(p)))); });
     // the kept Wild / Stocked / Best, unless the address says which (a "mode" or "fish" with no "score" means wild)
@@ -5153,7 +5166,8 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   const calV = () => scoreK() === "s" ? ["case", ["has", "ss"], ["max", 0, calOf("hs")], -1]
     : scoreK() === "b" ? ["max", 0, calOf("hm"), calOf("hs")] : ["max", 0, calOf("hm")];
   const PX = k => ({co: ["to-color", ["at", OC, ["literal", BLUE]]], cf: rampX(SV()), wd: WO, wo: WO, wf: wX(SV()), od: OPO, oo: OPO,
-                    of: oX(SV()), cm: rampX(calV()), wm: wX(calV()), om: oX(calV())})[k] || ["get", k];
+                    of: oX(SV()), cm: rampX(calV()), wm: wX(calV()), om: oX(calV()),
+                    ct: window.creek ? creek.color() : LOWCOL, wt: WO, ot: OPO})[k] || ["get", k];
   const FALL_KINDS = ["fall", "cascade", "swim", "likely", "possible", "uncheck"];
   // a fall's icon size: bigger for a taller fall (hm, metres), from 0.62 to 1.12 at 150 ft
   const FALL_SIZE = ["+", 0.62, ["/", ["min", ["*", ["coalesce", ["get", "hm"], 4], 3.28084], 150], 300]];
@@ -6186,7 +6200,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     if (!said.includes("mode")) mode = "f";
     splitHash(location.hash).ps.forEach(p => {
       const k = partKey(p), v = partVal(p);
-      if (k === "mode") mode = {order: "o", fish: "f"}[v] || "d";
+      if (k === "mode") mode = {order: "o", fish: "f", type: "t"}[v] || "d";
       else if (k === "when" && /^\d+$/.test(v) && +v < 24) calH = +v;
       else if (k === "focus" && D.drains.some(d => d.name === v && d.b)) focus = v;
       else if (k === "fork") fork = v;
@@ -6354,7 +6368,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   }
   function restyle() {
     const cal = mode === "f" && calH !== null && !!window.troutCal;
-    const k = cal ? "m" : {d: "d", o: "o", f: "f"}[mode];
+    const k = cal ? "m" : {d: "d", o: "o", f: "f", t: "t"}[mode];
     map.setPaintProperty("streams", "line-color", PX("c" + k));
     map.setPaintProperty("streams", "line-width", zw("w" + k, iso && iso.m ? ["+", HOVER(3), ["case", iso.m, 1.5, 0]] : HOVER(3)));
     map.setPaintProperty("streams", "line-opacity", byZoom(v => ["*", PX("o" + k), focusMul(), likeMul(0.12), isoMul(), v]));
@@ -6419,6 +6433,8 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       key.querySelectorAll(".sco button").forEach(b => b.onclick = () => { streamFilter.setScore(b.dataset.k); restyle(); });
       const sel = key.querySelector(".calwhen select");
       if (sel) sel.onchange = () => { calH = sel.value === "" ? null : +sel.value; restyle(); };
+    } else if (mode === "t" && window.creek) {
+      key.innerHTML = focusBar() + creek.key();
     } else if (mode === "o") {
       key.innerHTML = focusBar() + `<div class="ramp">${BLUE.slice(1, 7).map(c => `<i style="background:${c}"></i>`).join("")}</div>
         <div class="rl"><span>1</span><span>Strahler order (also line width)</span><span>6</span></div>`;
@@ -6482,6 +6498,8 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
                               ssp: "," + (D.tiles.classes.kinds || []).map(k => k.toUpperCase()).join(",") + ","}, mi: 0}];
   map.once("idle", () => StreamsTiles.index().then(F => {
     IDX.length = 0; F.forEach(f => IDX.push(f));
+    // each reach's stream type (lib/streams/creek.js), then the colors and the filter that read it
+    if (window.creek) creek.load().then(() => { IDX.forEach((f, i) => { f.properties.ty = creek.type(i); }); restyle(); if (window.streamFilter) streamFilter.recount(); }, e => console.error(e));
     if (window.streamFilter) streamFilter.recount();
     if (window.streamSpecs) streamSpecs.recount();
   }, e => console.error(e)));
@@ -7064,7 +7082,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     // the search (map_search.js), the colours, the half-month and the focus (restoreState)
     const shown = () => layerPart() + (window.streamFilter ? streamFilter.part() : "") +
       (window.streamSpecs ? streamSpecs.part() : "") + (window.streamSearch ? streamSearch.part() : "") +
-      "&mode=" + {d: "drainage", o: "order", f: "fish"}[mode] + (calH !== null ? "&when=" + calH : "") +
+      "&mode=" + {d: "drainage", o: "order", f: "fish", t: "type"}[mode] + (calH !== null ? "&when=" + calH : "") +
       (focus ? "&focus=" + layerLink.enc(focus) + (fork ? "&fork=" + layerLink.enc(fork) : "") : "");
     const viewNow = () => { const c = map.getCenter();
       return `${c.lat.toFixed(5)},${c.lng.toFixed(5)},${+(map.getZoom() + 1).toFixed(2)}`; };

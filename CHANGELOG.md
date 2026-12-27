@@ -2,6 +2,12 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html, docs/lib/streams/property.js), plus two new files, docs/lib/streams/creek.js and docs/lexington_va/creek_facts.js.gz (89 KB, in offline.json). Phone: changelog/2026-12-26-stream-type.jpg
+
+- 2026-12-26: a stream type on every creek card: spring creek, freestone, tailwater, limestone-influenced or unclassified, with its confidence, the evidence and how that type fishes. Also a "Stream type" color choice in colors that color-blind eyes can tell apart, and a filter. It isn't part of any fish score (creek.js; map_filter's "ty")
+- 2026-12-26: how types are set: what Virginia DWR publishes first (Mossy Creek, Jackson, Smith and North River tailwaters, Buffalo Creek), then big dams (National Inventory of Dams), then mapped springs, limestone share and slope. The limits are in creek_facts.js "rule". Federal base flow numbers were tried and left out: they don't separate Mossy Creek from freestone creeks
+- 2026-12-26: land access on every creek card: how much of the banks is open public land, "Permission needed" above the directions where none is or the walk in crosses other land, and a list of the parcels on each bank in order with their lengths, the property lines the creek passes marked on the map (creek.js access(); property.js along())
+
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus two new files, docs/lib/streams/property.js and owners.js; no data or tile file changed. Screen: changelog/2026-12-26-property-lines.jpg
 
 - 2026-12-26: a "Property lines" layer: the states' own parcel lines, unsmoothed, fetched for the area on screen from zoom 13 (VGIN for Virginia, WVDOT for West Virginia). Drawn over the land shading and under creeks and roads (property.js propertyMaplibre(); LAYER_ORDER, GROUPS, NAMES)

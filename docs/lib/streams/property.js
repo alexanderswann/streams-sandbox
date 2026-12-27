@@ -2,6 +2,7 @@
 //   propertyMaplibre(map)          the "Property lines" layer: the states' original parcel lines, fetched for the squares on
 //                                  screen from zoom PZ and never moved or smoothed; returns {ids, shown} for the layer list
 //   property.slot(lat, lon, k)     the owner's part of a land card, filled once the card is in the page (k: the land's class)
+//   property.along(id, el, btn)    the parcels on each bank of a creek's stretch, in order, and where it passes a line
 //   property.popup(lat, lon)       a card for a spot with no land record under it
 // Owners come from owners.js, one tapped spot at a time. The log stays in this browser (localStorage), never sent.
 (function () {
@@ -91,6 +92,8 @@
       paint: {"line-color": LINE, "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.6, 17, 1.4]}});
     map.addLayer({id: "prop-sel-f", type: "fill", source: "prop-sel", paint: {"fill-color": "#ffd43b", "fill-opacity": 0.18}});
     map.addLayer({id: "prop-sel", type: "line", source: "prop-sel", layout: {"line-join": "round"}, paint: {"line-color": "#f08c00", "line-width": 3}});
+    map.addSource("prop-x", {type: "geojson", data: none()});
+    map.addLayer({id: "prop-x", type: "circle", source: "prop-x", paint: {"circle-radius": 5, "circle-color": "#ffd43b", "circle-stroke-color": "#1b2a30", "circle-stroke-width": 1.5}});
     map.on("moveend", draw);
     window.addEventListener("online", draw);
     return {ids: ["prop-f", "prop-c", "prop-o"], shown(v) { on = v; if (v) { draw(); if (M.getZoom() < PZ && window.mapShell && mapShell.on) mapShell.toast("Zoom in to see property lines"); } }};
@@ -177,6 +180,86 @@
     });
     gone.observe(document.body, {childList: true, subtree: true});
     return pop;
+  }
+
+  // ---- the parcels along a creek's stretch, bank by bank (the creek card's button: creek.js) ----
+  const MX = 111320, m = (a, b) => Math.hypot((a[0] - b[0]) * MX * Math.cos(a[1] * Math.PI / 180), (a[1] - b[1]) * MX);
+  // the stretch's line from the tiles on screen, its pieces joined end to end
+  function stretch(id) {
+    const out = [], seen = new Set();
+    M.querySourceFeatures("vt", {sourceLayer: "streams", filter: ["==", ["id"], id]}).forEach(f =>
+      (f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.coordinates).forEach(l => { const k = JSON.stringify(l); if (l.length > 1 && !seen.has(k)) { seen.add(k); out.push(l); } }));
+    if (!out.length) return [];
+    let line = out.sort((a, b) => b.length - a.length).shift().slice();
+    while (out.length) {
+      let best = null;
+      out.forEach((l, i) => [[line.at(-1), l[0], 0], [line.at(-1), l.at(-1), 1], [line[0], l.at(-1), 2], [line[0], l[0], 3]].forEach(([a, b, h]) => { const d = m(a, b); if (!best || d < best[0]) best = [d, i, h]; }));
+      const l = out.splice(best[1], 1)[0].slice();
+      if (best[0] > 400) continue;                     // a tile repeats the line a little past its edge; a far piece is another channel
+      if (best[2] === 1 || best[2] === 3) l.reverse();
+      line = best[2] < 2 ? line.concat(l) : l.concat(line);
+    }
+    return line;
+  }
+  // both banks walked every 10 m: runs of one parcel each, and where the creek itself passes a property line
+  const WET = /^(hydro|water|river|r\/?o\/?w|road|rail|rr|street)\b/i;      // a county's river or road polygon, not somebody's parcel
+  function banks(line, feats) {
+    const boxes = feats.filter(f => !WET.test(tidy(f.properties.pid) || tidy(f.properties.ptm))).map(f => { const c = (f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates).flat(2);
+      return [f, Math.min(...c.map(p => p[0])), Math.min(...c.map(p => p[1])), Math.max(...c.map(p => p[0])), Math.max(...c.map(p => p[1]))]; });
+    const find = (x, y) => { const l = boxes.filter(b => x >= b[1] && x <= b[3] && y >= b[2] && y <= b[4] && inside(b[0].geometry, x, y)); return l.length ? l[0][0] : null; };
+    const runs = [[], []], cross = []; let far = 0, mid = null;
+    for (let i = 0; i + 1 < line.length; i++) {
+      const a = line[i], b = line[i + 1], d = m(a, b); if (!d) continue;
+      const n = Math.max(1, Math.round(d / 10)), k = Math.cos(a[1] * Math.PI / 180), ux = (b[0] - a[0]) * MX * k / d, uy = (b[1] - a[1]) * MX / d;
+      for (let j = 0; j < n; j++) {
+        const t = (j + .5) / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, w = d / n;
+        [-1, 1].forEach((sd, q) => {
+          let f = null;
+          for (const o of [10, 25, 50, 90]) if ((f = find(x - uy * sd * o / MX / k, y + ux * sd * o / MX))) break;
+          const last = runs[q].at(-1), key = f ? f.properties.k : "";
+          if (last && last.key === key) { last.len += w; last.to = far + w; } else runs[q].push({key, f, len: w, from: far, to: far + w});
+        });
+        const c = find(x, y); if (c && mid && c !== mid) cross.push([x, y]); if (c) mid = c;
+        far += w;
+      }
+    }
+    // a run under 15 m is the line's wobble, not a bank: given to the one before it
+    const tidyRuns = l => l.reduce((o, r) => { const p = o.at(-1); if (p && (r.len < 15 || p.key === r.key)) { p.len += r.len; p.to = r.to; } else o.push(Object.assign({}, r)); return o; }, []);
+    return {runs: runs.map(tidyRuns), cross, miles: far / 1609.344};
+  }
+  // which way each side faces: sampled left (-1 above) and right of the line's overall direction
+  const SIDE = ["East", "Northeast", "North", "Northwest", "West", "Southwest", "South", "Southeast"];
+  const sides = line => { const a = line[0], b = line.at(-1), dir = Math.atan2(b[1] - a[1], (b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180)), at = q => SIDE[((Math.round((dir + q) / (Math.PI / 4)) % 8) + 8) % 8]; return [at(-Math.PI / 2), at(Math.PI / 2)]; };
+  const ftmi = v => v * 3.28084 < 1000 ? Math.max(10, Math.round(v * 3.28084 / 10) * 10) + " ft" : (v / 1609.344).toFixed(2) + " mi";
+  async function along(id, el, btn) {
+    btn.disabled = true; el.innerHTML = `<div class="dm" role="status">Reading the property lines…</div>`;
+    const fail = t => { btn.disabled = false; btn.hidden = false; btn.textContent = "Try again"; el.innerHTML = `<div class="warn" role="status">${t}</div>`; };
+    try {
+      if (M.getZoom() < PZ) { M.easeTo({zoom: PZ + .2, duration: 600}); await new Promise(ok => { const t = setTimeout(ok, 8000); M.once("idle", () => { clearTimeout(t); ok(); }); }); }
+      const line = stretch(id);
+      if (!line.length) return fail("This stretch isn't on the screen. Move the map to it and try again.");
+      const xs = line.map(p => p[0]), ys = line.map(p => p[1]), pad = .0012;
+      const l = await fetchBox([Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad]);
+      if (!document.contains(el)) return;
+      const {runs, cross, miles} = banks(line, l), name = sides(line), all = [];
+      const item = r => { if (!r.f) return `<div class="dm" style="padding:8px 0">No parcel recorded · ${ftmi(r.len)}</div>`;
+        all.push(r.f); const p = r.f.properties, pid = tidy(p.pid) || tidy(p.ptm) || "no number";
+        return `<button type="button" class="cr-p" aria-pressed="false" data-i="${all.length - 1}"><span>${esc(pid)}</span><span>${ftmi(r.len)}</span></button>`; };
+      el.innerHTML = `<div class="dm">${miles.toFixed(1)} mi of creek on the screen, in order along the water. The creek passes ${cross.length} property line${cross.length === 1 ? "" : "s"}, marked on the map.</div>` +
+        runs.map((q, i) => `<h4>${name[i]} bank</h4>${q.map(item).join("")}`).join("") +
+        `<div class="dm">Tap a parcel to outline it, then tap the land for its owner. Bank only: who owns the streambed isn't recorded here. Lines: Virginia parcel map (VGIN)${l.some(f => f.properties.st === "WV") ? " and West Virginia tax parcels (WVDOT)" : ""}, not a survey.</div>`;
+      btn.hidden = true;
+      dots(cross, el);
+      el.onclick = e => { const b = e.target.closest("[data-i]"); if (!b) return;
+        el.querySelectorAll("[data-i]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+        M.getSource("prop-sel").setData(all[+b.dataset.i]); };
+    } catch (e) { console.error(e); if (document.contains(el)) fail(navigator.onLine === false ? "Property lines need a connection." : "The parcel service didn't answer."); }
+  }
+  // the crossings as dots, gone with the card that asked for them
+  function dots(pts, el) {
+    M.getSource("prop-x").setData({type: "FeatureCollection", features: pts.map(c => ({type: "Feature", properties: {}, geometry: {type: "Point", coordinates: c}}))});
+    const gone = new MutationObserver(() => { if (document.contains(el)) return; gone.disconnect(); M.getSource("prop-x").setData(none()); if (!document.querySelector(".prop table")) M.getSource("prop-sel").setData(none()); });
+    gone.observe(document.body, {childList: true, subtree: true});
   }
 
   // ---- asking: how, a letter, and a log ----
@@ -296,5 +379,5 @@ Landowner's signature: ____________________  Date: __________
 .prop-ask :is(input,select,textarea),.prop-letter :is(input,textarea){display:block;width:100%;box-sizing:border-box;font:400 16px/1.4 inherit;font-family:inherit;padding:8px;border:1px solid #8a979d;border-radius:8px;background:#fff;color:#1b2a30;margin-top:3px}
 .prop-letter{width:min(620px,94vw);max-height:92vh;overflow:auto;border:0;border-radius:14px;padding:16px;box-sizing:border-box;color:#1b2a30}.prop-letter h2{margin:0 0 6px;font-size:20px}.prop-letter::backdrop{background:rgba(0,0,0,.45)}.pp .prop td:first-child{min-width:82px}.prop-row{display:flex;gap:8px;flex-wrap:wrap}`;
   document.head.appendChild(css);
-  window.property = {slot, merge, area, letterText, PZ, popup: (la, lo) => `<div class="pp lp"><strong>Property</strong><div class="dw">Who may use this land isn't recorded on this map. Ask the owner first.</div>${slot(la, lo, null)}</div>`};
+  window.property = {slot, along, banks, merge, area, letterText, PZ, popup: (la, lo) => `<div class="pp lp"><strong>Property</strong><div class="dw">Who may use this land isn't recorded on this map. Ask the owner first.</div>${slot(la, lo, null)}</div>`};
 })();
