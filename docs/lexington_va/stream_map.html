@@ -1598,13 +1598,14 @@ window.streamSearch = (function () {
     a: ["Access", "A", "#0c8599", "poi-ac", "poi-access", "parking"],
     h: ["Trailhead", "T", "#2b8a3e", "poi-th", "poi-trailhead", "parking"],
     g: ["Gauge", "▲", "#1c7ed6", "gauges", "gauges", null],
+    r: ["River section", "━", "#0b5068", "streams", "streams", "streams"],
     d: ["Drainage", "▭", "#3d4651"],
     c: ["Place", "⌂", "#495057"],
     z: ["ZIP code", "#", "#495057"],
     x: ["Point", "⌖", "#495057"],
   };
-  const ISO = {s: 1, l: 1};               // the kinds a pick isolates (map3d.html iso)
-  const BONUS = {s: 6, l: 5, f: 5, w: 5, g: 4, a: 3, h: 3, d: 4, c: 4, z: 4, x: 9};
+  const ISO = {s: 1, l: 1, r: 1};             // the kinds a pick isolates (map3d.html iso)
+  const BONUS = {r: 6, s: 6, l: 5, f: 5, w: 5, g: 4, a: 3, h: 3, d: 4, c: 4, z: 4, x: 9};
   // the same word written short and long, either side ("Mt LeConte", "Pigeon R Nr Hepco", "Mill Cr")
   const CANON = {mt: "mount", mtn: "mountain", ft: "fort", st: "saint", ste: "sainte", cr: "creek", ck: "creek",
                  crk: "creek", br: "branch", fk: "fork", frk: "fork", r: "river", riv: "river", lk: "lake",
@@ -1624,7 +1625,16 @@ window.streamSearch = (function () {
   function load() {
     if (!loading) loading = StreamsLoad.script("names.js").then(() => {
       E = (window.STREAMS_NAMES || {}).e || [];
-      W = E.map(e => { const n = words(e[1]); return {n, c: n.map(canon), d: words(e[2]).map(canon), full: n.join(" ")}; });
+      const w = (name, more) => { const n = words(name); return {n, c: n.map(canon), d: words(more).map(canon), full: n.join(" ")}; };
+      // river sections, after the names the map came with (their places are in links); a renamed creek is found by either name
+      const N = E.length, RS = window.riverSection;
+      if (RS && RS.fits() && !E.sections) {
+        E.sections = 1;
+        E.forEach(e => { const x = e[0] === "s" && RS.of(e[6]).w; if (x && x.river === e[1]) { e.now = x.name; e.also = x.also; } });
+        RS.list.filter(x => !x.whole).forEach(x => { const e = ["r", x.name, [x.local ? "Local name" : "", x.name === x.river ? "" : "Part of " + x.river, x.county, x.also ? "also called " + x.also.join(", ") : ""].filter(Boolean).join(" · "), ...x.at, x.box, x.id, 8]; e.also = x.also; e.ids = x.set; E.push(e); });
+        [window.STOCKED_BEST, window.TROUT_RECORD].forEach(t => { if (t && t.n === N) t.n = E.length; });
+      }
+      W = E.map(e => Object.assign(w(e.now || e[1], e[2]), {alt: (e.also || []).map(a => w(a, ""))}));
     }).catch(err => { loading = null; throw err; });
     return loading;
   }
@@ -1654,24 +1664,21 @@ window.streamSearch = (function () {
     const qfull = qs.join(" "), c = o.map.getCenter(), b = o.map.getBounds();
     const r2 = Math.max(1e-6, ((b.getEast() - b.getWest()) * Math.cos(c.lat * Math.PI / 180)) ** 2 + (b.getNorth() - b.getSouth()) ** 2) / 4;
     const out = [];
+    const rate = w => {
+      if (w.full === qfull) return 100;
+      if (w.full.startsWith(qfull)) return 80;
+      const m = matchAll(qs, w.n, w.c);
+      if (m) return m.inOrder ? (m.all ? 70 : 60) : 50;
+      // some words name it and the rest its drainage or kind ("long branch snowbird", "fontana lake"); or a
+      // number in its detail alone (a gauge's site number)
+      const m2 = matchAll(qs, w.n.concat(w.d), w.c.concat(w.d));
+      if (!m2) return 0;
+      if (qs.some(q => w.n.some((n, j) => wordHit(q, canon(q), n, w.c[j])))) return 30;
+      return /^\d{4,}$/.test(qfull) ? 20 : 0;
+    };
     for (let i = 0; i < E.length; i++) {
-      const w = W[i];
-      let s;
-      if (w.full === qfull) s = 100;
-      else if (w.full.startsWith(qfull)) s = 80;
-      else {
-        const m = matchAll(qs, w.n, w.c);
-        if (m) s = m.inOrder ? (m.all ? 70 : 60) : 50;
-        else {
-          // some words name it and the rest its drainage or kind ("long branch snowbird", "fontana lake"); or a
-          // number in its detail alone (a gauge's site number)
-          const m2 = matchAll(qs, w.n.concat(w.d), w.c.concat(w.d));
-          if (!m2) continue;
-          if (qs.some(q => w.n.some((n, j) => wordHit(q, canon(q), n, w.c[j])))) s = 30;
-          else if (/^\d{4,}$/.test(qfull)) s = 20;
-          else continue;
-        }
-      }
+      let s = Math.max(rate(W[i]), ...W[i].alt.map(a => rate(a) - 1));      // a name it is also called by counts a hair less
+      if (s <= 0) continue;
       const d = dist2(E[i], c);
       s += BONUS[E[i][0]] + (d <= r2 ? 3 : d <= 16 * r2 ? 1.5 : 0);
       out.push([s, i]);
@@ -1695,9 +1702,10 @@ window.streamSearch = (function () {
   const T = window.STOCKED_BEST;
   function detail(e) {
     if (e[0] !== "s") return e[2];
+    const also = e.now ? " · also called " + e.also.join(", ") : "";
     const v = T && T.n === E.length ? T.m[e[3] + "," + e[4]] : null;      // null: no table for this build
     return e[2].replace(/fish score (\d+)/, (_, w) => `best wild ${w}` +
-      (v === null ? "" : v === undefined ? " · not stocked" : v < 0 ? " · stocked: no data" : ` · best stocked ${v}`));
+      (v === null ? "" : v === undefined ? " · not stocked" : v < 0 ? " · stocked: no data" : ` · best stocked ${v}`)) + also;
   }
   function render() {
     const t = inp.value;
@@ -1711,7 +1719,7 @@ window.streamSearch = (function () {
     list.innerHTML = hits.length ? hits.map((i, j) => {
       const e = i < -1 ? ["t", SPS[-2 - i][1], "Show only creeks with " + SPS[-2 - i][1].toLowerCase()] : i < 0 ? pt : E[i], k = K[e[0]] || ["Filter", "●", "#c9331a"];
       return `<div class="ssr${j === cur ? " on" : ""}" role="option" data-j="${j}"><i style="color:${k[2]}">${k[1]}</i>` +
-        `<div><b>${esc(e[1])}</b><span>${esc(detail(e))}</span></div><em>${k[0]}</em></div>`;
+        `<div><b>${esc(e.now || e[1])}</b><span>${esc(detail(e))}</span></div><em>${k[0]}</em></div>`;
     }).join("") : `<div class="ssm">Nothing on this map by that name.</div>`;
     list.scrollTop = 0;
   }
@@ -1774,6 +1782,7 @@ window.streamSearch = (function () {
   let isolated = false;
   function isoSpec(e) {
     if (e[0] === "l") return {lake: e[6], d: null};
+    if (e.ids) return {d: null, m: ["in", ["id"], ["literal", e.ids]]};
     const [w, s, ea, n] = e[5], P = 0.002;
     return {d: null, m: ["all", ["in", ["get", "n"], ["literal", [e[1], e[1] + " (side channel)"]]],
       [">=", ["get", "xi"], Math.floor((w - P) * 1e5)], ["<=", ["get", "xi"], Math.ceil((ea + P) * 1e5)],
@@ -2383,6 +2392,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
 .shell .sh-card :is(.sh-go){background:var(--river);height:50px;font-size:17px}
 .shell .sh-card .sh-act{color:var(--river);font-weight:600}.shell .sh-card .sh-act .shi{background:var(--land);width:44px;height:44px}
 .shell .sh-act.on .shi{background:var(--gold);color:var(--spruce);fill:currentColor}
+.rs-ab p{margin:0 0 8px}
 .shell .sh-card .sh-name{font-size:22px;font-weight:800;line-height:1.2}
 .shell .sh-sc{font-size:16px;font-weight:700;height:60px}.shell .sh-sc.none b{font-size:16px}
 .shell .sh-card :is(.sh-acts){flex-wrap:wrap}
@@ -2834,13 +2844,13 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
         const w = wildOf(e), s = stockOf(e), v = k === "s" ? s : k === "b" ? Math.max(w, s) : w, r = recordOf(i, E.length);
         // shortcut: a filter is tried on the creek's best stretch only, not all of it. Upgrade: names.js carries each creek's range
         if (!v || (kind === "proven" && !r) || (F && !(idx[e[6]] && streamFilter.pass(idx[e[6]].properties))) || !inView(e)) return;
-        xs.push({e, i, w, s, v, r});
+        xs.push({e, i, w, s, v, r, t: riverSection.name(e[6], e[1])});
       });
       xs.sort((a, b) => b.v - a.v || a.i - b.i);
       const top = xs.slice(0, 25), by = {"": "wild trout score", s: "stocked trout score", b: "trout score, the better of wild and stocked"}[k];
       box.innerHTML = `<div class="rk-hd">${xs.length ? `Top ${top.length} of ${xs.length.toLocaleString("en-US")} named creek${xs.length > 1 ? "s" : ""} in view, by the map's current ${by}. ` : ""}` +
         `${kind === "proven" ? "Proven means a survey, stocking or sighting names trout there. It doesn't mean big fish." : "Red pin: trout on record."} Check access before you go.</div>` +
-        (top.map((x, j) => `<button type="button" class="rk-r" data-i="${x.i}"><span class="rk-pin ${x.r ? "rk-red" : "rk-any"}">${j + 1}</span><span><b>${esc(x.e[1])}</b>` +
+        (top.map((x, j) => `<button type="button" class="rk-r" data-i="${x.i}"><span class="rk-pin ${x.r ? "rk-red" : "rk-any"}">${j + 1}</span><span><b>${esc(x.t)}</b>` +
           `<small>${x.w ? "Wild " + x.w : "No wild score"} · ${x.s ? "Stocked " + x.s : "No stocked score"}</small><small>${x.r ? "On record: " + words(x.r) : "No trout record on this map"}</small></span>` +
           `<span class="rk-s" style="border-color:${fsCol(x.v)}" aria-label="Score ${x.v} of 100">${x.v}</span></button>`).join("") ||
           `<div class="rk-none">No ${kind === "proven" ? "proven " : ""}creek here${F ? " fits the filters" : ""}. Zoom out, move the map${F ? " or clear a filter" : ""}.</div>`);
@@ -2851,7 +2861,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
         if (at.some(q => Math.hypot(q.x - p.x, q.y - p.y) < 30)) return;
         at.push(p);
         const el = make("button", "rk-m", `<span class="rk-pin ${x.r ? "rk-red" : "rk-any"}">${j + 1}</span>`);
-        el.type = "button"; el.tabIndex = -1; el.title = x.e[1]; el.setAttribute("aria-label", `${x.e[1]}, number ${j + 1}`);      // the list is the keyboard's way in
+        el.type = "button"; el.tabIndex = -1; el.title = x.t; el.setAttribute("aria-label", `${x.t}, number ${j + 1}`);      // the list is the keyboard's way in
         el.addEventListener("click", e => { e.stopPropagation(); go(x.i); });
         pins.push({el, i: x.i, m: new maplibregl.Marker({element: el}).setLngLat([x.e[3], x.e[4]]).addTo(M)});
         el.tabIndex = -1;
@@ -2980,7 +2990,12 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       `${v === null ? "" : ` style="background:${fsCol(v)};color:${v < 30 ? "#10231f" : "#fff"}"`} aria-label="${t}: ${v === null ? none : v + " of 100"}${top ? ", the higher score" : ""}. Show why">` +
       `<span>${t}${top ? "<i>▲ higher</i>" : ""}</span><b>${v === null ? none : v}</b></button>`;
     const hd = make("div", "sh-hd", `<div class="sh-hx"></div>`), hx = $(".sh-hx", hd);
-    if (name) { name.classList.add("sh-name"); hx.appendChild(name); }
+    const rs = riverSection.of(info.fid), sc = rs.s || rs.w;
+    if (name) { name.classList.add("sh-name"); hx.appendChild(name); if (sc) name.textContent = riverSection.name(info.fid, p.n); }
+    if (sc && sc.local) hx.appendChild(make("div", "dw", "Local name, not Virginia DWR's"));
+    // what else it is called: its other names, the larger section, the river, and the map's own name for it
+    const also = sc ? [...new Set([...(sc.also || []).map(a => sc.alsoLocal ? a + " (local name)" : a), rs.w && rs.w !== sc ? rs.w.name : "", sc.river, (p.n || "").replace(/ \(side channel\)$/, "")])].filter(a => a && !sc.name.includes(a)) : [];
+    if (also.length) hx.appendChild(make("div", "dw", "Also called " + esc(also.join(", "))));
     if (where) hx.appendChild(where);
     if (rank) hx.appendChild(make("div", "sh-rank", "Wild score: " + esc(rank.replace(/reaches here$/, "creeks on this map"))));
     const scs = make("div", "sh-scs", badge("w", "Wild", wild, "No data", both && !useS) + badge("s", "Stocked", ss, noSS, both && useS));
@@ -3034,7 +3049,11 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     }
     const best = calr ? (($(".calh", calr) || {}).textContent || "").replace(/^Best time\s*/, "") : "";
     const route = $("tr.rtr", tbl);
-    const secs = [...(useS ? [stock, why] : [why, stock]),
+    const about = sc && (sc.start || sc.rule || sc.note) ? make("details", "sh-sec", `<summary>This section<span class="v">${sc.rule ? "special rule" : ""}</span></summary><div class="rs-ab">` +
+      (sc.rule ? `<p><b>Rule:</b> ${esc(sc.rule)}</p>` : "") + (sc.start ? `<p><b>From:</b> ${esc(sc.start)}${sc.end ? `<br><b>To:</b> ${esc(sc.end)}` : ""}</p>` : "") +
+      (sc.approx ? `<p>Its ends on this map are approximate. Go by the signs.</p>` : "") + (sc.note ? `<p>${esc(sc.note)}</p>` : "") +
+      `<p class="dm">${esc(sc.county || "")}${sc.county ? " · " : ""}<a href="${esc(sc.src)}" target="_blank" rel="noopener">Virginia DWR</a>, checked ${esc(new Date(sc.checked + "T12:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}))}</p></div>`) : null;
+    const secs = [about, ...(useS ? [stock, why] : [why, stock]),
       sec("Best time", esc(best), [calr]),
       sec("Getting there", "", [accRow, route]),
       sec("Water", "", [$("tr.spr", tbl), rowOf(tbl, "Summer flow") || rowOf(tbl, "NHD flow"), rowOf(tbl, "Sun"),
@@ -3400,6 +3419,20 @@ window.streamsNet = (function () {
 })();
 </script>
 <script src="../lib/streams/map_tiles.js"></script>
+<script src="section_names.js"></script>
+<script>
+// River sections (section_names.js, edited by hand). of(id): a stretch's {w: whole-creek entry, s: section}. name(): what to
+// call it, the section only when asked for (zoomed in, on a card, in a list)
+window.riverSection = (function () {
+  const S = window.RIVER_SECTIONS || {n: 0, list: []}, by = new Map();
+  S.list.forEach(x => { x.set = []; String(x.ids).split(" ").forEach(r => { const [a, b = a] = r.split("-").map(Number); for (let i = a; i <= b; i++) x.set.push(i); });
+    x.set.forEach(i => { const o = by.get(i) || by.set(i, {}).get(i); o[x.whole ? "w" : "s"] = x; }); });
+  const fits = () => !window.STREAMS_INDEX || STREAMS_INDEX.mi.length === S.n;      // another build's numbers name nothing
+  const of = id => (fits() && by.get(+id)) || {};
+  const name = (id, n, section = true) => { const o = of(id), x = (section && o.s) || o.w; return x ? x.name + (/ \(side channel\)$/.test(n || "") ? " (side channel)" : "") : n; };
+  return {list: S.list, fits, of, name};
+})();
+</script>
 <style>
   html, body, #map { margin: 0; height: 100%; }
   body { font: 12px/1.4 system-ui, -apple-system, sans-serif; color: #212529; }
@@ -5940,6 +5973,11 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
                "text-size": ["interpolate", ["linear"], ["zoom"], 12, 11, 15, 13], "symbol-spacing": 400,
                "text-max-angle": 40, "text-offset": [0, -0.7], "symbol-sort-key": ["-", 10, ["get", "o"]]},
       paint: {"text-color": ["get", "lc"], "text-halo-color": "#fff", "text-halo-width": 1.6}});
+    // a river section's name, level beside its water: they are long names on short, winding water, where few fit along the line
+    map.addLayer({id: "section-names", type: "symbol", source: "creek-lines", minzoom: 11, filter: ["==", ["geometry-type"], "Point"],
+      layout: {"text-field": ["get", "n"], "text-font": ["Noto Sans Italic"], "text-size": ["interpolate", ["linear"], ["zoom"], 12, 12, 15, 14],
+               "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 1.5, "text-justify": "auto", "text-max-width": 11},
+      paint: {"text-color": ["get", "lc"], "text-halo-color": "#fff", "text-halo-width": 1.8}});
     map.addLayer({id: "flab", type: "symbol", source: "dlabels", minzoom: 10.5, filter: ["==", ["get", "kind"], "fork"],
       layout: {"text-field": ["get", "name"], "text-font": ["Noto Sans Italic"], "text-size": 12.5, "text-max-width": 30,
                "symbol-sort-key": ["get", "rank"], "text-padding": 6},
@@ -6098,7 +6136,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       map.addSource("pins-at", {type: "geojson", data: {type: "FeatureCollection", features: []}});
       room("room-pins", "pins-at", null, 0, 13);
       // from the bottom: the land's names, road names, shields, creek names, the towns, the open creek's, the pins' room
-      const creek = ["flab", "dlab", "creek-names"], land2 = land ? land.ids.filter(id => map.getLayer(id).type === "symbol") : [];
+      const creek = ["flab", "dlab", "creek-names", "section-names"], land2 = land ? land.ids.filter(id => map.getLayer(id).type === "symbol") : [];
       const nameIds = wayIds.filter(id => /^way-(names|shields)/.test(id)), local = nameIds.filter(id => /^way-names(-near)?$/.test(id));
       const top = [...land2, ...local, ...creek, ...nameIds.filter(id => !local.includes(id)), "crossings", "towns", "creek-name-open",
                    "poi-parking", "poi-trailhead", "poi-access", "poi-ac-text", "poi-text", ...Object.values(pinRoom), "room-pins"];
@@ -6227,16 +6265,24 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   let named = "";
   function nameCreeks() {
     if (map.getLayoutProperty("streams", "visibility") === "none" || map.getZoom() < 9) return;
-    const by = new Map(), key = c => c[0].toFixed(4) + "," + c[1].toFixed(4);
+    const by = new Map(), key = c => c[0].toFixed(4) + "," + c[1].toFixed(4), zin = map.getZoom() >= 11, fits = new Map();
+    // a section's name from zoom 11 in, once its water is long enough on the screen to point at; until then its river's
+    const near = id => {
+      const x = zin && riverSection.of(id).s;
+      if (!x) return false;
+      if (!fits.has(x)) { const a = map.project([x.box[0], x.box[1]]), b = map.project([x.box[2], x.box[3]]); fits.set(x, Math.hypot(a.x - b.x, a.y - b.y) > 70); }
+      return fits.get(x);
+    };
     map.queryRenderedFeatures({layers: ["streams"]}).forEach(f => {
-      const q = f.properties;
-      if (!q.n) return;
+      if (!f.properties.n && !riverSection.of(f.id).s) return;
+      const at = near(f.id), q = Object.assign({}, f.properties, {u: f.properties.n, n: riverSection.name(f.id, f.properties.n, at), at});
       const k = q.n + "|" + q.d, g = f.geometry, c = by.get(k) || by.set(k, {q, parts: new Map()}).get(k);
       if (q.o > c.q.o) c.q = q;
       (g.type === "LineString" ? [g.coordinates] : g.coordinates).forEach(l => c.parts.set(key(l[0]) + key(l[l.length - 1]), l));
     });
     const out = [];
     by.forEach(({q, parts}) => {
+      let long = null;      // a section: its longest line in sight, named at the middle
       const left = new Set(parts.values()), from = new Map();
       left.forEach(l => from.set(key(l[0]), l));
       const ends = new Set([...left].map(l => key(l[l.length - 1])));
@@ -6248,8 +6294,10 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
         // a point every 14 px or so: a name can't bend round each small meander
         let at = null;
         const pts = line.filter((c, i) => { const p = map.project(c), ok = !at || i === line.length - 1 || Math.hypot(p.x - at.x, p.y - at.y) > 14; if (ok) at = p; return ok; });
-        if (pts.length > 2) out.push({type: "Feature", properties: {n: q.n, d: q.d, o: q.o, lc: q.lc}, geometry: {type: "LineString", coordinates: pts}});
+        if (q.at) { if (!long || pts.length > long.length) long = pts; }
+        else if (pts.length > 2) out.push({type: "Feature", properties: {n: q.n, u: q.u, d: q.d, o: q.o, lc: q.lc}, geometry: {type: "LineString", coordinates: pts}});
       });
+      if (long) out.push({type: "Feature", properties: {n: q.n.replace(/ \(side channel\)$/, ""), o: q.o, lc: q.lc}, geometry: {type: "Point", coordinates: long[long.length >> 1]}});
     });
     const s = map.getZoom().toFixed(2) + JSON.stringify(out.map(f => [f.properties.n, f.geometry.coordinates[0]]));
     if (s !== named) { named = s; map.getSource("creek-lines").setData({type: "FeatureCollection", features: out}); }
@@ -6282,7 +6330,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     map.setPaintProperty("like-glow", "line-width", zw("w" + k, 7));
     map.setPaintProperty("iso-glow", "line-width", zw("w" + k, 6));
     map.setFilter("iso-glow", iso && iso.m ? ["all", iso.m, ["!", ["has", "lk"]]] : ["boolean", false]);
-    const open = sel && sel.n ? ["all", ["==", ["get", "n"], sel.n], ["==", ["get", "d"], sel.d]] : ["boolean", false];
+    const open = sel && sel.n ? ["all", ["==", ["get", "u"], sel.n], ["==", ["get", "d"], sel.d]] : ["boolean", false];
     map.setFilter("creek-names", ["!", open]);       // the open card's creek has its name in a layer of its own, placed first
     map.setFilter("creek-name-open", open);
     lakePaint();
@@ -6488,7 +6536,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     const show = cb => {
       const o = ov.find(x => x[0] === cb.dataset.o);
       o[3].forEach(l => map.setLayoutProperty(l, "visibility", cb.checked ? "visible" : "none"));
-      if (o[0] === "streams") ["creek-names", "creek-name-open"].forEach(l => map.setLayoutProperty(l, "visibility", cb.checked ? "visible" : "none"));
+      if (o[0] === "streams") ["creek-names", "section-names", "creek-name-open"].forEach(l => map.setLayoutProperty(l, "visibility", cb.checked ? "visible" : "none"));
       if (o[0] === "lakes") lakeFilter(cb.checked);
       if (o[5]) o[5](cb.checked);
     };

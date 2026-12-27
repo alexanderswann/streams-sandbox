@@ -2,6 +2,11 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus one new file, docs/lexington_va/section_names.js; no data or tile file changed. Screens: changelog/2026-12-27-river-sections.png
+
+- 2026-12-27: named river sections, from Virginia DWR's lists and river pages: zoomed in on the map (from zoom 11), in the search under every name they go by, in the ranked list and on the creek's card, with start, end, county, rule, source and date. Names, sources and dates are one file to edit by hand, section_names.js; it is ignored when the build has another count of stretches (page script riverSection, nameCreeks(), section-names; map_search load(), search(); shell card(), ranked())
+- For the pipeline: section_names.js goes in the area's offline list
+
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html); no data or tile file changed. Screen, on the real USGS topo: changelog/2026-12-27-topo-land.jpg
 
 - 2026-12-27: on the topo maps the land ownership shading and outlines are lighter, so the towns, roads and names printed on the topo can be read under them; the other base maps keep theirs (page script: TOPO_LAND, landOver())
