@@ -10,6 +10,11 @@ Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus 
 - 2026-12-26: the built-in 2022 parcel outlines and private owners' names are no longer drawn, and the land key no longer promises names. The names are still inside land.pmtiles
 - For the pipeline: leaving private owners' names out of land.pmtiles would take them off the site and make the file smaller
 
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus one new tile file, docs/lexington_va/places_roads.pmtiles (17.6 MB). Alexander okayed the file, Andrew says
+
+- 2026-12-27: the streets and small roads the map lacked, road names from them, interstate, US and Virginia route shields, and more places, sized by their people. From OpenStreetMap (ODbL, credited on the map) through Overture Maps 2026-12-16; a road without a name there has none here (page script: PLACES)
+- Not done: saving an area for offline does not take the new file yet. That needs places_roads.pmtiles in files() of docs/lib/streams/map_tiles.js, before this goes to the real site: without it, towns and road names are missing with no signal
+
 Lexington 2D only (docs/lexington_va/stream_map.html). New data: dwr_streams.js.gz, listed in offline.json. Phone: changelog/2026-12-26-dwr-border.png
 
 - 2026-12-27: a yellow border in place of the white one along the 114 sections of Virginia DWR's stocked / special regulation list on this map, cut where a section starts or ends, with a line in the key; it follows the filters and the fades by zoom (page script: dwr, dwr-part, DWR_W, lakeFilter, restyle, renderKey). Source: DWR TroutApp/MapServer/1, read 2026-12-26. The reach ids are this build's: a new build needs the file made again
@@ -47,7 +52,6 @@ Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html); no da
 - 2026-12-27: the private-land hatching and its outlines are fainter, more so closer in (land-p, land-o)
 - 2026-12-27: an open creek card also names the roads that cross the creek and the one its parking is on, where the map has their names (nameCrossings())
 - 2026-12-27: two switches at the top of Layers, "Towns" and "Roads & road names", kept in the address and storage; off=labels in an older link turns both off. On the two topo maps, which print their own, both stay off (shell GROUPS, NAMES; buildLayerPanel printed())
-- Waiting for an answer: PLACES in the page script names a tile file with every street, highway shields and more places. It is null, and the file isn't here
 
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus one new font folder, docs/lib/overpass-19 (39 KB, SIL Open Font License); no data or tile file changed. Screens: changelog/2026-12-26-new-look.png
 

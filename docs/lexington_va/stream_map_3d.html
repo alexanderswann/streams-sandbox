@@ -6016,7 +6016,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     // PLACES: a tile file with the towns, the numbered highways and the roads map.pmtiles lacks (hw, xr), and the lines
     // that shields and road names are written along (sh, rn). null while the site doesn't carry it: the towns are then
     // the search's (names.js: Census cities, towns and places), and the roads and their names those map.pmtiles has.
-    const PLACES = null;
+    const PLACES = "places_roads.pmtiles";
     const pinRoom = {};
     const NOTO = ["Noto Sans Medium"], ink = {"text-color": "#22282e", "text-halo-color": "#fff", "text-halo-width": 1.8};
     const zoomTo = (...s) => ["interpolate", ["linear"], ["zoom"], ...s];
