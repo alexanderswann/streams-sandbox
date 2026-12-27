@@ -2,6 +2,10 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington 2D only (docs/lexington_va/stream_map.html), as Andrew asked: the 3D map keeps its widths. Phone before and after: changelog/2026-12-26-thinner.png
+
+- 2026-12-26: streams and their white outline 22% thinner at every zoom, all in proportion, so a better score is still wider. A tap or click reaches 3 px further, so nothing got harder to hit (page script: ZW, pick())
+
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html); no data or tile file changed. Screens: changelog/2026-12-26-creeks-by-zoom.png
 
 - 2026-12-26: creeks fade in by watershed size as you zoom in, and out again: 50+ sq mi under zoom 9, 15+ from 9, 5+ from 10.5, 1+ from 11.5, all from 13. The cutoffs are one list, CREEK_ZOOM. A faded creek can not be tapped. Creeks from a filter, a search, an open card, "Similar streams" or a chosen drainage stay. A small label says Big rivers, Main creeks or Every creek (page script: CREEK_ZOOM to zoomLabel, keepSeen(), restyle(); #zoom-label)

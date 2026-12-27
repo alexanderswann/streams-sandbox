@@ -5265,7 +5265,8 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   // px to zoom 13
   const ZW = [[5, 0.6, 0.15, 0, 0.35], [6, 0.8, 0.2, 0, 0.35], [7, 1.0, 0.25, 0, 0.35], [8, 1.5, 0.35, 0, 0.4],
               [9, 2.0, 0.6, 0, 0.5], [10, 2.2, 0.9, 0, 0.75], [11, 1.2, 1.5, 2.3, 1], [12, 1.49, 1.86, 2.4, 1],
-              [13, 1.92, 2.4, 2.6, 1], [16, 3.6, 4.5, 0, 1]];
+              [13, 1.92, 2.4, 2.6, 1], [16, 3.6, 4.5, 0, 1]]
+    .map(([z, ...w]) => [z, ...w.map(v => v * 0.78)]);     // all of it 22% thinner, casings too (Andrew, 2026-12-26)
   const zwStop = (k, add) => ([z, b, g, fl, af]) =>
     [z, ["+", ["max", fl, ["+", b, ["*", ["max", 0, ["-", PX(k), 0.8]], g]]], ["*", add, af]]];
   const zw = (k, add = 0) => ["interpolate", ["exponential", 1.5], ["zoom"], ...ZW.flatMap(zwStop(k, add))];
@@ -6386,13 +6387,13 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     document.addEventListener("popup-grow", () => { if (!narrow()) fitDesk(); else if (popped && popped.isOpen()) place(); });
     // What a tap or click is on. A mouse points to the pixel: the feature within 4 px. A fingertip covers ~40 px and
     // a creek is a 1-3 px line, so a tap looked 4 px round missed most creeks (it opened nothing, or the land or
-    // wilderness area under the creek): on a touch screen it looks 4, then 10, 16 and 22 px round (a mouse 4, then 12),
+    // wilderness area under the creek): on a touch screen it looks 4, then 10, 16 and 25 px round (a mouse 4, then 15),
     // the nearest ring with something in it winning, and within 10 px a line or a point (a creek, a trail, a fall, a gauge) wins over an
     // area it lies in.
     const coarse = matchMedia("(pointer: coarse)").matches;
     const pick = pt => {
       let area = null;
-      for (const r of coarse ? [4, 10, 16, 22] : [4, 12]) {
+      for (const r of coarse ? [4, 10, 16, 25] : [4, 15]) {
         const fs = map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], {layers: hoverIds});
         const f = fs.find(x => x.layer.type !== "fill");
         // of several lines, the nearest (it was the one drawn on top)
