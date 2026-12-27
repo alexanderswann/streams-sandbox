@@ -44,7 +44,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
-<meta name="theme-color" content="#0b3d91">
+<meta name="theme-color" content="#10332e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Streams">
@@ -525,16 +525,16 @@
     const st = document.createElement("style");
     st.id = "fs-style";
     st.textContent = ".pp{position:relative}.fsr{cursor:pointer}.fsr .fsn{text-decoration:underline dotted #8a929c;" +
-      "text-underline-offset:2px}.fsi{color:#1864ab;margin-left:5px}" +
+      "text-underline-offset:2px}.fsi{color:#0b5068;margin-left:5px}" +
       ".fsb{display:none;position:absolute;left:-2px;right:-2px;z-index:20;margin-top:3px;background:#fff;" +
       "border:1px solid #cfd6de;border-radius:7px;box-shadow:0 4px 14px rgba(0,0,0,.22);padding:6px 8px 5px;" +
       "color:#1d1d1f;font-size:12px;line-height:1.35;cursor:pointer;text-align:left}" +
       "@media (hover:hover){.fsr:hover .fsb{display:block}}.fsr.open .fsb{display:block}" +
       ".fsb .fsh{font-weight:600;margin-bottom:2px}.pp .fsb table{width:100%;border-collapse:collapse;margin:0}" +
       ".pp .fsb td{padding:1px 6px 1px 0;vertical-align:top;color:#1d1d1f;white-space:normal}" +
-      ".pp .fsb td:first-child{color:#6b7280;white-space:nowrap}" +
+      ".pp .fsb td:first-child{color:#40524d;white-space:nowrap}" +
       ".pp .fsb td:last-child{text-align:right;white-space:nowrap;padding-right:0;font-variant-numeric:tabular-nums}" +
-      ".fsb .fsm{color:#8a929c;font-size:11px}.fsb .fsk{color:#6b7280;font-size:11px;margin-top:3px}.fsb tr.fss td,.fsb tr.fsf td{border-top:1px solid #e3e7ec;padding-top:2px}" +
+      ".fsb .fsm{color:#8a929c;font-size:11px}.fsb .fsk{color:#40524d;font-size:11px;margin-top:3px}.fsb tr.fss td,.fsb tr.fsf td{border-top:1px solid #e3e7ec;padding-top:2px}" +
       ".fsb tr.fsf td{padding-bottom:0}" +
       // the narrowest phones (320 px): no hints or heading, a smaller face, so the whole breakdown fits on the screen
       "@media (max-width:360px){.fsb .fsx,.fsb .fsh{display:none}.fsb{font-size:11px;padding:5px 6px 4px}" +
@@ -1580,13 +1580,16 @@ window.mapTools = (function () {
 // shortcut: each creek's best stocked score (-1: stocked, no score), by its point in names.js, taken from this build's
 // tiles; ignored once names.js has another count. Upgrade: names.js carries it from the build
 window.STOCKED_BEST = {"n":6580,"m":{"-79.8965,38.42005":83,"-79.7777,38.12681":87,"-79.57963,38.16897":87,"-80.31476,37.33812":88,"-80.09586,36.97591":89,"-80.22969,36.96569":89,"-80.17485,37.23578":100,"-78.93899,38.76699":88,"-78.36927,38.46476":87,"-78.55199,37.43998":85,"-79.46957,38.51753":88,"-79.21418,38.3282":100,"-78.90944,38.05037":88,"-79.76813,38.77859":85,"-80.34439,37.53217":87,"-79.37717,37.71013":84,"-79.90528,38.04207":100,"-78.35183,38.553":88,"-79.04563,37.85595":88,"-79.29123,37.74213":100,"-80.61413,37.52361":83,"-80.35771,38.35183":86,"-79.90717,38.22616":86,"-78.80952,38.78148":87,"-79.47304,38.36397":88,"-80.46389,37.69325":74,"-80.12195,38.4623":85,"-79.99852,38.45871":-1,"-79.13161,38.60304":93,"-78.37868,38.8802":-1,"-79.49481,38.12228":87,"-79.98854,36.78393":94,"-80.55485,38.28796":85,"-79.20123,37.90471":89,"-80.38377,36.90405":90,"-78.45585,38.70856":88,"-79.81136,38.62216":85,"-79.63344,38.81533":81,"-79.59239,38.57448":87,"-78.50133,38.33353":84,"-79.91023,37.37964":88,"-79.23515,37.41293":88,"-80.08941,37.59432":89,"-80.44809,38.22445":82,"-80.56554,37.20588":88,"-80.39693,38.13905":83,"-80.57042,37.41738":88,"-80.51297,38.09496":78,"-79.97705,38.04323":65,"-78.31287,38.58649":88,"-79.10838,37.78535":100,"-79.81381,37.96536":88,"-79.04609,38.69516":88,"-80.24345,37.92286":86,"-78.49378,38.37758":87,"-80.54204,38.01411":82,"-78.44134,38.45883":84,"-79.58507,38.75293":81,"-79.57039,37.74148":89,"-80.29466,37.80516":82,"-80.57469,37.36793":89,"-79.22227,37.81736":89,"-80.64191,38.01745":87,"-78.63775,38.7414":88,"-80.78459,37.40103":83,"-78.97106,37.8864":-1,"-79.33652,38.33466":84,"-78.72123,38.12853":88,"-78.82757,38.94136":87,"-80.13415,36.873":87,"-79.87302,37.31206":88,"-79.0111,38.38964":86,"-80.25843,38.20583":74,"-79.60078,38.78658":84,"-79.85439,37.88787":86,"-80.77861,38.00603":61,"-78.65962,38.51999":85,"-78.39653,38.52092":87,"-79.60361,37.47757":88,"-80.40777,37.64812":79,"-79.66284,37.92196":-1,"-79.02791,37.92493":79,"-80.83651,37.22214":87,"-78.42017,38.60813":-1,"-78.27938,38.71352":81,"-79.80008,38.61597":-1,"-78.95604,37.95473":86,"-80.53608,36.94355":87,"-79.92652,38.16992":78,"-79.16066,38.4817":85,"-78.97859,38.60707":84,"-78.04097,38.13677":69,"-80.84746,37.75473":79,"-78.74429,38.16491":85,"-80.29172,36.81304":88,"-80.90716,37.28478":88,"-80.29066,38.1245":78,"-80.55518,37.79608":80,"-79.53132,37.531":86,"-79.18429,37.73353":78,"-80.20523,37.08442":90,"-80.9245,37.34471":82,"-80.66124,37.5616":76,"-80.79491,37.30408":82,"-78.01387,37.96395":85,"-78.64615,37.41838":100,"-79.12491,37.79152":80,"-79.57202,37.50975":81,"-80.08078,38.45391":79,"-80.69327,37.9955":74,"-79.64192,38.6961":-1,"-80.63302,38.20101":69,"-80.52862,37.2474":84,"-80.61839,37.68807":75,"-80.86946,37.83573":64,"-79.95917,37.78453":84,"-77.98296,38.06263":79,"-79.11041,38.54951":60,"-80.58372,38.22696":81,"-79.39653,38.76977":76,"-79.25598,37.74576":78,"-78.65078,38.92863":84,"-80.08951,38.62688":67,"-78.47407,37.74803":80,"-79.28543,37.67497":78,"-79.61846,37.50997":81,"-80.57806,37.98813":70,"-80.38684,36.85787":78,"-80.72994,38.00708":71,"-78.45149,38.43284":66,"-80.73313,37.86075":75,"-80.745,37.04723":89,"-80.81139,37.82296":76,"-80.29774,37.89647":64,"-80.94641,37.48909":74,"-79.89518,37.7101":78,"-80.34453,38.19532":61,"-80.38013,38.43507":59,"-79.38777,37.59577":81,"-78.15515,38.26297":64,"-77.90712,38.0258":80,"-77.85919,38.14906":85,"-79.58142,38.17168":-1,"-80.12412,37.97365":-1,"-80.85428,37.89546":41,"-77.97554,38.33395":76,"-80.11827,38.36407":65,"-80.8774,37.54268":67,"-77.91639,37.91851":79,"-80.80182,37.6405":68,"-80.45315,38.00064":68,"-80.8193,37.7864":-1,"-77.90009,38.23503":70,"-77.86317,38.27192":83,"-78.42411,38.00245":86}};
+// shortcut: each named creek's trout on record (a survey, a stocking or a sighting: species letter and latest year), by its
+// place in names.js, taken from this build's tiles; ignored once names.js has another count. Upgrade: names.js carries it
+window.TROUT_RECORD = {"n":6580,"i":{"0":"R2026","2":"L","3":"B2026N2026R2026","4":"B2026N2026R2026","5":"B2026R2026","6":"B2016N2016R2016","7":"B2026N2026R2026","8":"N1998R2026","10":"B2026N2026R2026","11":"B2026N2026R2026","12":"R2017","13":"B2026N2014","16":"B2026N2026R2026","17":"B2026N2026R2026","18":"B2026N2026R2026","19":"B2026R2026","20":"N2026R2026","24":"B2026N2026R2026","25":"B2020R1999","26":"B2014","27":"B2026","28":"B2026N2026R2026","29":"B2022N2022R2025","34":"B2026R2026","35":"B2026N2026R2026","38":"R2007","39":"B2025N2026R2026","40":"B2026N2026R2026","45":"R2006","46":"B2023N2015R2026","47":"N2014R2014","49":"B2016R2005","50":"B2026N2026R2026","53":"B2026N2026R2026","55":"N2021","56":"R1998","57":"B2023N2023R2025","59":"N1998R2022","61":"B2026R2026","62":"B2026R2026","66":"B2026N2026R2026","67":"B2026N2021R2026","68":"N2001","69":"B2025N2019R2024","72":"B2019","75":"B2026N2026R2026","76":"B2026N2024R2026","77":"R2026","78":"B2026N2026R2026","79":"B2023N2009R2026","83":"R2005","85":"R2001","86":"B2019N2007","87":"B2026N2026R2026","88":"B2026R2026","89":"B2026N2026R2026","90":"R2026","91":"B2026N2013","94":"N2026R2026","96":"B2015R2022","98":"B2016","99":"B2026N2026R2026","102":"B2021R2006","103":"B2019","104":"B2026N2010R2026","105":"B2026N2026R2026","106":"B1999N1999R1999","107":"B2026N2026R2026","114":"B2026R2026","116":"B2026N2026R2026","118":"B2022R2022","119":"B2026N2026R1996","120":"B2024N2024R2026","121":"B1991N2026R2026","122":"R2024","130":"B2026N2026R2026","131":"B2026R2026","133":"B2021","136":"R2025","138":"B2026N2026R2026","139":"N2007","141":"B2026","146":"B2017","147":"B2019","148":"B1994","149":"B2026N2023","150":"R2026","151":"B2026","152":"B2026R2026","153":"B2025","154":"R2017","155":"B2026R2026","160":"R2001","166":"B2019","169":"B2006R2026","171":"N1991","185":"B2022","187":"R2015","188":"B1998","190":"B2026N2026R2026","194":"B2026N2026R2026","198":"B2020N2026R2026","207":"B1994N1990R1994","208":"B2016N2016","210":"B2010N2010","214":"B2026N2011R2011","217":"B2025","219":"R2024","220":"B2026R2026","221":"B2025R2023","223":"B2015","227":"N1998R1998","230":"B2026C2005N2025R2026","231":"B1995","235":"B2026N2026R2026","240":"B2024","251":"B2020","253":"B2018","254":"B2026R2026","260":"B2026","263":"N2000","265":"B2026R2026","267":"B2022R2007","269":"B2025","271":"B2026N2026R2026","272":"B2012N2012","273":"B2024N2024R2026","274":"B2026N2026R2026","275":"B2016N2011","276":"R1999","279":"B2017","281":"B2026R2026","283":"B","288":"B2020N2018R2018","292":"B2009R2009","293":"N2001R2001","294":"B","295":"B2022","298":"B1997","299":"B","300":"B2025","301":"B1999R1999","302":"B2024","305":"B2023","312":"B2026","316":"B2026R2026","327":"N2022R2022","339":"R2023","340":"B2010","342":"B2013","344":"B2026","345":"B2025","354":"R1994","357":"B2023","358":"B2026N2001R2007","360":"B2026N2026R2026","361":"B2026R2026","364":"B2023","377":"B2026N2012R2026","384":"B2015","389":"B","391":"B2026N1997","392":"B2023","393":"N2026R2026","396":"B2006","405":"B2026","412":"B2010","414":"B2016N2016","415":"B2025","425":"B2026N2026R2026","426":"B2004","437":"B2015","440":"B2020","449":"B1995","450":"B2025R2025","451":"B2013","452":"B2023R2019","459":"B2025","464":"B2025","465":"B2016","466":"B2016","468":"B2023","477":"R2009","478":"B2007","483":"B1997","484":"N2026R2026","489":"B2023","490":"B2025","493":"B2016N2016","496":"B2026","497":"B2023","498":"B2026N2026R2026","499":"R2014","502":"B1997","504":"B2026R2026","508":"N2019","514":"B1999","515":"B2006R2006","521":"B2017","522":"B2017","530":"N2001","538":"B2013R2013","546":"B1991","551":"B2022","552":"B","553":"B2017","556":"B2025","569":"B2026N2026R2026","571":"B2016N2016R2011","585":"B2026","586":"B2025","587":"B2017","591":"B2007","596":"B1998","599":"R2020","601":"B2026R2026","605":"B2016","611":"B2026","616":"B2010","621":"B2024N2009","624":"B2015","625":"B2017","627":"B2023","631":"B2017","634":"B2016","636":"B2017","640":"B2023R1997","649":"B2022","651":"B2019","665":"B2010","672":"B2022","688":"B2025","693":"B2020","697":"B2019N2008","706":"B2021N2014R2014","707":"B2017","721":"B1997R1997","722":"B2020","733":"B2025","737":"B2017N2006","740":"B2018N2007","748":"R2026","761":"B2018","767":"B2016","772":"B2013N2007R2007","775":"B2009","779":"B2021","797":"B2026","802":"B2018","803":"B2026N2026R2026","810":"B2018N2018","811":"B2020","814":"B2020","815":"B1998N1998R1998","821":"B2017","829":"B2016","830":"B1991","831":"B2014","836":"B2016N2011","839":"B2017","844":"B2013","852":"B2018","858":"B2018N2015","861":"B2019","862":"B","868":"B2026N2026R2026","870":"B2025","876":"B2020R2016","881":"B2016","885":"B2020R1996","887":"B2017N2017","904":"B2019","908":"B2026N2026R2026","912":"B2011","914":"B2026","915":"B2010N1997","919":"B2015","920":"B2017","926":"R1999","935":"B2023","937":"B2017N2017R2011","943":"B2017","947":"B2013N2013","956":"B2010","963":"B2002","964":"B1991","967":"B2019","971":"B2024","990":"B1991","1000":"B1999","1009":"B1994","1030":"B2002","1037":"R1998","1039":"B2026","1042":"B2013","1047":"B2019","1050":"B1991","1054":"B1997","1057":"B2026R2026","1064":"B2013","1074":"B2015","1079":"N2000","1083":"B2015","1089":"B2016N2016","1097":"B2018","1099":"B2018R2013","1103":"B2015","1105":"B2016","1112":"B2020","1115":"B2020","1121":"B2018","1126":"B","1127":"B2012N2017R2017","1134":"B2014","1140":"B2026N2026R2026","1146":"B2006","1150":"B2025","1155":"B2017","1159":"B2013","1165":"B2020","1166":"B2026","1168":"B2020","1171":"R2022","1174":"B2026","1177":"B","1178":"B2026R2026","1179":"R2025","1181":"B2016","1186":"B2015","1191":"B2026","1208":"B2017N2012","1232":"B2005","1239":"B2008","1257":"B2019N2007","1274":"B2024","1275":"B2026N2026","1280":"B2009","1289":"N1998","1291":"B2023","1295":"R2026","1300":"B1997","1304":"B2019","1309":"B2022","1314":"B2020","1318":"B1999","1320":"B2016","1339":"B2002","1343":"B1995","1350":"B2013","1352":"B2023","1356":"B1999","1367":"B2026","1405":"B2024","1410":"B2009","1425":"B2016","1428":"B2026N2026R2026","1442":"B2021","1457":"B2026","1493":"B2024","1502":"B2016","1506":"B2017N2011R2017","1513":"B2006","1519":"B2018N2018","1524":"B2017","1530":"B2009","1537":"B2019","1552":"B1992","1560":"B2021","1574":"R2005","1582":"B2018N2018","1590":"B2026","1638":"B2026","1649":"B2021","1671":"B2020","1680":"R2026","1708":"B2006","1714":"B2015","1760":"B2022","1766":"B2022","1772":"B2017N2012","1798":"B2020","1809":"N2007","1813":"B2026","1814":"B1997","1826":"B2002","1827":"B2013","1832":"B2026","1865":"B2026N2026R2026","1878":"B2020","1897":"B2015","1908":"R1990","2031":"B2026N2026R2026","2032":"R2004","2049":"B1998","2083":"N2020","2090":"B2019","2092":"B1998","2096":"B2020","2147":"R2021","2150":"B2021","2166":"B2010","2190":"B2013","2228":"R2024","2231":"B2020","2243":"R2005","2245":"B2022","2251":"R2023","2269":"N2000R2000","2332":"N2013","2426":"R2015","2447":"B1997","2480":"B2020","2501":"B2024","2513":"B2020","2682":"B2026N2026R2026","2780":"B2020","2904":"B1990","2945":"B2021","2988":"B2023","3048":"B1997","3280":"B1998"}};
 window.streamSearch = (function () {
   "use strict";
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   // per kind: the label, its sign and colour (as the layer panel draws them), the overlay that shows it, the style
   // layer whose popup it opens and the tile layer it is in (map_tiles.js); a gauge is in MAP3D itself
   const K = {
-    s: ["Stream", "━", "#1864ab", "streams", "streams", "streams"],
+    s: ["Stream", "━", "#0b5068", "streams", "streams", "streams"],
     l: ["Lake", "■", "#1c7ed6", "lakes", "lakes", "lakes"],
     f: ["Waterfall", "◆", "#0b3d91", "falls", "falls", "falls"],
     w: ["Swimming hole", "◆", "#0c8599", "falls", "falls", "falls"],
@@ -1674,6 +1677,9 @@ window.streamSearch = (function () {
     out.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
     return out.slice(0, MAX).map(x => x[1]);
   }
+  // "brook trout": a choice that filters the creeks to it (hits under -1: -2 - its place here)
+  const SPS = [["brook", "Brook trout"], ["brown", "Brown trout"], ["rainbow", "Rainbow trout"]];
+  const species = t => { t = t.trim().toLowerCase(); return t.length < 4 ? [] : SPS.flatMap(([, n], i) => n.toLowerCase().startsWith(t) ? [-2 - i] : []); };
   // "35.61, -83.52" (or with a space): that point
   function coords(text) {
     const m = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(text);
@@ -1698,10 +1704,10 @@ window.streamSearch = (function () {
     list.hidden = false;
     if (!E) { list.innerHTML = `<div class="ssm">Loading names…</div>`; return; }
     const pt = coords(t);
-    hits = (pt ? [-1] : []).concat(search(t));
+    hits = (pt ? [-1] : []).concat(species(t), search(t));
     cur = hits.length ? 0 : -1;
     list.innerHTML = hits.length ? hits.map((i, j) => {
-      const e = i < 0 ? pt : E[i], k = K[e[0]];
+      const e = i < -1 ? ["t", SPS[-2 - i][1], "Show only creeks with " + SPS[-2 - i][1].toLowerCase()] : i < 0 ? pt : E[i], k = K[e[0]] || ["Filter", "●", "#c9331a"];
       return `<div class="ssr${j === cur ? " on" : ""}" role="option" data-j="${j}"><i style="color:${k[2]}">${k[1]}</i>` +
         `<div><b>${esc(e[1])}</b><span>${esc(detail(e))}</span></div><em>${k[0]}</em></div>`;
     }).join("") : `<div class="ssm">Nothing on this map by that name.</div>`;
@@ -1812,9 +1818,10 @@ window.streamSearch = (function () {
     // (on a phone the shell's bar lies across the map's top: below it)
     const bar = shell && small ? shell.getBoundingClientRect() : null;
     const top = bar && bar.height ? Math.max(0, Math.round(bar.bottom - r0.top)) + 20 : 0;
+    const card = shell && !small ? Math.min(440, el.clientWidth / 2) : 0;       // a computer: the card at the map's left
     const pad = {top: Math.max(top, small ? 70 : 60), right: small ? 30 : 60,
-                 left: !small && open ? Math.round(open.right) + 30 : small ? 30 : 60,
-                 bottom: Math.round(Math.min(0.6 * H, Math.max(0.4 * H, small && open ? H - open.top + 20 : 0)))};
+                 left: card || (!small && open ? Math.round(open.right) + 30 : small ? 30 : 60),
+                 bottom: card ? 60 : Math.round(Math.min(0.6 * H, Math.max(0.4 * H, small && open ? H - open.top + 20 : 0)))};
     // the shell on a phone: a feature's sheet covers about the lower 56 %; with no popup, its home sheet (--sheet px)
     if (shell && small) {
       const sheet = parseFloat(getComputedStyle(document.body).getPropertyValue("--sheet")) || 0;
@@ -1839,6 +1846,7 @@ window.streamSearch = (function () {
     return cam;
   }
   function choose(j, move = true) {
+    if (hits[j] < -1) { streamFilter.update({sp: SPS[-2 - hits[j]][0], kd: "", rec: false}); inp.value = ""; closeBox(); return; }
     const e = hits[j] < 0 ? coords(inp.value) : E[hits[j]];
     if (!e) return;
     gen++;
@@ -1977,29 +1985,34 @@ window.streamSearch = (function () {
 .ss-shell .ssc,.ss-shell input:placeholder-shown+.ssx{display:none}   /* the bar: no Close; × only once there is text */
 #shell-search .ssb{background:transparent;box-shadow:none}
 .ssl.ssl-shell{margin-top:0}
-.ssb{display:flex;align-items:center;gap:6px;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.25);height:42px;padding:0 4px 0 10px;color:#7a828c}
+.ssb{display:flex;align-items:center;gap:6px;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.25);height:42px;padding:0 4px 0 10px;color:#40524d}
 .ssb svg{flex:none}
 .ssb input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:16px system-ui,-apple-system,sans-serif;color:#212529;-webkit-appearance:none;appearance:none;padding:0}
 .ssb input::-webkit-search-cancel-button{display:none}
-.ssx,.ssc{flex:none;border:0;background:none;cursor:pointer;color:#7a828c;height:38px}
+.ssx,.ssc{flex:none;border:0;background:none;cursor:pointer;color:#40524d;height:38px}
 .ssx{width:34px;font-size:22px;line-height:1}
-.ssc{font:13px system-ui,-apple-system,sans-serif;color:#1864ab;padding:0 8px;border-left:1px solid #e9ecef}
+.ssc{font:13px system-ui,-apple-system,sans-serif;color:#0b5068;padding:0 8px;border-left:1px solid #e9ecef}
 .ssl{margin-top:6px;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.25);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .ssl[hidden]{display:none}
 .ssr{display:flex;align-items:center;gap:10px;min-height:46px;box-sizing:border-box;padding:6px 12px;cursor:pointer;border-top:1px solid #f1f3f5}
 .ssr:first-child{border-top:0}
-.ssr.on{background:#e7f0fb}
-@media (hover:hover){.ssr:hover{background:#f1f3f5}.ssr.on:hover{background:#e7f0fb}}
+.ssr.on{background:#e2edef}
+@media (hover:hover){.ssr:hover{background:#f1f3f5}.ssr.on:hover{background:#e2edef}}
 .ssr i{flex:none;width:16px;text-align:center;font-style:normal;font-weight:700}
 .ssr div{min-width:0;flex:1}
 .ssr b{display:block;font-weight:600;font-size:14px;color:#212529;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ssr span{display:block;color:#7a828c;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ssr em{flex:none;color:#868e96;font-size:11px;font-style:normal}
-.ssm{padding:12px;color:#7a828c}
+.ssr span{display:block;color:#40524d;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ssr em{flex:none;color:#40524d;font-size:11px;font-style:normal}
+.ssm{padding:12px;color:#40524d}
 @media (max-width:640px){.ss{right:10px;width:auto;max-width:none}.ssr em{display:none}}`;
     document.head.appendChild(s);
   }
-  return {init, part, parse};
+  // the ranked list (map_shell.js): the names, and a creek of them opened as a chosen result is
+  const show = i => load().then(() => {
+    document.querySelectorAll(".maplibregl-popup:not(.tip) .maplibregl-popup-close-button").forEach(b => b.click());
+    hits = [i]; inp.value = E[i][1]; choose(0);
+  });
+  return {init, part, parse, names: () => load().then(() => E), show};
 })();
 </script>
 <script>// The map page's layout, phone first (the user, 2026-11-30: "simpler phone layout and simpler more intuitive layout in
@@ -2052,6 +2065,7 @@ window.streamSearch = (function () {
     map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
     filter: '<path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/>',
+    find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
   };
   const ic = k => `<svg class="shi" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
@@ -2091,15 +2105,15 @@ body.shell{--top:calc(env(safe-area-inset-top) + 8px);--sheet:150px;-webkit-text
 .sh-row{display:flex;align-items:center;gap:8px;flex:none;margin-top:6px}.sh-row .sh-fbar{flex:1 1 auto;min-width:0}
 #shell-home .sh-status{flex:0 1 auto;max-width:48%;box-sizing:border-box;font-size:12px;line-height:1.25;padding:5px 9px;border-radius:8px;background:#f1f3f5;color:#343a40;cursor:pointer}
 #shell-home .sh-status.ok{background:#ebf6ec;color:#2b8a3e}#shell-home .sh-status.warn{background:#fff6e5;color:#b35c00}
-#shell-menu .sh-mi small{display:block;color:#6c757d;font-size:12.5px}
+#shell-menu .sh-mi small{display:block;color:#40524d;font-size:12.5px}
 .sh-chips{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;flex:none}
 .sh-chips .sh-chip{min-width:0;min-height:44px;box-sizing:border-box;justify-content:center;border-radius:22px;white-space:nowrap}
 .sh-chip{flex:none;display:flex;align-items:center;gap:6px;border:1px solid #d0d5db;border-radius:18px;padding:7px 12px;font:500 14px system-ui,sans-serif;background:#fff;color:#212529;cursor:pointer}
-.sh-chip .shi{width:17px;height:17px}.sh-chip.on{background:#1864ab;border-color:#1864ab;color:#fff}
+.sh-chip .shi{width:17px;height:17px}.sh-chip.on{background:#0b5068;border-color:#0b5068;color:#fff}
 #shell-keys{flex:none;font-size:13px}#shell-keys:empty{display:none}
 #shell-home .sh-body{overflow-y:auto;min-height:0;margin:0 -14px;padding:4px 14px 0}
 #shell-home:not(.open) .sh-body{display:none}
-#shell-home .sh-more{flex:none;border:0;background:none;color:#1864ab;font:600 12px/1.3 system-ui,sans-serif;padding:4px 0 0;cursor:pointer;text-align:left}
+#shell-home .sh-more{flex:none;border:0;background:none;color:#0b5068;font:600 12px/1.3 system-ui,sans-serif;padding:4px 0 0;cursor:pointer;text-align:left}
 #shell-home .sh-rp{display:flex;align-items:center;gap:0;color:#495057;font-weight:400}.sh-rp i{flex:1;height:8px}
 .sh-rp i:first-of-type{margin-left:6px;border-radius:4px 0 0 4px}.sh-rp i:last-of-type{margin-right:6px;border-radius:0 4px 4px 0}
 #shell-home.open .sh-more{display:none}
@@ -2121,10 +2135,10 @@ body.shell{--top:calc(env(safe-area-inset-top) + 8px);--sheet:150px;-webkit-text
 #shell-menu{position:fixed;z-index:11;top:0;bottom:0;left:0;width:min(320px,86vw);background:#fff;overflow-y:auto;
   padding:calc(env(safe-area-inset-top) + 14px) 16px 24px;box-shadow:4px 0 20px rgba(0,0,0,.25);font:15px/1.35 system-ui,-apple-system,sans-serif;color:#1d2329}
 #shell-menu .sh-x{position:absolute;top:calc(env(safe-area-inset-top) + 6px);right:6px;width:44px;height:44px;border:0;background:none;color:#495057;display:flex;align-items:center;justify-content:center;cursor:pointer}
-#shell-menu h2{font-size:20px;margin:2px 0 2px}#shell-menu .sh-sub{color:#6c757d;font-size:13px;margin-bottom:8px}
+#shell-menu h2{font-size:20px;margin:2px 0 2px}#shell-menu .sh-sub{color:#40524d;font-size:13px;margin-bottom:8px}
 #shell-menu .sh-mi{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #edf0f2;color:#1d2329;text-decoration:none;
   background:none;border-left:0;border-right:0;border-top:0;width:100%;font:inherit;text-align:left;cursor:pointer;position:relative}
-#shell-menu .sh-mi .shi{color:#1864ab}
+#shell-menu .sh-mi .shi{color:#0b5068}
 #shell-menu .sh-mi select{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer;font-size:16px}
 #shell-menu details>summary{list-style:none}#shell-menu details>summary::-webkit-details-marker{display:none}
 #shell-menu details[open]>summary{border-bottom:0}
@@ -2136,16 +2150,16 @@ body.shell{--top:calc(env(safe-area-inset-top) + 8px);--sheet:150px;-webkit-text
 .shell #layers>.sfnote,.shell #layers>.lknote{display:none}
 .sh-grp{background:#f8f9fa;border-radius:10px;padding:2px 10px 4px;margin:8px 0 0}
 .sh-gt{display:flex;align-items:center;gap:7px;font-weight:700;font-size:13px;padding:7px 0 3px;color:#343a40}
-.sh-gt .shi{width:17px;height:17px;color:#1864ab}
+.sh-gt .shi{width:17px;height:17px;color:#0b5068}
 .sh-grp label.li{padding:4px 0;min-height:30px}
 details.sh-grp>summary{list-style:none;cursor:pointer}details.sh-grp>summary::-webkit-details-marker{display:none}
-details.sh-grp>summary .sh-gt::after{content:"›";margin-left:auto;color:#adb5bd;font-size:16px;transition:transform .15s}
+details.sh-grp>summary .sh-gt::after{content:"›";margin-left:auto;color:#40524d;font-size:16px;transition:transform .15s}
 details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
-.sh-grp .sh-v{color:#7a828c;font-weight:400;font-size:11.5px;margin-left:6px}
+.sh-grp .sh-v{color:#40524d;font-weight:400;font-size:11.5px;margin-left:6px}
 .sh-lr{display:flex;flex-wrap:wrap;align-items:center}.sh-lr>label.li{flex:1;min-width:0}
-.sh-ln{display:block;color:#6c757d;font-size:11.5px;line-height:1.3}
-.sh-i{flex:none;width:44px;height:36px;border:0;background:none;color:#868e96;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.sh-i .shi{width:18px;height:18px}.sh-i[aria-expanded=true]{color:#1864ab}
+.sh-ln{display:block;color:#40524d;font-size:11.5px;line-height:1.3}
+.sh-i{flex:none;width:44px;height:36px;border:0;background:none;color:#40524d;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sh-i .shi{width:18px;height:18px}.sh-i[aria-expanded=true]{color:#0b5068}
 .sh-ii{flex-basis:100%;padding:0 8px 8px 46px;color:#495057;font-size:12.5px}.sh-ii[hidden]{display:none}
 /* satellite / topo */
 .maplibregl-ctrl-group .bsw{width:46px;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 9px/1 system-ui,sans-serif;color:#343a40;padding:0}
@@ -2161,7 +2175,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .shell .sh-pop .maplibregl-popup-content{height:var(--pop-h,58vh);max-height:calc(100vh - var(--top) - 8px)!important;max-width:none;border-radius:16px 16px 0 0;
   padding:0 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -3px 16px rgba(0,0,0,.22);font:14px/1.42 system-ui,-apple-system,sans-serif;transition:height .18s}
 .shell .sh-pop.dragging .maplibregl-popup-content{transition:none}
-.shell .sh-pop .maplibregl-popup-close-button{width:34px;height:34px;font-size:24px;top:0;margin:4px -8px 0 4px;border-radius:17px;color:#868e96;background:#f1f3f5}
+.shell .sh-pop .maplibregl-popup-close-button{width:34px;height:34px;font-size:24px;top:0;margin:4px -8px 0 4px;border-radius:17px;color:#40524d;background:#f1f3f5}
 .shell .sh-pop .sh-grab{position:sticky;top:0;z-index:0;background:#fff;margin:0 -16px;}
 .shell .sh-pop .pp{position:relative}
 .shell .sh-pop .pp>b,.sh-card .sh-name{font-size:19px;letter-spacing:-.2px}
@@ -2182,21 +2196,21 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .sh-card .sh-now.fair{background:#fff6e5}.sh-card .sh-now.fair b{color:#b35c00}
 .sh-card .sh-fly{margin-top:4px;padding-top:4px;border-top:1px solid rgba(0,0,0,.08)}
 .sh-card .sh-trip{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:9px;color:#343a40}
-.sh-card .sh-trip span{display:flex;align-items:center;gap:5px}.sh-card .sh-trip .shi{width:18px;height:18px;color:#6c757d}
+.sh-card .sh-trip span{display:flex;align-items:center;gap:5px}.sh-card .sh-trip .shi{width:18px;height:18px;color:#40524d}
 .sh-card .sh-warn{margin-top:8px}.sh-card .sh-warn div{color:#a61e4d}
-.sh-card .sh-go{display:flex;align-items:center;justify-content:center;gap:8px;background:#1864ab;color:#fff!important;font-weight:600;font-size:16px;
+.sh-card .sh-go{display:flex;align-items:center;justify-content:center;gap:8px;background:#0b5068;color:#fff!important;font-weight:600;font-size:16px;
   border-radius:12px;height:46px;margin-top:12px;text-decoration:none}
 .sh-card .sh-go[hidden]{display:none}
 .sh-card .sh-acts{display:flex;justify-content:space-around;margin:12px -6px 4px}
-.sh-card .sh-act{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:64px;font:12px system-ui,sans-serif;color:#1864ab;
+.sh-card .sh-act{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:64px;font:12px system-ui,sans-serif;color:#0b5068;
   background:none;border:0;cursor:pointer;text-decoration:none;padding:0}
-.sh-card .sh-act .shi{width:40px;height:40px;padding:9px;border-radius:20px;background:#e7f0fb}
+.sh-card .sh-act .shi{width:40px;height:40px;padding:9px;border-radius:20px;background:#e2edef}
 .sh-card .sh-act[hidden]{display:none}
 .sh-card details.sh-sec{border-top:1px solid #edf0f2}
 .sh-card details.sh-sec>summary{display:flex;align-items:baseline;gap:8px;padding:12px 0;list-style:none;cursor:pointer;font-weight:600;font-size:15px}
 .sh-card details.sh-sec>summary::-webkit-details-marker{display:none}
-.sh-card details.sh-sec>summary .v{margin-left:auto;color:#6c757d;font-weight:400;font-size:13px;text-align:right}
-.sh-card details.sh-sec>summary::after{content:"›";color:#adb5bd;font-size:18px;line-height:1;transition:transform .15s}
+.sh-card details.sh-sec>summary .v{margin-left:auto;color:#40524d;font-weight:400;font-size:13px;text-align:right}
+.sh-card details.sh-sec>summary::after{content:"›";color:#40524d;font-size:18px;line-height:1;transition:transform .15s}
 .sh-card details.sh-sec[open]>summary::after{transform:rotate(90deg)}
 .sh-card details.sh-sec>div{padding:0 0 10px}
 .sh-card .sh-sec table{margin:0}
@@ -2207,7 +2221,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .shell .sh-pop .sh-sec .calh{display:none}
 .shell .sh-pop .lkb{font-size:13px}
 .fl-box{margin:6px -14px 0;padding:0 14px;border-top:1px solid #edf0f2}.fl-box[hidden]{display:none}
-.fl-hd{display:flex;align-items:baseline;gap:8px;padding:8px 0 2px;font-size:15px}.fl-hd .fl-n{margin-left:auto;color:#868e96;font-size:12px}
+.fl-hd{display:flex;align-items:baseline;gap:8px;padding:8px 0 2px;font-size:15px}.fl-hd .fl-n{margin-left:auto;color:#40524d;font-size:12px}
 .fl-tabs{display:flex;background:#f1f3f5;border-radius:9px;padding:2px;margin:4px 0}
 .fl-tabs span{flex:1;text-align:center;padding:6px 0;font:13px system-ui,sans-serif;border-radius:7px;color:#495057;cursor:pointer}
 .fl-tabs span.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600;color:#111}
@@ -2222,20 +2236,20 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
    sliders under them in place, the sheet scrolling while they are open */
 .sh-fbar{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;flex:none}
 .sh-fbar::-webkit-scrollbar{display:none}.sh-fbar[hidden],.sh-fbox[hidden]{display:none}
-.sh-fbtn .sh-fn{min-width:19px;height:19px;border-radius:10px;background:#fff;color:#1864ab;font:700 12px/19px system-ui,sans-serif;text-align:center;padding:0 4px;box-sizing:border-box}
-.sh-fbtn .sh-fv{color:#adb5bd;font-size:17px;line-height:1;margin-left:1px;transition:transform .15s}.sh-fbtn.on .sh-fv{color:#cfe2f5}
+.sh-fbtn .sh-fn{min-width:19px;height:19px;border-radius:10px;background:#fff;color:#0b5068;font:700 12px/19px system-ui,sans-serif;text-align:center;padding:0 4px;box-sizing:border-box}
+.sh-fbtn .sh-fv{color:#40524d;font-size:17px;line-height:1;margin-left:1px;transition:transform .15s}.sh-fbtn.on .sh-fv{color:#cfe2f5}
 .sh-fbtn[aria-expanded=true] .sh-fv{transform:rotate(90deg)}
-.sh-fp{flex:none;display:flex;align-items:center;gap:1px;border-radius:16px;background:#e7f0fb;color:#0b4f8a;font:600 13px system-ui,sans-serif;padding:0 0 0 11px;white-space:nowrap}
-.sh-fp button{border:0;background:none;width:32px;height:32px;padding:8px;color:#1864ab;cursor:pointer}.sh-fp .shi{width:16px;height:16px}
-.sh-fclr{flex:none;border:0;background:none;color:#1864ab;font:600 13px system-ui,sans-serif;padding:6px 4px;cursor:pointer;white-space:nowrap}
-.sh-fnone{flex:none;color:#868e96;font-size:13px;white-space:nowrap}
+.sh-fp{flex:none;display:flex;align-items:center;gap:1px;border-radius:16px;background:#e2edef;color:#0b4f8a;font:600 13px system-ui,sans-serif;padding:0 0 0 11px;white-space:nowrap}
+.sh-fp button{border:0;background:none;width:32px;height:32px;padding:8px;color:#0b5068;cursor:pointer}.sh-fp .shi{width:16px;height:16px}
+.sh-fclr{flex:none;border:0;background:none;color:#0b5068;font:600 13px system-ui,sans-serif;padding:6px 4px;cursor:pointer;white-space:nowrap}
+.sh-fnone{flex:none;color:#40524d;font-size:13px;white-space:nowrap}
 .sh-fbox{flex:none;margin:6px 0 2px;padding:8px 12px 2px;background:#f8f9fa;border-radius:12px}
 .sh-fbox .sf{margin:0;border-bottom:0;font-size:13px}.sh-fbox .sf .sfh{display:none}.sh-fbox .sf .sfr{margin:2px 0 4px}
 #shell-home.f-on{overflow-y:auto}#shell-home.f-on .sh-body{flex:none;overflow:visible;min-height:auto}
 .sh-filter .sh-fjump{width:100%;border:0;background:none;font-family:inherit;text-align:left;cursor:pointer}
-.sh-filter .sh-fjump::after{content:"›";margin-left:auto;color:#adb5bd;font-size:16px}
+.sh-filter .sh-fjump::after{content:"›";margin-left:auto;color:#40524d;font-size:16px}
 .fl-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1f3f5;cursor:pointer}.fl-r img{width:28px;height:28px;flex:none}
-.fl-r b{display:block;font-size:14px}.fl-r small{color:#6c757d;font-size:12.5px}.fl-d{margin-left:auto;color:#495057;font-size:13px;white-space:nowrap}
+.fl-r b{display:block;font-size:14px}.fl-r small{color:#40524d;font-size:12.5px}.fl-d{margin-left:auto;color:#495057;font-size:13px;white-space:nowrap}
 /* Directions: Google Maps, Apple Maps or the trailhead's coordinates (dirPick) */
 #sh-dir{position:fixed;inset:0;z-index:19;background:rgba(0,0,0,.32);display:flex;align-items:flex-end;justify-content:center}
 #sh-dir[hidden]{display:none}
@@ -2245,8 +2259,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 #sh-dir .dhd{font-weight:600;font-size:16px;margin:2px 0 4px}
 #sh-dir .dopt{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:50px;padding:0 14px;margin-top:8px;border:1px solid #dee2e6;
   border-radius:12px;background:#fff;color:#1d2329!important;font:600 16px system-ui,sans-serif;text-decoration:none;cursor:pointer}
-#sh-dir .dopt .shi{width:22px;height:22px;color:#1864ab}#sh-dir .dopt.last{border-color:#1864ab;background:#e7f0fb}
-#sh-dir .dopt small{margin-left:auto;font-weight:400;font-size:12px;color:#6c757d}
+#sh-dir .dopt .shi{width:22px;height:22px;color:#0b5068}#sh-dir .dopt.last{border-color:#0b5068;background:#e2edef}
+#sh-dir .dopt small{margin-left:auto;font-weight:400;font-size:12px;color:#40524d}
 #sh-dir .dll{margin-top:12px;padding:9px;text-align:center;font:600 17px ui-monospace,Menlo,monospace;background:#f1f3f5;border-radius:8px;
   -webkit-user-select:all;user-select:all;-webkit-touch-callout:default}
 #sh-dir .dno{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:#495057;font:15px system-ui,sans-serif;cursor:pointer}
@@ -2258,7 +2272,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 #net-note{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(var(--sheet,0px) + 14px);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;background:#fff;color:#1d2329;
   border-radius:24px;box-shadow:0 2px 12px rgba(0,0,0,.28);padding:4px 6px 4px 16px;min-height:44px;display:flex;align-items:center;gap:10px;font:14px/1.3 system-ui,sans-serif}
 #net-note[hidden],#net-note button[hidden],#net-note:not([hidden])~#shell-hint{display:none}#net-note span{padding-right:10px}
-#net-note button,#err button,.pp .again{flex:none;min-height:44px;border:0;border-radius:22px;background:#1864ab;color:#fff;font:600 14px system-ui,sans-serif;padding:0 16px;cursor:pointer}
+#net-note button,#err button,.pp .again{flex:none;min-height:44px;border:0;border-radius:22px;background:#0b5068;color:#fff;font:600 14px system-ui,sans-serif;padding:0 16px;cursor:pointer}
 .pp .again{margin:10px 0 4px}
 @media (min-width:641px){#zoom-label{left:390px;bottom:40px}#net-note{left:calc(50% + 190px);bottom:60px}}
 #shell-toast{position:fixed;z-index:20;left:50%;transform:translateX(-50%);top:calc(var(--top) + 60px);background:#1d2329;color:#fff;border-radius:18px;padding:8px 14px;font:14px system-ui,sans-serif}
@@ -2287,7 +2301,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   #shell-top{position:static;margin:12px 12px 6px;box-shadow:none;background:#f1f3f5;flex:none}
   #shell-results{position:absolute;top:66px;left:12px;right:12px}
   #shell-notes{position:static;margin:0 12px;flex:none}
-  #shell-notes>*{box-shadow:none;background:#e7f0fb}
+  #shell-notes>*{box-shadow:none;background:#e2edef}
   #shell-home.sh-sheet{position:static;box-shadow:none;border-radius:0;max-height:none;flex:1;min-height:0;padding:6px 18px 12px}
   #shell-home .sh-grab,#shell-home .sh-more{display:none}
   #shell-home .sh-body{display:block!important;flex:1}
@@ -2300,10 +2314,122 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   .shell .sh-pop .maplibregl-popup-content{height:100vh!important;max-height:none!important;border-radius:0;box-shadow:2px 0 12px rgba(0,0,0,.14);padding-top:10px}
   .shell .sh-pop .sh-grab{display:none}
   .shell .mt-measure{left:396px}
-  .shell #shell-top .sh-to2d{font:600 12px system-ui,sans-serif;color:#1864ab;text-decoration:none;white-space:nowrap;padding:0 8px}
+  .shell #shell-top .sh-to2d{font:600 12px system-ui,sans-serif;color:#0b5068;text-decoration:none;white-space:nowrap;padding:0 8px}
 }
 @media (max-width:640px){.shell #shell-top .sh-to2d{display:none}
   .sh-row:has(.sh-status:not([hidden])) .sh-fnone{display:none}#shell-home .sh-grab{height:18px}.sh-fbtn{min-height:40px}}
+/* ---- the new look (Andrew, 2026-12-26): Overpass, spruce, river blue, trout red and gold on pale land; text 16 px, small
+   notes 14; buttons 44 px. Last in the page's styles, so it stands over the older sizes and colours above ---- */
+@font-face{font-family:Overpass;src:url(../lib/overpass-19/overpass-latin.woff2) format("woff2");font-weight:400 800;font-display:swap;
+  unicode-range:U+0-B6,U+B8-FF,U+2000-206F,U+2122,U+2212}   /* its middle dot sits against the next word: the system one */
+body.shell{--spruce:#10332e;--river:#0b5068;--red:#c9331a;--gold:#f2b632;--land:#e4ead3;--ink:#10231f;--soft:#40524d;--tabs:calc(60px + env(safe-area-inset-bottom));color:var(--ink)}
+body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td,summary,em,li,h2):not(.dll):not(#test-site-bar){font-family:Overpass,system-ui,-apple-system,sans-serif}
+.shell :is(button,a,input,select,summary,[tabindex]):focus-visible{outline:3px solid var(--gold);outline-offset:2px;box-shadow:0 0 0 2px var(--spruce)}
+.shell :is(#shell-home,#layers,#shell-menu,#shell-results,.sh-pop .maplibregl-popup-content,.mw,.mt-panel,#net-note,#shell-toast,#shell-hint,#sh-dir .dbox),.shell #shell-notes>*{font-size:16px;line-height:1.4;color:var(--ink)}
+.shell :is(#shell-toast,#shell-hint){color:#fff;background:var(--spruce)}
+.shell #shell-hint::after{border-top-color:var(--spruce)}
+.shell #shell-hint button{color:var(--gold);min-height:44px;font-size:16px}
+.shell :is(.dw,.pp td,.pp table,.sh-sec,.sh-now,.sh-trip,.sh-warn,.fl-r b,.ssr b,.fall-note,.drop-pts,.sf,.sfl,.sfv,.seg button,.di,.calwhen,.mwi,.mwt b,.sh-act,.sh-ii,.sh-card details.sh-sec>summary,.lkb,.gfav,.mwb,.mwbtns button,.btns button,.fl-tabs span,.sh-ofl,.ofl,.ofl button,.fbar){font-size:16px}
+.shell :is(.dm,.sh-rank,.sh-ln,.sh-v,.sh-card details.sh-sec>summary .v,.fl-r small,.fl-d,.fl-hd .fl-n,.ssr span,.ssr em,.rl,.rg,.sec,.di em,.fk em,.grp .gn,.asof,.sh-sub,.mwf,.mws,.odim,.sft button,.sfq,.sfg>span,.glc,.gdm,.sh-mi small,.ph a,.hint){font-size:14px!important;letter-spacing:0;color:var(--soft)}
+.shell :is(.sh-sc i,.sh-badge span){color:inherit;font-size:14px}
+.shell .sf .sfc button{font-size:16px;padding:3px 14px 0}.shell .sh-filter .sfh{display:none}
+.shell .pp td:first-child{color:var(--soft)}
+.shell :is(.sh-chip,.sh-seg button,.sh-more,.fl-tabs span,.seg button,.sfc button,.sh-fclr,.gfav,.mwb,.mwbtns button,.btns button,.ofl button,.lkb,.again,.calwhen select,.sh-act,.fl-r,.ssx,.ssc,.mwh button,#areasel){min-height:44px;box-sizing:border-box}
+.shell .fl-tabs span{display:flex;align-items:center;justify-content:center;padding:0}
+.shell .sh-pop .maplibregl-popup-close-button{width:44px;height:44px;border-radius:22px;color:var(--ink);background:#eef2e6}
+.shell label.li{min-height:44px!important;font-size:16px!important}
+.shell :is(input[type=checkbox],input[type=radio]){width:22px;height:22px;flex:none;accent-color:var(--river)}
+.shell .sh-i{width:44px;height:44px;color:var(--soft)}
+/* the bar, the panel's head */
+.shell #shell-top{height:52px;border-radius:26px}.shell #shell-top .sh-menu{width:44px;height:44px;color:var(--spruce)}
+.shell #shell-search .ssb{color:var(--spruce);height:44px}.shell #shell-search input:focus{outline:0;box-shadow:none}.shell #shell-search:focus-within{outline:3px solid var(--gold);border-radius:22px}
+.shell .ssr{min-height:52px}.shell .ssr.on{background:var(--land)}
+/* All, Proven, Hidden */
+.sh-seg{display:flex;flex:none;gap:4px;padding:4px;border-radius:26px;background:var(--land)}
+.sh-seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:22px;background:none;color:var(--spruce);font-weight:700;font-size:16px;cursor:pointer;padding:3px 0 0}
+.sh-seg button[aria-pressed=true]{background:var(--spruce);color:#fff}
+.sh-seg i,.rk-pin,.sh-kp{flex:none;box-sizing:border-box;border-radius:50%}
+.sh-seg i,.sh-kp{display:inline-block;width:16px;height:16px;margin-top:-3px}
+.rk-red{background:var(--red);border:3px solid #fff1dc;box-shadow:0 0 0 1.5px var(--red);color:#fff}
+.rk-gold{background:var(--gold);border:3px solid var(--spruce);color:var(--spruce)}
+.rk-any{background:var(--spruce);border:2px solid #fff;box-shadow:0 0 0 1px var(--spruce);color:#fff}
+.sh-quick{display:flex;flex:none;gap:8px;margin:8px -14px 0;padding:0 14px 2px;overflow-x:auto;scrollbar-width:none}
+.sh-quick::-webkit-scrollbar{display:none}
+.shell .sh-chip{border:1.5px solid var(--spruce);border-radius:22px;color:var(--spruce);font-weight:600;font-size:16px;padding:3px 14px 0;white-space:nowrap}
+.shell .sh-chip.on{background:var(--river);border-color:var(--river);color:#fff}
+.sh-quick .sh-fp{border-radius:22px;background:var(--land);color:var(--spruce);font-size:16px;padding-left:14px}.sh-quick .sh-fp button{width:44px;height:44px;padding:14px;color:var(--spruce)}
+.shell #shell-home .sh-more{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;color:var(--river);font-size:16px;font-weight:600;padding:3px 0 0}
+.shell #shell-home .sh-rp{flex:1;min-width:130px;color:var(--soft);font-size:14px}.shell #shell-home .sh-rp i{height:10px}
+.sh-kl{flex-basis:100%;text-align:left;color:var(--soft);font-weight:400;font-size:14px}
+/* the ranked list */
+.rk-hd{margin:6px 0 2px;color:var(--soft);font-size:14px}.rk-none{padding:14px 0;font-size:16px}
+.rk-r{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;box-sizing:border-box;padding:8px 0;border:0;border-top:1px solid #d5dcc6;background:none;color:var(--ink);text-align:left;cursor:pointer}
+.rk-r.on{background:var(--land);box-shadow:-14px 0 var(--land),14px 0 var(--land)}
+@media (hover:hover){.rk-r:hover{background:#f2f5ea}}
+.rk-pin{display:flex;align-items:center;justify-content:center;width:32px;height:32px;font:700 15px/1 Overpass,system-ui,sans-serif;padding:3px 0 0}
+.rk-r>span:nth-child(2){flex:1;min-width:0}.rk-r b{display:block;font-size:17px;font-weight:700;line-height:1.25}.rk-r small{display:block;font-size:14px;line-height:1.3;color:var(--soft)}
+.rk-s{flex:none;width:46px;text-align:center;font-weight:800;font-size:21px;line-height:1.1;padding-top:3px;border-bottom:6px solid}
+.rk-m{padding:6px;border:0;background:none;cursor:pointer;z-index:1}.rk-m .rk-pin{width:30px;height:30px}.rk-m.on{z-index:2}.rk-m.on .rk-pin{transform:scale(1.3)}
+.shell.sh-saved #shell-home :is(.sh-seg,.sh-quick,#shell-keys,.sh-more,.fl-box,.rk){display:none}
+.sv{display:none}.shell.sh-saved .sv{display:block}.sv h2{font-size:20px;margin:4px 0 2px}
+.sv-r{display:flex;align-items:center;border-top:1px solid #d5dcc6}.sv-r .rk-r{border:0}.sv-r>.sh-i{flex:none}
+/* tabs */
+#shell-tabs{position:fixed;z-index:8;left:0;right:0;bottom:0;height:var(--tabs);box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom);display:flex;background:#fff;border-top:1px solid #cfd8c0}
+#shell-tabs button{flex:1;min-height:44px;border:0;background:none;color:var(--soft);font-weight:600;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+#shell-tabs button[aria-current=true]{color:var(--spruce);font-weight:800;box-shadow:inset 0 4px var(--red)}
+/* cards, buttons, panels */
+.shell .sh-card :is(.sh-go){background:var(--river);height:50px;font-size:17px}
+.shell .sh-card .sh-act{color:var(--river);font-weight:600}.shell .sh-card .sh-act .shi{background:var(--land);width:44px;height:44px}
+.shell .sh-act.on .shi{background:var(--gold);color:var(--spruce);fill:currentColor}
+.shell .sh-card .sh-name{font-size:22px;font-weight:800;line-height:1.2}
+.shell .sh-sc{font-size:16px;font-weight:700;height:60px}.shell .sh-sc.none b{font-size:16px}
+.shell .sh-card :is(.sh-acts){flex-wrap:wrap}
+.shell .sh-fab,.shell #shell-fabs .maplibregl-ctrl-group{width:50px;height:50px;border-radius:25px!important}
+.shell #shell-fabs .maplibregl-ctrl-group button,.shell #shell-fabs .bsw{width:50px;height:50px}.shell .bsw{font-size:11px!important;color:var(--spruce)!important}
+.shell .sh-fab{background:var(--spruce);color:#fff}
+.shell .sh-grp{background:#f2f5ea}.shell .sh-gt{font-size:18px;color:var(--spruce);min-height:44px;padding:0}.shell .sh-gt .shi{color:var(--river)}
+.shell .sh-grp .sh-grp{background:#fff;margin:4px 0}.shell .sh-grp .sh-grp .sh-gt{font-size:16px}
+.shell #layers .ph b{font-size:20px}
+.shell #layers .tg{width:44px;height:44px;border-radius:22px;background:var(--land);color:var(--spruce);font-size:24px}
+.shell .di{min-height:44px}
+.shell #shell-menu .sh-mi{min-height:52px;font-size:17px}.shell #shell-menu h2{font-size:22px;font-weight:800;color:var(--spruce)}
+.shell #zoom-label{font-size:14px;color:var(--spruce);background:#fff}
+@media (max-width:640px){
+  .shell #shell-home{bottom:var(--tabs);padding-bottom:10px}
+  .shell #shell-home.open{height:min(66vh,calc(100% - var(--top) - 130px))}
+  .shell #shell-home.drag{transition:none;max-height:calc(100% - var(--top) - 130px)}
+  .shell #shell-home.drag .sh-body{display:block}
+  .shell #shell-home:not(.open):not(.drag) :is(.sh-quick,.fl-box){display:none}
+  .shell #shell-home.fl-on.open .fl-rows{max-height:34vh;overflow-y:auto}
+  .shell .maplibregl-popup.sh-pop{bottom:var(--tabs)}
+  .shell .sh-pop .maplibregl-popup-content{max-height:calc(100vh - var(--top) - 72px)!important;padding-bottom:16px}
+  .shell #layers{height:auto;max-height:calc(100% - var(--top) - 20px)}
+}
+@media (min-width:641px){
+  .shell #shell-side{width:400px}.shell #map{left:400px}
+  .shell #shell-top{margin:0;border-radius:0;background:var(--spruce);height:72px;padding:0 14px 0 8px}
+  .shell #shell-top .sh-menu{color:#fff}.shell #shell-top .sh-to2d{color:#fff;font-size:16px;font-weight:700;min-height:44px;display:flex;align-items:center}
+  .shell #shell-search{background:#fff;border-radius:22px}
+  .shell #shell-results{top:78px}.shell #shell-notes{margin:8px 14px 0}
+  .shell #shell-home.sh-sheet{padding:12px 14px 0}
+  .shell .sh-quick{flex-wrap:wrap}
+  .shell #shell-home .sh-more{display:flex}
+  .shell #shell-tabs{position:static;height:60px;flex:none;order:9}.shell #shell-tabs [data-t=map]{display:none}
+  .shell.pop-open #shell-home{display:flex}
+  .shell #layers{top:12px;right:12px;width:380px;max-height:calc(100% - 24px);z-index:7;padding:12px 16px}
+  .shell #layers.min{width:auto;padding:0;border-radius:25px;background:var(--spruce)}
+  .shell #layers.min .ph{height:50px;padding:0 20px;position:relative;margin:0;border:0}.shell #layers.min .ph b{color:#fff;font-size:17px;padding-top:3px}
+  .shell #layers.min .tg{position:absolute;inset:0;width:100%;height:100%;opacity:0}.shell #layers.min:focus-within{outline:3px solid var(--gold)}
+  .shell .maplibregl-ctrl-top-left{left:auto;right:2px;top:66px}.shell .maplibregl-ctrl-top-left .maplibregl-ctrl{float:right;clear:both;margin:0 10px 10px 0}
+  .shell .maplibregl-ctrl-top-left .maplibregl-ctrl-group :is(button,.bsw){width:56px;height:48px}
+  .shell .maplibregl-popup.sh-pop{left:412px;top:12px;bottom:auto;width:390px}
+  .shell .sh-pop .maplibregl-popup-content{height:auto!important;max-height:calc(100vh - 24px)!important;border-radius:16px;box-shadow:0 4px 22px rgba(16,51,46,.35);padding-top:14px}
+  .shell .mt-measure{left:416px}
+  #zoom-label,.shell #zoom-label{left:412px}
+  .shell :is(#shell-hint,#net-note){left:calc(50% + 200px)}
+}
+@media (min-width:641px) and (max-width:1000px){.shell #shell-side{width:320px}.shell #map{left:320px}.shell .maplibregl-popup.sh-pop{left:332px;width:340px}.shell #zoom-label{left:332px}.shell #shell-top .sh-to2d{display:none}}
+@media (prefers-reduced-motion:no-preference){.shell .rk-m .rk-pin{transition:transform .15s}}
 `;
     document.head.appendChild(st);
   }
@@ -2368,48 +2494,17 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 
   let M = null, O = {}, home = null, popped = null, openOffline = () => {};
 
-  // ---- the four shortcuts: each a set of the page's own switches (on when all of them are) ----
-  const CHIPS = [
-    {k: "fish", icon: "fish", t: "Best trout", full: "Best trout water", ids: ["best"], mode: "f"},
-    {k: "falls", icon: "drop", t: "Waterfalls", full: "Waterfalls &amp; swimming", ids: ["falls"]},
-    {k: "access", icon: "p", t: "Parking", full: "Parking &amp; trailheads", ids: ["poi-th", "poi-pk", "poi-ac"]},
-    {k: "land", icon: "tree", t: "Public land", full: "Public land", ids: ["land"]},
-  ];
-  function chips(box) {
-    const live = CHIPS.map(c => Object.assign({}, c, {ids: c.ids.filter(sw)})).filter(c => c.ids.length);
-    box.innerHTML = live.map(c => `<button type="button" class="sh-chip" data-k="${c.k}" aria-label="${c.full}" title="${c.full}" aria-pressed="false">${ic(c.icon)}${c.t}</button>`).join("");
-    const sync = () => live.forEach(c => {
-      const on = c.ids.every(id => sw(id).checked) && (!c.mode || ($(`#modes button[data-m="${c.mode}"]`) || {}).classList?.contains("on"));
-      const b = $(`.sh-chip[data-k="${c.k}"]`, box);
-      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
-    });
-    box.addEventListener("click", e => {
-      const b = e.target.closest(".sh-chip");
-      if (!b) return;
-      const c = live.find(x => x.k === b.dataset.k), on = !b.classList.contains("on");
-      c.ids.forEach(id => setSw(id, on));
-      if (c.k === "falls" && on) setTimeout(fallsFrame);     // once the list is in and the sheet has its height
-      if (c.mode && on) { const m = $(`#modes button[data-m="${c.mode}"]`); if (m) m.click(); }
-      sync();
-    });
-    $("#layers").addEventListener("change", sync);
-    $("#modes") && $("#modes").addEventListener("click", () => setTimeout(sync));
-    sync();
-  }
-
   // ---- Map layers: the panel's pieces by purpose ----
+  // each: its key, icon, name, the layers in sight, and the seldom used, folded under "More"
   const GROUPS = [
-    ["streams", "map", "Streams &amp; lakes", ["streams", "basins", "lakes"]],
-    ["fish", "fish", "Fish", ["best", "wild_trout_waters", "trout", "gauges", "barriers"]],
-    ["falls", "drop", "Waterfalls &amp; swimming", ["falls"]],
-    ["access", "boot", "Getting there", ["poi-ac", "poi-pk", "poi-th", "closures", "closures-fire", "trails", "pct"]],
-    ["land", "tree", "Land", ["land", "cpad_restricted", "non_fs_land", "wilderness"]],
+    ["fish", "fish", "Fish", ["best", "wild_trout_waters", "trout", "barriers"], ["critical_habitat"]],
+    ["water", "drop", "Water", ["streams", "lakes", "falls", "gauges"], ["basins", "springs", "lake_depth", "G:drops"]],
+    ["access", "boot", "Access", ["poi-ac", "poi-pk", "poi-th", "closures", "closures-fire", "trails", "pct"], ["trailheads", "G:roads", "G:trails", "bike", "cell"]],
+    ["land", "tree", "Land", ["land", "cpad_restricted", "non_fs_land", "wilderness"], ["bedrock", "fires"]],
   ];
-  // the seldom used, folded under "More layers", in this order (then any layer named nowhere here)
-  const MORE = ["G:roads", "G:trails", "G:drops", "lake_depth", "springs", "trailheads", "bedrock", "fires", "cell", "critical_habitat", "relief"];
   // a layer's short name and what must stay in sight beside it; its full text (source, limits) is behind its ⓘ
   const NAMES = {
-    streams: ["Streams"], basins: ["Drainage outlines"], lakes: ["Lakes"], lake_depth: ["Lake depths"], best: ["Best remote water"],
+    streams: ["Streams"], basins: ["Drainage outlines"], lakes: ["Lakes"], lake_depth: ["Lake depths"], best: ["Best remote water", "the orange line: wild score 55 or more"],
     wild_trout_waters: ["Designated trout water"], trout: ["Trout records", "red = none found"], gauges: ["Gauges &amp; releases"],
     barriers: ["Fish barriers"], springs: ["Springs"], falls: ["Waterfalls &amp; pools"], closures: ["Road closures"],
     "poi-ac": ["Fishing access"], trailheads: ["Approach points"], bike: ["Mountain bike access"], land: ["Land ownership"],
@@ -2441,12 +2536,13 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   function regroup() {
     const panel = $("#layers"), pb = $(".pb", panel), ov = $("#overlays");
     const ttl = $(".ph b", panel);
-    if (ttl) ttl.textContent = "Map layers";
+    if (ttl) ttl.textContent = "Layers";
     // each entry: a switch's label, or a group of switches (.grp: all drops, all trails, all roads)
     const entry = key => key.startsWith("G:") ? (($(`input[data-g="${key.slice(2)}"]`, ov) || {}).closest?.(".grp"))
                                               : (($(`input[data-o="${key}"]`, ov) || {}).closest?.("label"));
     const used = new Set();
-    const groups = GROUPS.map(([k, icon, t, keys]) => {
+    const fold = (icon, t) => make("details", "sh-grp", `<summary><div class="sh-gt">${ic(icon)}<span>${t}</span></div></summary>`);
+    const groups = GROUPS.map(([k, icon, t, keys, rare]) => {
       const g = make("div", "sh-grp"); g.dataset.g = k;
       g.innerHTML = `<div class="sh-gt">${ic(icon)}${t}</div>`;
       keys.forEach(key => {
@@ -2454,37 +2550,41 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
         if (!e || used.has(e)) return;
         used.add(e); g.appendChild(e);
       });
+      const m = fold("layers", "More");
+      rare.map(entry).forEach(e => { if (e && !used.has(e)) { used.add(e); m.appendChild(e); } });
+      if (m.children.length > 1) {
+        g.appendChild(m);
+        const n = () => { const c = $$("input[data-o]:checked", m).length; $(".sh-gt span", m).textContent = "More" + (c ? ` (${c} on)` : ""); };
+        panel.addEventListener("change", () => setTimeout(n)); n();
+      }
       return g;
     }).filter(g => g.children.length > 1);
     // base map and terrain, folded
-    const base = make("details", "sh-grp"); base.innerHTML = `<summary><div class="sh-gt">${ic("globe")}Base map &amp; terrain<span class="sh-v"></span></div></summary>`;
+    const base = make("details", "sh-grp"); base.innerHTML = `<summary><div class="sh-gt">${ic("globe")}Base map<span class="sh-v"></span></div></summary>`;
     [...pb.children].filter(c => c.id === "terr2d" || c.id === "terr3d" || c.id === "bases" || (c.classList.contains("sec") && /terrain|basemap/i.test(c.textContent)))
       .forEach(c => { if (c.classList.contains("sec")) c.remove(); else base.appendChild(c); });
     const baseV = () => { const r = $("input[name=base]:checked"); base.querySelector(".sh-v").textContent = r ? r.closest("label").textContent.replace(/\s*\(.*\)$/, "") : ""; };
     base.addEventListener("change", baseV); baseV();
-    // the seldom used and everything else (and any layer added later), folded under "More layers", with how many are on
-    const more = make("details", "sh-grp"); more.innerHTML = `<summary><div class="sh-gt">${ic("layers")}<span>More layers</span></div></summary>`;
-    MORE.map(entry).concat([...ov.children]).forEach(c => { if (c && !used.has(c)) { used.add(c); more.appendChild(c); } });
+    base.append(...["relief"].map(entry).filter(e => e && !used.has(e) && used.add(e)));
+    // any layer added later and named nowhere here, folded under "More layers", with how many are on
+    const more = fold("layers", "More layers");
+    [...ov.children].forEach(c => { if (c && !used.has(c)) { used.add(c); more.appendChild(c); } });
     const moreV = () => { const n = $$("input[data-o]:checked", more).length; $(".sh-gt span", more).textContent = "More layers" + (n ? ` (${n} on)` : ""); };
     panel.addEventListener("change", () => setTimeout(moreV)); moreV();
-    [...groups, more].forEach(g => $$("input[data-o]", g).forEach(c => shortName(c.closest("label"))));
-    // the filters themselves are in the sheet (filters below): here a way to them, with what they show
-    const sf = $(".sf", pb), filt = make("div", "sh-grp sh-filter");
-    filt.innerHTML = `<button type="button" class="sh-gt sh-fjump">${ic("filter")}Filter creeks<span class="sh-v"></span></button>`;
-    $(".sh-fjump", filt).addEventListener("click", () => {
-      if (!panel.classList.contains("min")) { const t = $(".tg", panel); if (t) t.click(); }
-      openFilters();
-    });
-    const note = $(".sfnote");
-    const filtV = () => { const t = note && !note.hidden && note.textContent.trim(); filt.querySelector(".sh-v").textContent = t ? "on" : "all creeks shown"; };
-    if (note) new MutationObserver(filtV).observe(note, {childList: true, subtree: true, attributes: true, characterData: true});
-    filtV();
+    $$("input[data-o]", more).forEach(c => shortName(c.closest("label")));
+    [...groups, base].forEach(g => $$("input[data-o]", g).forEach(c => { if (!c.closest(".sh-lr")) shortName(c.closest("label")); }));
+    // the creek filters and what the creeks' colours show, folded, at the head of Fish
+    const sf = $(".sf", pb), filt = fold("filter", "Filter creeks"), cols = fold("map", "Creek colors");
+    filt.classList.add("sh-filter"); cols.classList.add("sh-cols");
+    if (sf) filt.appendChild(sf);
+    ["modes", "key", "asof"].forEach(id => { const e = document.getElementById(id); if (e) cols.appendChild(e); });
+    $(".sh-gt", groups[0]).after(...(sf ? [filt] : []), cols);
     // the old section heads go; what the offline tool put in the panel moves to the menu
     const ofl = [], after = [...pb.children].slice([...pb.children].indexOf(ov) + 1);
     after.forEach(c => ofl.push(c));
     $$(".sec", pb).forEach(c => c.remove());
     ov.remove();
-    pb.prepend(...[sf ? filt : null, ...groups, base, more.querySelector("label") ? more : null].filter(Boolean));
+    pb.prepend(...[...groups, base, more.querySelector("label") ? more : null].filter(Boolean));
     return ofl;
   }
 
@@ -2544,8 +2644,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 
   // ---- the home sheet / sidebar ----
   function setSheet() {
-    const h = narrow() ? (popped ? 0 : home.getBoundingClientRect().height) : 0;
-    if (narrow() && !!shKept().open !== home.classList.contains("open")) shKeep({open: home.classList.contains("open")});
+    const h = narrow() ? (popped ? 0 : innerHeight - home.getBoundingClientRect().top) : 0;
+    if (narrow() && !home.classList.contains("drag") && !!shKept().open !== home.classList.contains("open")) shKeep({open: home.classList.contains("open")});
+    tabSync();
     document.body.style.setProperty("--sheet", Math.round(h) + "px");
     // a sheet tall enough (the falls list, the keys) to put the scale and credits over the round buttons hides them
     const fb = document.getElementById("shell-fabs");
@@ -2577,9 +2678,10 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const w = $("#key .calwhen select"), when = w && w.value ? ", " + w.selectedOptions[0].textContent.replace(" (now)", "") : "";
     const t = m === "f" ? {"": "Wild trout score", s: "Stocked trout score", b: "Trout score, best of wild and stocked"}[k] + when
       : m === "o" ? "Colors show stream order" : "Colors show drainages";
-    const b = $(".sh-more", home);
-    b.innerHTML = `<span>${esc(t)} ›</span>` + (m === "f" ? `<span class="sh-rp">Low<i style="background:${LOWCOL}"></i>${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}High</span>` : "");
-    b.setAttribute("aria-label", t + (m === "f" ? ", gray is low, purple is high" : "") + ". Show the legend and drainages");
+    const b = $(".sh-more", home), orange = sw("best") && sw("best").checked;
+    b.innerHTML = `<span>${esc(t)} ›</span>` + (m === "f" ? `<span class="sh-rp">Low<i style="background:${LOWCOL}"></i>${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}High</span>` : "") +
+      (orange ? `<span class="sh-kl">Orange line: best remote water, wild score 55 or more</span>` : "");
+    b.setAttribute("aria-label", t + (m === "f" ? ", gray is low, purple is high" : "") + ". Change the creek colors");
     setSheet();
   }
   function homeSheet(openMenu) {
@@ -2594,103 +2696,222 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     $$("#layers > .sfnote, #layers > .lknote").forEach(n => notes.appendChild(n));
     home = make("section", "sh-sheet"); home.id = "shell-home";
     if (narrow() && shKept().open) home.classList.add("open");      // as it was left (shKeep in setSheet)
-    home.innerHTML = `<div class="sh-grab" role="button" aria-label="Show more"></div>` +
-      `<div class="sh-chips" role="group" aria-label="Show on the map"></div>` +
-      `<div class="sh-row"><div class="sh-fbar" hidden></div><div class="sh-status" role="button" tabindex="0" hidden></div></div>` +
-      `<div class="sh-fbox" hidden></div><div id="shell-keys"></div>` +
-      `<button type="button" class="sh-more"></button><div class="sh-body"></div>`;
-    const body = $(".sh-body", home);
-    ["modes", "key", "asof"].forEach(id => { const e = document.getElementById(id); if (e) body.appendChild(e); });
+    home.innerHTML = `<div class="sh-grab" role="button" tabindex="0" aria-label="Show more or less"></div>` +
+      `<div class="sh-seg" role="group" aria-label="Which creeks">${[["all", "All", ""], ["proven", "Proven", "red"], ["hidden", "Hidden", "gold"]].map(([k, t, c]) =>
+        `<button type="button" data-k="${k}" aria-pressed="${k === "all"}">${c ? `<i class="rk-${c}"></i>` : ""}${t}</button>`).join("")}</div>` +
+      `<div class="sh-quick" role="group" aria-label="Quick filters"></div><div id="shell-keys"></div>` +
+      `<button type="button" class="sh-more"></button><div class="sh-body"><div class="rk"></div><div class="sv"></div></div>`;
+    const body = $(".sh-body", home), panel = $("#layers");
     // The keys of the layers that bring one (map_land.js: who owns the land; map_coverage.js: cell signal and its
     // carrier picker) go under the shortcuts, in sight with the sheet folded: they went into the old legend, hidden
     // here, so the land colours had no key and the coverage was stuck on "Any carrier" (2026-12-01). One made
     // already (a layer the link turned on) comes along.
     $$("#legend .pb .landkey, #legend .pb .cellkey").forEach(k => $("#shell-keys", home).appendChild(k));
     side.appendChild(home);
-    chips($(".sh-chips", home));
+    tabs();
     filters();
     shortKey();
     document.addEventListener("mapkey", shortKey);
-    $(".sh-status", home).addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.target.click(); } });
-    const toggle = () => { home.classList.toggle("open"); setSheet(); };
-    $(".sh-grab", home).addEventListener("click", toggle);
-    $(".sh-more", home).addEventListener("click", toggle);
-    // a drag on the handle: up opens, down folds
-    let y0 = null;
-    $(".sh-grab", home).addEventListener("pointerdown", e => { y0 = e.clientY; });
-    addEventListener("pointerup", e => {
-      if (y0 == null) return;
-      const dy = e.clientY - y0; y0 = null;
-      if (Math.abs(dy) > 25) { home.classList.toggle("open", dy < 0); setSheet(); }
+    panel.addEventListener("change", () => setTimeout(shortKey));
+    ranked();
+    saved();
+    $(".sh-grab", home).addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.target.click(); } });
+    const grab = $(".sh-grab", home);
+    $(".sh-more", home).addEventListener("click", () => openPanel(".sh-cols"));
+    // the handle: the sheet follows the finger, then opens or folds by the way it went; a tap does the other
+    let y0 = null, h0 = 0, moved = false;
+    grab.addEventListener("pointerdown", e => { if (!narrow()) return; y0 = e.clientY; h0 = home.getBoundingClientRect().height; moved = false; grab.setPointerCapture(e.pointerId); });
+    grab.addEventListener("pointermove", e => {
+      if (y0 == null || (!moved && Math.abs(e.clientY - y0) < 6)) return;
+      moved = true; home.classList.add("drag"); home.style.height = Math.max(120, h0 + y0 - e.clientY) + "px";
     });
+    const drop = e => {
+      if (y0 == null) return;
+      const dy = e.clientY - y0; y0 = null; home.classList.remove("drag"); home.style.height = "";
+      if (moved && Math.abs(dy) > 25) home.classList.toggle("open", dy < 0);
+      setSheet();
+    };
+    grab.addEventListener("pointerup", drop); grab.addEventListener("pointercancel", drop);
+    grab.addEventListener("click", () => { if (moved) { moved = false; return; } home.classList.toggle("open"); setSheet(); });
     new ResizeObserver(setSheet).observe(home);
     addEventListener("resize", setSheet);
-    // a drainage tapped in the list flies to it: the sheet folds to show the map
-    body.addEventListener("click", e => { if (narrow() && e.target.closest(".di:not(.nb)")) { home.classList.remove("open"); setSheet(); } });
+    // a drainage tapped in the list flies to it: Layers folds on a phone, to show the map
+    $("#key").addEventListener("click", e => { if (narrow() && e.target.closest(".di:not(.nb)") && !panel.classList.contains("min")) $(".tg", panel).click(); });
     document.addEventListener("shell-search-focus", () => { home.classList.remove("open"); if (popped) popped.remove(); setSheet(); });
   }
 
-  // ---- the creek filters, one tap from the sheet (the user, 2026-12-01: "i want the filter for fish score and mean flow
-  // and drainage to be easier to access, as of now its hidden and i have to click into two different menus to see it") --
-  // Under the shortcuts, "Filter creeks" (with how many filters are on) opens the filters of map_filter.js (fish score,
-  // drainage, mean flow, trout species) in place, and folds them again; beside it a chip for each filter that is on, its ×
-  // taking that one off, and "Clear all" while two or more are. The note under the search bar ("Streams filtered: …")
-  // and "Filter creeks" in Map layers open the same place.
-  let openFilters = () => {};
+  // Layers opened, at one of its folded parts
+  function openPanel(part) {
+    const panel = $("#layers"), d = $(part, panel);
+    if (popped && narrow()) popped.remove();
+    if (panel.classList.contains("min")) $(".tg", panel).click();
+    if (d) { d.open = true; requestAnimationFrame(() => d.scrollIntoView({block: "start"})); }
+  }
+  const openFilters = () => openPanel(".sh-filter");
+
+  // ---- the tabs: Map (the sheet folded), Find (the ranked list) and Saved. A Log tab comes with the log itself ----
+  function tabs() {
+    const t = make("nav"); t.id = "shell-tabs"; t.setAttribute("aria-label", "Main");
+    t.innerHTML = [["map", "map", "Map"], ["find", "find", "Find"], ["saved", "star", "Saved"]].map(([k, i, n]) => `<button type="button" data-t="${k}">${ic(i)}${n}</button>`).join("");
+    side.appendChild(t);
+    t.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (narrow() && popped) shutCard(popped);
+      document.body.classList.toggle("sh-saved", b.dataset.t === "saved");
+      home.classList.toggle("open", b.dataset.t !== "map");
+      $(".sh-body", home).scrollTop = 0;
+      setSheet();
+    });
+  }
+  function tabSync() {
+    const c = document.body.classList;
+    if (narrow() && !home.classList.contains("open") && !home.classList.contains("drag")) c.remove("sh-saved");
+    const on = c.contains("sh-saved") ? "saved" : narrow() && !home.classList.contains("open") ? "map" : "find";
+    $$("#shell-tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.t === on));
+  }
+
+  // ---- the quick filters under All, Proven, Hidden: the best scores, the three trout, the rest in Layers; and a chip for
+  // each other filter that is on, its × taking that one off ----
+  let fst = {};
   function filters() {
-    const sf = $(".sf"), bar = $(".sh-fbar", home), box = $(".sh-fbox", home), F = window.streamFilter;
-    if (!sf || !F || !F.active) return;
-    box.appendChild(sf);
-    bar.hidden = false;
+    const bar = $(".sh-quick", home), F = window.streamFilter;
+    if (!F || !F.active) return;
+    const Q = [["Best trout 75+", {fish: 75}, {fish: 0}], ...["brook", "brown", "rainbow"].map(k => [k[0].toUpperCase() + k.slice(1), {sp: k, kd: "", rec: false}, {sp: "", kd: "", rec: false}])];
+    const isOn = q => Object.keys(q[1]).every(k => fst[k] === q[1][k]);
     const sync = () => {
-      const a = F.active();
-      bar.innerHTML = `<button type="button" class="sh-chip sh-fbtn${a.length ? " on" : ""}" aria-expanded="${!box.hidden}">` +
-        `${ic("filter")}Filter creeks${a.length ? `<span class="sh-fn">${a.length}</span>` : ""}<span class="sh-fv">›</span></button>` +
-        a.map((x, i) => `<span class="sh-fp">${esc(x.t)}<button type="button" data-i="${i}" aria-label="Take off ${esc(x.t)}">${ic("x")}</button></span>`).join("") +
-        (a.length > 1 ? `<button type="button" class="sh-fclr">Clear all</button>` : "") +
-        (a.length ? "" : `<span class="sh-fnone">all creeks shown</span>`);
+      const rest = F.active().filter(x => !Q.some(q => isOn(q) && Object.keys(q[1])[0] in x.off));
+      bar.innerHTML = Q.map((q, i) => `<button type="button" class="sh-chip${isOn(q) ? " on" : ""}" data-q="${i}" aria-pressed="${isOn(q)}">${q[0]}</button>`).join("") +
+        rest.map((x, i) => `<span class="sh-fp">${esc(x.t)}<button type="button" data-i="${i}" aria-label="Take off ${esc(x.t)}">${ic("x")}</button></span>`).join("") +
+        `<button type="button" class="sh-chip sh-fbtn">${ic("filter")}More filters</button>` +
+        (F.active().length > 1 ? `<button type="button" class="sh-fclr">Clear all</button>` : "");
+      bar.onclick = e => {
+        const b = e.target.closest("button"); if (!b) return;
+        if (b.dataset.q) { const q = Q[b.dataset.q]; F.update(q[isOn(q) ? 2 : 1]); $(`[data-q="${b.dataset.q}"]`, bar).focus(); }
+        else if (b.dataset.i) F.update(rest[b.dataset.i].off);
+        else if (b.classList.contains("sh-fclr")) F.clear();
+        else openFilters();
+      };
       setSheet();
     };
-    const show = on => { box.hidden = !on; home.classList.toggle("f-on", on); sync(); };
-    bar.addEventListener("click", e => {
-      const x = e.target.closest(".sh-fp button");
-      if (x) { const f = F.active()[+x.dataset.i]; if (f) F.update(f.off); return; }
-      if (e.target.closest(".sh-fclr")) { F.clear(); return; }
-      if (e.target.closest(".sh-fbtn")) show(box.hidden);
-    });
-    document.addEventListener("streamfilter", sync);
-    openFilters = () => {
-      if (popped) popped.remove();
-      show(true);
-      requestAnimationFrame(() => bar.scrollIntoView({block: "nearest"}));
-    };
-    // the note's tap opens the filters here (its own handler would open Map layers)
+    document.addEventListener("streamfilter", e => { fst = e.detail; sync(); });
+    fst = F.parse(location.hash);
+    // the note's tap opens the filters here (its own handler would only open Layers)
     notes.addEventListener("click", e => { if (e.target.closest(".sfnt")) { e.stopPropagation(); openFilters(); } }, true);
     sync();
+  }
+
+  // ---- the ranked list: the named creeks in view, by the score the colours show (wild, stocked or the better), each at its
+  // best stretch, with a pin on the map. Proven: a survey, a stocking or a sighting names trout there. Hidden: no score yet
+  const SPN = {B: "brook", N: "brown", R: "rainbow", C: "cutthroat", L: "lake trout"};
+  const recordOf = (i, n) => { const T = window.TROUT_RECORD; return (T && T.n === n && T.i[i]) || ""; };
+  function ranked() {
+    const box = $(".rk", home), seg = $(".sh-seg", home);
+    let E = null, idx = null, kind = "all", pins = [], cur = -1;
+    const wildOf = e => +(/fish score (\d+)/.exec(e[2]) || [0, 0])[1];
+    const stockOf = e => { const T = window.STOCKED_BEST, v = T && T.n === E.length ? T.m[e[3] + "," + e[4]] : null; return v > 0 ? v : 0; };
+    const words = r => { const m = [...r.matchAll(/([A-Z])(\d{4})?/g)], y = Math.max(...m.map(x => +x[2] || 0));
+      return m.map(x => SPN[x[1]] || "trout").join(", ") + (y ? `, latest ${y}` : ""); };
+    const mark = () => { $$(".rk-r", box).forEach(r => r.classList.toggle("on", +r.dataset.i === cur)); pins.forEach(p => p.el.classList.toggle("on", p.i === cur)); };
+    const go = i => { cur = i; mark(); if (narrow()) { home.classList.remove("open"); setSheet(); } streamSearch.show(i); };
+    const draw = () => {
+      pins.forEach(p => p.m.remove()); pins = [];
+      if (!E) return;
+      if (kind === "hidden") {
+        box.innerHTML = `<div class="rk-none"><b>Hidden spots aren't scored yet.</b><br>Overlooked creeks will be listed here with a gold pin once their score is built and tested. Nothing is guessed until then.</div>`;
+        return;
+      }
+      const ct = M.getContainer().getBoundingClientRect(), y1 = ct.height - (narrow() ? Math.min(ct.height * .5, parseFloat(getComputedStyle(document.body).getPropertyValue("--sheet")) || 0) : 0);
+      const y0 = narrow() ? 60 : 0, k = window.streamFilter ? streamFilter.score() : "", F = window.streamFilter && streamFilter.on() && idx;
+      // the part of the map in sight (a tilted map: its lower four fifths, short of the far horizon)
+      const inView = e => { const p = M.project([e[3], e[4]]); return p.x > 0 && p.x < ct.width && p.y > (M.getPitch() > 30 ? ct.height * .2 : y0) && p.y < y1; };
+      const xs = [];
+      E.forEach((e, i) => {
+        if (e[0] !== "s") return;
+        const w = wildOf(e), s = stockOf(e), v = k === "s" ? s : k === "b" ? Math.max(w, s) : w, r = recordOf(i, E.length);
+        // shortcut: a filter is tried on the creek's best stretch only, not all of it. Upgrade: names.js carries each creek's range
+        if (!v || (kind === "proven" && !r) || (F && !(idx[e[6]] && streamFilter.pass(idx[e[6]].properties))) || !inView(e)) return;
+        xs.push({e, i, w, s, v, r});
+      });
+      xs.sort((a, b) => b.v - a.v || a.i - b.i);
+      const top = xs.slice(0, 25), by = {"": "wild trout score", s: "stocked trout score", b: "trout score, the better of wild and stocked"}[k];
+      box.innerHTML = `<div class="rk-hd">${xs.length ? `Top ${top.length} of ${xs.length.toLocaleString("en-US")} named creek${xs.length > 1 ? "s" : ""} in view, by the map's current ${by}. ` : ""}` +
+        `${kind === "proven" ? "Proven means a survey, stocking or sighting names trout there. It doesn't mean big fish." : "Red pin: trout on record."} Check access before you go.</div>` +
+        (top.map((x, j) => `<button type="button" class="rk-r" data-i="${x.i}"><span class="rk-pin ${x.r ? "rk-red" : "rk-any"}">${j + 1}</span><span><b>${esc(x.e[1])}</b>` +
+          `<small>${x.w ? "Wild " + x.w : "No wild score"} · ${x.s ? "Stocked " + x.s : "No stocked score"}</small><small>${x.r ? "On record: " + words(x.r) : "No trout record on this map"}</small></span>` +
+          `<span class="rk-s" style="border-color:${fsCol(x.v)}" aria-label="Score ${x.v} of 100">${x.v}</span></button>`).join("") ||
+          `<div class="rk-none">No ${kind === "proven" ? "proven " : ""}creek here${F ? " fits the filters" : ""}. Zoom out, move the map${F ? " or clear a filter" : ""}.</div>`);
+      // a pin each, the better one where two would overlap
+      const at = [];
+      top.forEach((x, j) => {
+        const p = M.project([x.e[3], x.e[4]]);
+        if (at.some(q => Math.hypot(q.x - p.x, q.y - p.y) < 30)) return;
+        at.push(p);
+        const el = make("button", "rk-m", `<span class="rk-pin ${x.r ? "rk-red" : "rk-any"}">${j + 1}</span>`);
+        el.type = "button"; el.tabIndex = -1; el.title = x.e[1]; el.setAttribute("aria-label", `${x.e[1]}, number ${j + 1}`);      // the list is the keyboard's way in
+        el.addEventListener("click", e => { e.stopPropagation(); go(x.i); });
+        pins.push({el, i: x.i, m: new maplibregl.Marker({element: el}).setLngLat([x.e[3], x.e[4]]).addTo(M)});
+        el.tabIndex = -1;
+      });
+      mark();
+    };
+    box.addEventListener("click", e => { const r = e.target.closest(".rk-r"); if (r) go(+r.dataset.i); });
+    seg.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      kind = b.dataset.k; $$("button", seg).forEach(x => x.setAttribute("aria-pressed", x === b));
+      if (narrow() && !home.classList.contains("open")) { home.classList.add("open"); setSheet(); }
+      draw();
+    });
+    // a card open on the map keeps the list and its pins as they were: the map moved to show it
+    M.on("moveend", () => { if (!popped) draw(); });
+    document.addEventListener("streamfilter", draw);
+    document.addEventListener("mapkey", draw);
+    document.addEventListener("card-shut", () => { cur = -1; mark(); });
+    box.innerHTML = `<div class="rk-hd">Loading the creeks…</div>`;
+    streamSearch.names().then(x => { E = x; draw(); }, () => { box.innerHTML = `<div class="rk-none">The creek list didn't load. Reload the page to try again.</div>`; });
+    StreamsTiles.index().then(x => { idx = x; draw(); }, () => {});
+  }
+
+  // ---- saved creeks: kept in this browser only, never in a link or sent anywhere ----
+  const SVK = "streams.saved.v1";
+  const svAll = () => { try { return JSON.parse(localStorage.getItem(SVK) || "[]") || []; } catch (e) { return []; } };
+  const svKey = x => x.ll.map(v => v.toFixed(3)).join();
+  function svSet(list) {
+    try { localStorage.setItem(SVK, JSON.stringify(list)); } catch (e) { toast("This browser can't save creeks"); return false; }
+    saved(); return true;
+  }
+  function saved() {
+    const box = $(".sv", home), list = svAll();
+    box.innerHTML = `<h2>Saved creeks</h2><div class="rk-hd">Kept on this device only.</div>` +
+      (list.map((x, i) => `<div class="sv-r"><button type="button" class="rk-r" data-i="${i}"><span class="rk-pin rk-any">★</span><span><b>${esc(x.n)}</b><small>${esc(x.d || "")}</small></span></button>` +
+        `<button type="button" class="sh-i" data-x="${i}" aria-label="Remove ${esc(x.n)}">${ic("x")}</button></div>`).join("") || `<div class="rk-none">None yet. Tap a creek, then Save.</div>`) +
+      ($(".mwbtn") ? `<button type="button" class="sh-chip sv-mw" style="margin:12px 0">${ic("star")}My Waters: gauges you follow</button>` : "");
+    box.onclick = e => {
+      const r = e.target.closest("[data-i]"), x = e.target.closest("[data-x]");
+      if (x) { const l = svAll(); l.splice(+x.dataset.x, 1); svSet(l); }
+      else if (e.target.closest(".sv-mw")) $(".mwbtn").click();
+      else if (r) {
+        const ll = new maplibregl.LngLat(...list[+r.dataset.i].ll);
+        if (narrow()) { home.classList.remove("open"); setSheet(); }
+        M.easeTo({center: ll, zoom: Math.max(M.getZoom(), 14), duration: 700});
+        // the creek under the saved point opens as a tap there would
+        M.once("moveend", () => M.once("idle", () => M.fire("click", {lngLat: ll, point: M.project(ll), originalEvent: new MouseEvent("click")})));
+      }
+    };
   }
 
   // ---- the round buttons (phone) ----
   function fabs() {
     const f = make("div"); f.id = "shell-fabs";
-    const lay = make("button", "sh-fab", ic("layers")); lay.type = "button"; lay.setAttribute("aria-label", "Map layers"); lay.title = "Map layers";
     const panel = $("#layers"), tg = $(".tg", panel);
+    const lay = make("button", "sh-fab", ic("layers")); lay.type = "button"; lay.setAttribute("aria-label", "Layers"); lay.title = "Layers"; tg.setAttribute("aria-label", "Layers");
     lay.addEventListener("click", () => { if (panel.classList.contains("min")) tg.click(); });
     f.appendChild(lay);
-    const to2d = document.getElementById("to2d");
-    if (to2d) {
-      const d = make("a", "sh-fab"); d.textContent = O.FLAT ? "3D" : "2D"; d.href = to2d.href; d.title = O.FLAT ? "3D map" : "Flat map";
-      d.addEventListener("click", () => { to2d.click(); d.href = to2d.href; });
-      M.on("moveend", () => { d.href = to2d.href; });
-      f.appendChild(d);
-    }
     // satellite/topo and the chat link: here on a phone, under the zoom buttons on a wider screen
     const own = $$(".bsw").map(b => b.closest(".maplibregl-ctrl-group")), phone = matchMedia("(max-width:640px)");
     const put = () => own.forEach(c => (phone.matches ? f : $(".maplibregl-ctrl-top-left")).appendChild(c));
     put(); phone.addEventListener("change", put);
     const geo = $(".maplibregl-ctrl-geolocate");
     if (geo) f.appendChild(geo.closest(".maplibregl-ctrl-group") || geo);
-    const mw = $(".mwbtn");
-    if (mw) f.appendChild(mw.closest(".maplibregl-ctrl-group") || mw);
     document.body.appendChild(f);
   }
 
@@ -2747,7 +2968,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const useS = ss !== null && ss > fs, both = ss !== null && wild !== null && ss !== wild;
     const noSS = p.st || p.dh || p.sn || /stocked it/.test(p.tr || "") ? "No data" : "Not stocked";
     const badge = (k, t, v, none, top) => `<button type="button" class="sh-sc${v === null ? " none" : ""}${top ? " top" : ""}" data-s="${k}"` +
-      `${v === null ? "" : ` style="background:${fsCol(v)}"`} aria-label="${t}: ${v === null ? none : v + " of 100"}${top ? ", the higher score" : ""}. Show why">` +
+      `${v === null ? "" : ` style="background:${fsCol(v)};color:${v < 30 ? "#10231f" : "#fff"}"`} aria-label="${t}: ${v === null ? none : v + " of 100"}${top ? ", the higher score" : ""}. Show why">` +
       `<span>${t}${top ? "<i>▲ higher</i>" : ""}</span><b>${v === null ? none : v}</b></button>`;
     const hd = make("div", "sh-hd", `<div class="sh-hx"></div>`), hx = $(".sh-hx", hd);
     if (name) { name.classList.add("sh-name"); hx.appendChild(name); }
@@ -2777,6 +2998,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const prof = $(":scope > a[href^='profiles.html']", pp);
     const acts = make("div", "sh-acts",
       `<button type="button" class="sh-act sh-a-route" hidden>${ic("route")}Route</button>` +
+      `<button type="button" class="sh-act sh-a-save"></button>` +
       `<button type="button" class="sh-act sh-a-share">${ic("share")}Share</button>` +
       (prof ? `<a class="sh-act" href="${esc(prof.getAttribute("href"))}" target="_blank">${ic("prof")}Profile</a>` : "") +
       ($(".lkb", tbl) ? `<button type="button" class="sh-act sh-a-like">${ic("like")}Similar</button>` : ""));
@@ -2837,6 +3059,11 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     };
     document.addEventListener("route-ready", onRoute);
     $(".sh-a-share", el).addEventListener("click", () => share(p, info));
+    const save = $(".sh-a-save", el), me = {n: p.n || (p.pu ? "Unnamed creek, " + p.pu : "Unnamed creek"), d: p.d || "", ll: [info.lngLat.lng, info.lngLat.lat]};
+    const has = () => svAll().some(x => svKey(x) === svKey(me));
+    const saveV = () => { const on = has(); save.innerHTML = ic("star") + (on ? "Saved" : "Save"); save.classList.toggle("on", on); save.setAttribute("aria-pressed", on); };
+    save.addEventListener("click", () => { const l = svAll(); if (svSet(has() ? l.filter(x => svKey(x) !== svKey(me)) : [me, ...l])) saveV(); });
+    saveV();
     const like = $(".sh-a-like", el);
     if (like) like.addEventListener("click", () => { const b = $(".lkb", el); if (b) b.click(); });
   }
@@ -2966,7 +3193,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       cv.width = cv.height = 44; cv.getContext("2d").putImageData(fallIcon(k), 0, 0); icons[k] = cv.toDataURL(); });
     flist = make("section", "fl-box", `<div class="fl-hd"><b>Waterfalls &amp; swimming holes</b><span class="fl-n"></span></div>
       <div class="fl-tabs">${[["near", "Nearest"], ["tall", "Tallest"], ["swim", "Swimming"], ["un", "Unmapped"]].map(([k, t]) => `<span data-s="${k}"${k === fsort ? ' class="on"' : ""}>${t}</span>`).join("")}</div><div class="fl-rows"></div>`);
-    $(".sh-chips", home).after(flist);
+    $(".sh-quick", home).after(flist);
     let here = null;
     M.on("moveend", () => { if (fallsOn()) render(); });
     const ctl = (M._controls || []).find(c => c instanceof maplibregl.GeolocateControl);
@@ -3056,7 +3283,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       // what was tapped stays in sight above the sheet
       const top = window.innerHeight * 0.44, y = info.point && info.point.y;
       if (y != null && y > top - 30) M.panBy([0, Math.round(y - top * 0.5)], {duration: 300});
-    }
+    } else if (info.point && info.point.x < 420) M.panBy([Math.round(info.point.x - 460), 0], {duration: 300});      // out from under the card
     setSheet();
     pop.on("close", () => { if (popped === pop) { popped = null; document.body.classList.remove("pop-open"); setSheet(); } });
     document.dispatchEvent(new CustomEvent("shell-popup"));
@@ -3082,15 +3309,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       this.on = true;
     },
     popup,
-    // for offline.js: a line under the area in the sheet (kind "ok", "warn" or none; empty text hides it; a tap opens
-    // "Save for offline"), the offline entry's second line in the menu, and that entry opened
-    status(text, kind) {
-      const e = home && $(".sh-status", home);
-      if (!e) return;
-      e.textContent = text || ""; e.hidden = !text; e.className = "sh-status" + (kind ? " " + kind : "");
-      e.onclick = () => openOffline();
-      setSheet();
-    },
+    // for offline.js: its line about this map stands in the menu only (offlineNote: "Save for offline", its second line)
+    status() {},
     offlineNote(text) { const e = $("#shell-menu .sh-oflst"); if (e) { e.textContent = text || ""; e.hidden = !text; } },
     openOffline() { openOffline(); },
     toast,
@@ -3184,7 +3404,7 @@ window.streamsNet = (function () {
   #layers .tg { position: relative; flex: none; }
   #layers .tg::after { content: ""; position: absolute; inset: -9px -11px -8px -12px; }   /* a fingertip-sized target */
   .ph { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; }
-  .ph a { font-size: 11px; color: #1864ab; text-decoration: none; }
+  .ph a { font-size: 11px; color: #0b5068; text-decoration: none; }
   .tg { border: 0; background: #f1f3f5; border-radius: 4px; width: 22px; height: 20px; cursor: pointer; font-size: 14px; line-height: 1; }
   .panel.min .pb { display: none; }
   .rsym { display: inline-block; width: 16px; height: 4px; border: 2px solid; border-radius: 3px; vertical-align: 2px; }
@@ -3197,23 +3417,23 @@ window.streamsNet = (function () {
   .seg { display: flex; margin: 7px 0 6px; border: 1px solid #ced4da; border-radius: 6px; overflow: hidden; }
   .seg button { flex: 1; border: 0; background: #fff; padding: 4px 2px; font: inherit; cursor: pointer; color: #495057; }
   .seg button + button { border-left: 1px solid #ced4da; }
-  .seg button.on { background: #1864ab; color: #fff; }
-  .dm { color: #7a828c; }
+  .seg button.on { background: #0b5068; color: #fff; }
+  .dm { color:#40524d; }
   /* layers that came from a saved copy when their download failed, with its day (06_map.py: lbl.stale_line) */
   .asof { margin-top: 6px; border-top: 1px solid #eee; padding-top: 4px; color: #a61e4d; font-size: 11px; }
-  .fbar { background: #e7f0fb; border-radius: 4px; padding: 3px 6px; margin-bottom: 6px; }
-  .fbar a, .hint a { color: #1864ab; }
+  .fbar { background: #e2edef; border-radius: 4px; padding: 3px 6px; margin-bottom: 6px; }
+  .fbar a, .hint a { color: #0b5068; }
   .dl { max-height: 32vh; overflow-y: auto; margin-right: -6px; padding-right: 6px; }
   .rg { font-weight: 600; color: #495057; margin: 6px 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
   .di, .fk { display: flex; align-items: center; gap: 6px; padding: 1px 4px; border-radius: 4px; }
   .di { cursor: pointer; } .di:hover { background: #f1f3f5; }
-  .di.on { background: #e7f0fb; font-weight: 600; } .di.off { opacity: .45; }
+  .di.on { background: #e2edef; font-weight: 600; } .di.off { opacity: .45; }
   .di.nb { cursor: default; } .di.nb:hover { background: none; }   /* no bounds to fly to (Minor drainages) */
   .di i, .fk i { width: 14px; height: 4px; border-radius: 2px; flex: none; }
-  .di em, .fk em { margin-left: auto; color: #868e96; font-style: normal; font-size: 11px; }
+  .di em, .fk em { margin-left: auto; color:#40524d; font-style: normal; font-size: 11px; }
   .fk { padding-left: 18px; color: #495057; }
   .ramp { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 2px; } .ramp i { flex: 1; }
-  .rl { display: flex; justify-content: space-between; color: #7a828c; font-size: 11px; }
+  .rl { display: flex; justify-content: space-between; color:#40524d; font-size: 11px; }
   .sec { font-weight: 600; margin: 8px 0 3px; color: #495057; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
   .sec:first-child { margin-top: 2px; }
   label.li { display: flex; align-items: center; gap: 6px; padding: 1px 0; cursor: pointer; }
@@ -3226,7 +3446,7 @@ window.streamsNet = (function () {
   .dsym i + img { width: 14px; height: 14px; }
   /* a group of entries with one switch for them all: on, off, or mixed ("2 of 8") */
   .grp > label.li { font-weight: 600; }
-  .grp .gn { margin-left: auto; padding-left: 6px; color: #7a828c; font-weight: 400; font-size: 11px; white-space: nowrap; }
+  .grp .gn { margin-left: auto; padding-left: 6px; color:#40524d; font-weight: 400; font-size: 11px; white-space: nowrap; }
   .grp .gm { margin-left: 6px; padding-left: 7px; border-left: 2px solid #e9ecef; }
   .row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
   .row input[type=range] { flex: 1; }
@@ -3245,10 +3465,10 @@ window.streamsNet = (function () {
   @media (max-width: 640px) { .maplibregl-popup-content { max-width: calc(100vw - 36px); } }
   .tip .maplibregl-popup-content { padding: 5px 8px; pointer-events: none; }
   .tip .maplibregl-popup-tip { display: none; }
-  .fall-card .sh-go.fall-prof { background: #e7f0fb; color: #1864ab !important; margin-top: 8px; }   /* profileButton */
+  .fall-card .sh-go.fall-prof { background: #e2edef; color: #0b5068 !important; margin-top: 8px; }   /* profileButton */
   .dw { color: #444; margin: 1px 0 3px; }
   .pp table { border-collapse: collapse; margin: 4px 0 6px; }
-  .pp td { padding: 1px 8px 1px 0; vertical-align: top; } .pp td:first-child { color: #7a828c; white-space: nowrap; }
+  .pp td { padding: 1px 8px 1px 0; vertical-align: top; } .pp td:first-child { color:#40524d; white-space: nowrap; }
   .warn { color: #a61e4d; }
   #err { display: none; position: absolute; inset: 0; z-index: 9; background: #fff; padding: 40px; font-size: 14px; }
 </style>
@@ -3686,10 +3906,10 @@ window.streamFilter = (function () {
     const s = document.createElement("style");
     s.id = "sf-style";
     const T = THUMB, track = "height:6px;border-radius:3px;background:linear-gradient(to right,#ced4da 0,#ced4da var(--p)," +
-      "#1864ab var(--p),#1864ab 100%)";
-    const track2 = "background:linear-gradient(to right,#ced4da 0,#ced4da var(--p1),#1864ab var(--p1),#1864ab var(--p2)," +
+      "#0b5068 var(--p),#0b5068 100%)";
+    const track2 = "background:linear-gradient(to right,#ced4da 0,#ced4da var(--p1),#0b5068 var(--p1),#0b5068 var(--p2)," +
       "#ced4da var(--p2),#ced4da 100%)";
-    const thumb = `box-sizing:border-box;width:${T}px;height:${T}px;border-radius:50%;background:#fff;border:2px solid #1864ab;` +
+    const thumb = `box-sizing:border-box;width:${T}px;height:${T}px;border-radius:50%;background:#fff;border:2px solid #0b5068;` +
       "box-shadow:0 1px 3px rgba(0,0,0,.3)";
     s.textContent =
       // the sliders: a thumb a fingertip can take, on a track blue where the streams are kept
@@ -3697,10 +3917,10 @@ window.streamFilter = (function () {
       ".sf .sfh{display:flex;justify-content:space-between;align-items:center;min-height:24px;font-weight:600;font-size:11px;" +
       "color:#495057;text-transform:uppercase;letter-spacing:.06em}" +
       ".sf .sfclr{position:relative;border:0;background:none;padding:3px 0 3px 10px;font:inherit;font-size:12px;" +
-      "font-weight:400;letter-spacing:0;text-transform:none;color:#1864ab;cursor:pointer}" +
+      "font-weight:400;letter-spacing:0;text-transform:none;color:#0b5068;cursor:pointer}" +
       ".sf .sfclr::after{content:'';position:absolute;inset:-8px -8px -8px -4px}.sf .sfclr[hidden]{display:none}" +
       ".sf .sfr{margin-top:4px}.sf .sfl{display:flex;justify-content:space-between;align-items:baseline;gap:8px}" +
-      ".sf .sfv{font-weight:600;color:#1864ab}.sf .sfv.any{font-weight:400;color:#7a828c}" +
+      ".sf .sfv{font-weight:600;color:#0b5068}.sf .sfv.any{font-weight:400;color:#40524d}" +
       `.sf input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:${T + 8}px;` +
       `margin:0;padding:0;background:transparent;cursor:pointer;--p:${T / 2}px}` +
       `.sf input[type=range]::-webkit-slider-runnable-track{${track}}` +
@@ -3717,30 +3937,30 @@ window.streamFilter = (function () {
       ".sf .sfw .hi::-webkit-slider-runnable-track{background:none}.sf .sfw .hi::-moz-range-track{background:none}" +
       ".sf .sft{position:relative;height:18px;margin-top:-4px}" +
       ".sf .sft button{position:absolute;top:0;transform:translateX(-50%);border:0;background:none;padding:1px 3px;" +
-      "font:inherit;font-size:10.5px;line-height:15px;color:#7a828c;cursor:pointer;white-space:nowrap}" +
-      ".sf .sft button.on{color:#1864ab;font-weight:600}" +
-      ".sf .sfn{margin-top:2px;color:#7a828c}.sf .sfn b{color:#1d1d1f}" +
-      ".sf .sfq{margin-top:-2px;font-size:10.5px;color:#7a828c}.sf .sfq[hidden]{display:none}" +
+      "font:inherit;font-size:10.5px;line-height:15px;color:#40524d;cursor:pointer;white-space:nowrap}" +
+      ".sf .sft button.on{color:#0b5068;font-weight:600}" +
+      ".sf .sfn{margin-top:2px;color:#40524d}.sf .sfn b{color:#1d1d1f}" +
+      ".sf .sfq{margin-top:-2px;font-size:10.5px;color:#40524d}.sf .sfq[hidden]{display:none}" +
       // the species: buttons a fingertip can take, the chosen one filled; "recorded only" a box with its words
       ".sf .sfc{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 2px}" +
       ".sf .sfc button{min-height:32px;padding:0 11px;border:1px solid #ced4da;border-radius:16px;background:#fff;" +
       "font:inherit;font-size:12px;color:#343a40;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
       ".sf .sfg{display:flex;gap:6px;align-items:flex-start;margin-top:3px}" +
-      ".sf .sfg>span{flex:none;width:62px;padding-top:7px;font-size:11px;color:#7a828c}.sf .sfg .sfc{margin:0}" +
+      ".sf .sfg>span{flex:none;width:62px;padding-top:7px;font-size:11px;color:#40524d}.sf .sfg .sfc{margin:0}" +
       // a chosen species' kinds: a pale box under its row, its buttons a little smaller
       ".sf .sfk{margin:5px 0 2px;padding:5px 7px 7px;background:#f1f6fc;border-radius:10px}.sf .sfk[hidden]{display:none}" +
       ".sf .sfkt{font-size:10.5px;color:#56606b;margin-bottom:3px}.sf .sfk .sfc{margin:0}" +
       ".sf .sfk .sfc button{min-height:30px;font-size:11.5px}" +
       ".sf .sfk .sfc button[aria-pressed=true]{background:#4c8fd0;border-color:#4c8fd0}" +
-      ".sf .sfc button[aria-pressed=true]{background:#1864ab;border-color:#1864ab;color:#fff;font-weight:600}" +
+      ".sf .sfc button[aria-pressed=true]{background:#0b5068;border-color:#0b5068;color:#fff;font-weight:600}" +
       ".sf .sfrec{display:flex;align-items:flex-start;gap:7px;padding:5px 0 1px;cursor:pointer}.sf .sfrec[hidden]{display:none}" +
-      ".sf .sfrec input{flex:none;width:18px;height:18px;margin:0;accent-color:#1864ab}" +
-      ".sf .sfrec small{display:block;font-size:10.5px;color:#7a828c}" +
+      ".sf .sfrec input{flex:none;width:18px;height:18px;margin:0;accent-color:#0b5068}" +
+      ".sf .sfrec small{display:block;font-size:10.5px;color:#40524d}" +
       // a popup's "Species" line: the species the filter has chosen in bold
       ".sfsp{font-weight:600}" +
       // the note: under the 2D map's layer button (hidden while its list is open: the list shows the same), at the head
       // of the 3D map's panel while it is folded
-      ".sfnote{display:flex;align-items:center;gap:2px;max-width:240px;box-sizing:border-box;background:#e7f0fb;" +
+      ".sfnote{display:flex;align-items:center;gap:2px;max-width:240px;box-sizing:border-box;background:#e2edef;" +
       "border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.25);padding:3px 2px 3px 9px;" +
       "font:12px/1.35 system-ui,-apple-system,sans-serif;color:#1d1d1f;text-align:left}" +
       ".sfnote[hidden]{display:none}.sfnote .sfnt{flex:1;cursor:pointer}.sfnote .sfnt span{color:#56606b}" +
@@ -4051,7 +4271,7 @@ window.streamSpecs = (function () {
     s.textContent =
       // the popup's button: a link a fingertip can take
       ".lkb{display:inline-block;margin:-4px 0 -4px 2px;border:0;background:none;padding:5px 4px;font:inherit;" +
-      "color:#1864ab;cursor:pointer;text-align:left;white-space:nowrap}.lkb:hover{text-decoration:underline}" +
+      "color:#0b5068;cursor:pointer;text-align:left;white-space:nowrap}.lkb:hover{text-decoration:underline}" +
       // the note: under the 2D map's layer button (with the filter's), at the head of the 3D map's layer panel
       ".lknote{box-sizing:border-box;max-width:240px;background:#fff8db;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.25);" +
       "padding:4px 2px 5px 9px;font:12px/1.35 system-ui,-apple-system,sans-serif;color:#1d1d1f;text-align:left}" +
@@ -4060,7 +4280,7 @@ window.streamSpecs = (function () {
       "font:20px/32px system-ui,-apple-system,sans-serif;color:#495057;cursor:pointer}.lknote .lkx:hover{background:#ffec99}" +
       ".lknote .lkcs{display:flex;flex-wrap:wrap;gap:4px;margin:3px 6px 3px 0}" +
       ".lknote .lkc{border:1px solid #e0c35a;border-radius:12px;background:#fff;padding:3px 8px;min-height:26px;" +
-      "font:inherit;font-size:11.5px;color:#868e96;text-decoration:line-through;cursor:pointer}" +
+      "font:inherit;font-size:11.5px;color:#40524d;text-decoration:line-through;cursor:pointer}" +
       ".lknote .lkc.on{background:#ffe066;border-color:#f0b400;color:#1d1d1f;text-decoration:none}" +
       ".lknote .lkc[data-k=w]{text-decoration:none}" +
       ".lknote .lkm{color:#56606b}.lknote .lkm b{color:#1d1d1f}" +
@@ -4710,7 +4930,7 @@ window.streamSpecs = (function () {
     st.textContent =
       // the gauge popups and the calendar's line
       ".gpop .gt{border-collapse:collapse;margin:4px 0 2px}.gpop .gt td{padding:1px 8px 1px 0;vertical-align:top}" +
-      ".gpop .gt td:first-child{color:#6b7280;white-space:nowrap}.gsub,.gwhen,.gdm{color:#6b7280}.gsub,.gwhen{font-size:11px}" +
+      ".gpop .gt td:first-child{color:#40524d;white-space:nowrap}.gsub,.gwhen,.gdm{color:#40524d}.gsub,.gwhen{font-size:11px}" +
       ".gwhen{margin-top:2px;line-height:1.35}.gwarn{color:#a61e4d}.gst{font-weight:600}" +
       ".gact{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-top:6px}" +
       ".gfav{font:inherit;font-size:12px;line-height:1.2;border:1px solid #c9ced6;border-radius:15px;background:#fff;" +
@@ -4723,16 +4943,16 @@ window.streamSpecs = (function () {
       "display:flex;flex-direction:column;box-sizing:border-box;background:rgba(255,255,255,.97);border-radius:10px;" +
       "box-shadow:0 2px 12px rgba(0,0,0,.28);font:13px/1.4 system-ui,-apple-system,sans-serif;color:#1d1d1f;cursor:auto}" +
       ".mw[hidden]{display:none}.mwh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px 6px;" +
-      "border-bottom:1px solid #e9ecef}.mwh b{font-size:14px}.mwn{color:#6b7280;font-weight:400}" +
+      "border-bottom:1px solid #e9ecef}.mwh b{font-size:14px}.mwn{color:#40524d;font-weight:400}" +
       ".mwh button{border:0;background:#f1f3f5;border-radius:6px;min-width:32px;height:30px;margin-left:6px;font-size:17px;" +
-      "line-height:1;cursor:pointer;color:#1d1d1f}.mws{padding:3px 10px 0;color:#6b7280;font-size:11px}.mws:empty{display:none}" +
+      "line-height:1;cursor:pointer;color:#1d1d1f}.mws{padding:3px 10px 0;color:#40524d;font-size:11px}.mws:empty{display:none}" +
       ".mwl{overflow-y:auto;min-height:0;padding:0 10px;touch-action:pan-y;-webkit-overflow-scrolling:touch}" +
       ".mwi{border-bottom:1px solid #eef0f2;padding:8px 0;transition:background .4s}.mwi.hl{background:#fff9db}.mwt{display:flex;align-items:center;gap:7px}" +
       ".mwt b{flex:1;min-width:0;overflow-wrap:anywhere}.mwd{flex:none;width:12px;height:12px;border-radius:50%;" +
       "box-shadow:0 0 0 1px rgba(0,0,0,.25) inset}.mwb{flex:none;font:inherit;font-size:12px;border:1px solid #c9ced6;" +
       "border-radius:6px;background:#fff;padding:4px 9px;cursor:pointer;color:#1d1d1f}" +
       ".mwv,.mwj,.mwa{margin-left:19px}.mwv .gdm{font-size:11px}.mwj{font-size:12px}.mwa{margin-top:3px;font-size:12px}" +
-      ".mwa a{color:#1864ab;font-weight:600;text-decoration:none}.mwempty{padding:12px 0;color:#495057}" +
+      ".mwa a{color:#0b5068;font-weight:600;text-decoration:none}.mwempty{padding:12px 0;color:#495057}" +
       ".mwed{margin:6px 0 2px 19px;padding:8px;background:#f4f6f8;border-radius:8px}" +
       ".mwrow{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;margin-bottom:6px}" +
       // (a field under 16 px makes iPhone Safari zoom in on it)
@@ -4741,8 +4961,8 @@ window.streamSpecs = (function () {
       ".mwed input[inputmode]{width:76px}.mwmsg{color:#c92a2a;font-size:12px;min-height:0}" +
       ".mwbtns{display:flex;gap:6px;margin-top:6px}.mwbtns button{font:inherit;flex:1;border:1px solid #c9ced6;" +
       "border-radius:6px;background:#fff;padding:6px 4px;cursor:pointer;color:#1d1d1f}" +
-      ".mwbtns .mwsave{background:#1864ab;border-color:#1864ab;color:#fff;font-weight:600}.mwbtns .mwdel{color:#c92a2a}" +
-      ".mwf{padding:6px 10px 8px;color:#6b7280;font-size:11px;border-top:1px solid #e9ecef}" +
+      ".mwbtns .mwsave{background:#0b5068;border-color:#0b5068;color:#fff;font-weight:600}.mwbtns .mwdel{color:#c92a2a}" +
+      ".mwf{padding:6px 10px 8px;color:#40524d;font-size:11px;border-top:1px solid #e9ecef}" +
       "@media (max-width:640px){.mw{left:10px;right:10px;width:auto;max-width:none}}";
     document.head.appendChild(st);
   }
@@ -4996,8 +5216,8 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       ["labels", raster(`${ESRI}/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, "Esri", 16)],
       ["dem", DEM], ["hs", {...DEM, maxzoom: 15}]]),
     layers: [
-      {id: "bg", type: "background", paint: {"background-color": "#eef0f2"}},
-      ...BASES.map(([k], i) => ({id: "base-" + k, type: "raster", source: k, layout: {visibility: i ? "none" : "visible"}})),
+      {id: "bg", type: "background", paint: {"background-color": "#e4ead3"}},
+      ...BASES.map(([k], i) => ({id: "base-" + k, type: "raster", source: k, layout: {visibility: i ? "none" : "visible"}, paint: k === "gray" ? {"raster-opacity": 0.5} : {}})),
       {id: "hillshade", type: "hillshade", source: "hs", paint: {"hillshade-exaggeration": 0.45,
         "hillshade-shadow-color": "#4a5563", "hillshade-highlight-color": "#ffffff", "hillshade-accent-color": "#6b7785"}},
     ],
@@ -5372,15 +5592,15 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
         paint: {"line-color": "#ffffff", "line-width": 6, "line-opacity": 0.9}});
       map.addLayer({id: "iso-lake", type: "line", source: "lakes", filter: ["boolean", false], layout: {visibility: "none"},
         paint: {"line-color": "#0b3d91", "line-width": 2.6}});
-      ov.push(["lakes", D.lake_legend || ("Lakes: <span style='color:#1c7ed6'>■</span> game fish <span style='color:#adb5bd'>■</span> none listed " +
+      ov.push(["lakes", D.lake_legend || ("Lakes: <span style='color:#1c7ed6'>■</span> game fish <span style='color:#40524d'>■</span> none listed " +
                "<span style='color:#a5d8ff'>■</span> no record"), "<span style='color:#1c7ed6'>■</span>", ["lakes", "lakes-o", "lakes-dry", "iso-lake-c", "iso-lake"], true]);
     }
     if (D.lake_depth) {
       src("lake_depth", D.lake_depth);
       map.addLayer({id: "lake-depth", type: "line", source: "lake_depth", layout: {visibility: "none"},
-        paint: {"line-color": "#1864ab", "line-opacity": 0.85,
+        paint: {"line-color": "#0b5068", "line-opacity": 0.85,
                 "line-width": ["case", ["==", ["%", ["get", "depth_m"], 10], 0], 1.6, 0.8]}});
-      ov.push(["lake_depth", "Lake depth contours (measured surveys)", "<span style='color:#1864ab'>〰</span>", ["lake-depth"]]);
+      ov.push(["lake_depth", "Lake depth contours (measured surveys)", "<span style='color:#0b5068'>〰</span>", ["lake-depth"]]);
     }
 
     // streams: white casing on order 3+, then the coloured lines, big rivers drawn last
@@ -5415,7 +5635,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     map.addLayer({id: "streams", type: "line", source: "streams",
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
       paint: {"line-color": ["get", "cd"], "line-width": zw("wd", HOVER(3)), "line-opacity": PX("od")}});
-    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["streams-lo", "halo", "like-glow", "iso-glow", "kept", "streams"], true],
+    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#0b5068'>━</span>", ["streams-lo", "halo", "like-glow", "iso-glow", "kept", "streams"], true],
                ["basins", "Drainage outlines &amp; names", "<span style='color:#3d4651'>▭</span>",
                 ["fork-fill", "fork-line", "divide", "dlab", "flab"], true]);
 
@@ -5732,7 +5952,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       });
     }
 
-    new maplibregl.Marker({color: "#1864ab"}).setLngLat([D.home.lon, D.home.lat])
+    new maplibregl.Marker({color: "#0b5068"}).setLngLat([D.home.lon, D.home.lat])
       .setPopup(new maplibregl.Popup({offset: 25}).setText("Start: " + D.home.label)).addTo(map);
 
     // the colours, the trout calendar's half-month and the drainage in focus the address says (restoreState)
@@ -7131,17 +7351,17 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     st.id = "cal-style";
     // 5 ordinal steps of one blue ramp (light = worse)
     st.textContent = ".pp td.calc.calc{white-space:normal;color:#1d1d1f;padding:5px 0 3px;border-top:1px solid #e3e7ec;" +
-      "border-bottom:1px solid #e3e7ec}.calt{color:#6b7280;margin-right:3px}.calh,.calw{line-height:1.35}.calw{margin-top:2px}" +
+      "border-bottom:1px solid #e3e7ec}.calt{color:#40524d;margin-right:3px}.calh,.calw{line-height:1.35}.calw{margin-top:2px}" +
       ".cal{margin:4px 0 1px;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
       ".cals{display:grid;grid-template-columns:repeat(24,1fr);gap:1px}.cals i{height:16px;border-radius:2px;position:relative}" +
       ".cals i.sel{box-shadow:0 0 0 1.5px #fff,0 0 0 3px #1d1d1f;z-index:1}" +
       ".cals i.now::after{content:'';position:absolute;left:50%;bottom:2px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#fff}" +
       ".caldh{display:grid;grid-template-columns:repeat(24,1fr);gap:1px;margin-top:2px}.caldh i{height:4px;border-radius:1px}" +
       ".caldh i.on,.caldk{background:#e8590c}.caldk{display:inline-block;width:10px;height:4px;border-radius:1px;margin:0 4px 2px 0}" +
-      ".calm{display:grid;grid-template-columns:repeat(12,1fr);font-size:10px;color:#6b7280;text-align:center;margin-top:1px}" +
+      ".calm{display:grid;grid-template-columns:repeat(12,1fr);font-size:10px;color:#40524d;text-align:center;margin-top:1px}" +
       ".q4{background:#104281}.q3{background:#1c5cab}.q2{background:#2a78d6}.q1{background:#5598e7}.q0{background:#86b6ef}" +
       ".cald{margin-top:4px;padding:4px 6px;background:#f4f6f8;border-radius:6px;line-height:1.35}" +
-      ".pp .cald b{font-size:12px}.cdm{color:#6b7280}.calk{font-size:10.5px;margin-top:1px}" +
+      ".pp .cald b{font-size:12px}.cdm{color:#40524d}.calk{font-size:10.5px;margin-top:1px}" +
       ".calfk{margin-top:4px;padding-top:3px;border-top:1px solid #dde2e8}" +
       // the "When" choice under the fish score's colour key (map_drainages.js, map3d.html)
       ".calwhen{display:flex;align-items:center;gap:6px;margin:5px 0 3px;font-size:12px;color:#1d1d1f}" +

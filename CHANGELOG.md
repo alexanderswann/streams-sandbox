@@ -2,6 +2,16 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus one new font folder, docs/lib/overpass-19 (39 KB, SIL Open Font License); no data or tile file changed. Screens: changelog/2026-12-26-new-look.png
+
+- 2026-12-26: new look: Overpass, served from the site itself; dark spruce, river blue, trout red and gold on pale land; text 16 px or larger, small notes 14, buttons 44 px. The new styles are one block at the end of the shell's css ("the new look"); the old accent #1864ab is #0b5068 throughout, and pale gray small text is darker
+- 2026-12-26: a ranked list of the named creeks in view, by the score the colors show, with numbered pins: All, Proven (red pin: a survey, stocking or sighting names trout there) and Hidden (gold, "not scored yet"). The trout records per creek are a small table in the page, TROUT_RECORD, used only while names.js has the same number of entries, like STOCKED_BEST (shell ranked(); map_search names(), show())
+- 2026-12-26: quick filters over the list: Best trout 75+, Brook, Brown, Rainbow, More filters; typing "brook trout" in the search offers that filter (shell filters(); map_search species())
+- 2026-12-26: phone: a full-screen map, a sheet that follows the finger, and tabs Map, Find and Saved. Saved creeks stay in the browser's storage (streams.saved.v1); a creek's card has a Save button (shell tabs(), saved(), card())
+- 2026-12-26: computer: the panel stays on the left and a creek opens as one card on the map (shell css .sh-pop; popup(); map_search camera())
+- 2026-12-26: one Layers button with Fish, Water, Access, Land and Base map; the filters and the creek colors are in it, and each group keeps its seldom used layers under "More". The four shortcuts are gone from the sheet: each is a layer there (shell GROUPS, regroup(), openPanel())
+- 2026-12-26: moved: the offline line to the menu, 2D/3D on a phone to the menu, My Waters to the menu and Saved
+
 Lexington 2D only (docs/lexington_va/stream_map.html), as Andrew asked: the 3D map keeps its widths. Phone before and after: changelog/2026-12-26-thinner.png
 
 - 2026-12-26: streams and their white outline 22% thinner at every zoom, all in proportion, so a better score is still wider. A tap or click reaches 3 px further, so nothing got harder to hit (page script: ZW, pick())
