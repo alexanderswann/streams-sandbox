@@ -125,8 +125,9 @@ window.StreamsTiles = (function () {
     };
   }
   // another tile file beside the page (land.pmtiles: map_land.js; relief.pmtiles: map3d.html), for a source of its own:
-  // its pmtiles:// url
-  const archive = name => { proto.add(tileFile(base + name)); return "pmtiles://" + base + name; };
+  // its pmtiles:// url. z, for a file D.tiles doesn't name: [first zoom, last zoom, about how many bytes a tile], saved with a view too
+  const extra = [];
+  const archive = (name, z) => { proto.add(tileFile(base + name)); if (z) extra.push([name, ...z]); return "pmtiles://" + base + name; };
   const layerOf = id => { const L = map && map.getLayer(id); return L ? L.sourceLayer || null : null; };
   // the detail piece of a zoom-Z tile, fetched once (or, with no connection, as saved for a view)
   function chunk(x, y) {
@@ -196,7 +197,7 @@ window.StreamsTiles = (function () {
   const TILES = "streams-tiles-v1";
   const saved = async u => { try { return await caches.match(u, {cacheName: TILES, ignoreVary: true}); } catch (e) { return null; } };
   const files = () => [["map.pmtiles", 5, 13], ["detail.pmtiles", Z, Z], ...((D.tiles || {}).land ? [["land.pmtiles", 5, 13]] : []),
-                       ...((D.tiles || {}).relief ? [["relief.pmtiles", ...D.tiles.relief.z]] : [])];
+                       ...((D.tiles || {}).relief ? [["relief.pmtiles", ...D.tiles.relief.z]] : []), ...extra];
   const templates = () => files().map(([f, z0, z1]) => [`${base}${f}/{z}/{x}/{y}`, z0, z1]);
   const tx = (lon, z) => Math.max(0, Math.min(2 ** z - 1, Math.floor((lon + 180) / 360 * 2 ** z)));
   const ty = (lat, z) => { const r = lat * Math.PI / 180;
@@ -209,7 +210,7 @@ window.StreamsTiles = (function () {
   function estimate(b) {
     const zb = (D.tiles || {}).zb || {};
     let bytes = 0, n = 0;
-    files().forEach(([f, z0, z1]) => { for (const [z] of cells(b, z0, z1)) { n++; bytes += ((zb[f] || {})[z] || 20e3); } });
+    files().forEach(([f, z0, z1, each]) => { for (const [z] of cells(b, z0, z1)) { n++; bytes += ((zb[f] || {})[z] || each || 20e3); } });
     return {n, bytes};
   }
   // saves a view's tiles of every tile file, at every zoom they have (job: offline.js's: check(), signal, progress())

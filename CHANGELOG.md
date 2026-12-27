@@ -2,6 +2,11 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus one shared file, docs/lib/streams/map_tiles.js; Central Vermont saves what it did. Alexander okayed it, Andrew says
+
+- 2026-12-27: a view saved for offline keeps places_roads.pmtiles too, so towns, streets, road names and route shields show with no signal over satellite pictures saved with the view. Over the saved topo, which the map changes to otherwise, they stay off as they do online: the topo prints its own. About 0.3 MB for 10 by 10 miles (StreamsTiles.archive() takes a file's zooms, files())
+- For the pipeline: the whole-area download reads offline.json, which doesn't list places_roads.pmtiles here; the real site's should
+
 Lexington only (docs/lib/streams/owners.js, property.js); no new file
 
 - 2026-12-27: owner lookup in seven more Virginia counties: Accomack, Culpeper, Fluvanna, Madison, Mathews, Rappahannock and Shenandoah, so 95 of 137 counties, cities and towns now have it. Culpeper, Madison, Rappahannock and Shenandoah come from a regional commission's public copy that is one to four years old or gives no date, and the card says so. The other 42 keep the link to the county's own record
@@ -60,7 +65,6 @@ Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus 
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus one new tile file, docs/lexington_va/places_roads.pmtiles (17.6 MB). Alexander okayed the file, Andrew says
 
 - 2026-12-27: the streets and small roads the map lacked, road names from them, interstate, US and Virginia route shields, and more places, sized by their people. From OpenStreetMap (ODbL, credited on the map) through Overture Maps 2026-12-16; a road without a name there has none here (page script: PLACES)
-- Not done: saving an area for offline does not take the new file yet. That needs places_roads.pmtiles in files() of docs/lib/streams/map_tiles.js, before this goes to the real site: without it, towns and road names are missing with no signal
 
 Lexington 2D only (docs/lexington_va/stream_map.html). New data: dwr_streams.js.gz, listed in offline.json. Phone: changelog/2026-12-26-dwr-border.png
 
