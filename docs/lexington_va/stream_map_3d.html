@@ -1248,7 +1248,7 @@ const layerLink = {
     map.addLayer({id: "parcels-pb", type: "fill", ...src(TILED ? "parcels-pb" : "parcels"), filter: ["has", "pb"], layout: vis,
                   paint: {"fill-color": PUB.c, "fill-opacity": PUB.f}});
     map.addLayer({id: "parcels-f", type: "fill", ...src("parcels"), minzoom: PZ, layout: vis,
-                  paint: {"fill-color": "#e03131", "fill-opacity": 0.01}});
+                  paint: {"fill-color": "#e03131", "fill-opacity": 0}});
     map.addLayer({id: "parcels-o", type: "line", ...src("parcels"), minzoom: PZ, layout: vis,
                   paint: {"line-color": pub(PUB.e), "line-width": 0.9, "line-opacity": 0.85}});
     const text = (size) => ({...vis, "text-field": ["get", "t"], "text-font": font, "text-size": size, "text-max-width": 10,
@@ -6397,12 +6397,23 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     if (window.streamFilter) streamFilter.recount();
     if (window.streamSpecs) streamSpecs.recount();
   }, e => console.error(e)));
+  // the topo maps' own names are part of their picture, under the land shading: the shading is lighter there
+  const TOPO_LAND = {"land": ["fill-opacity", 0.22], "land-p": ["fill-opacity", ["interpolate", ["linear"], ["zoom"], 8, 0.26, 10, 0.2, 13.5, 0.13]],
+    "land-o": ["line-opacity", 0.45], "land-g": ["line-opacity", 0.5], "parcels-pb": ["fill-opacity", 0.35], "parcels-o": ["line-opacity", 0.5]}, ownLand = {};
+  function landOver(topo) {
+    Object.entries(TOPO_LAND).forEach(([l, [p, v]]) => {
+      if (!map.getLayer(l)) return;
+      if (!(l in ownLand)) ownLand[l] = map.getPaintProperty(l, p);
+      map.setPaintProperty(l, p, topo ? v : ownLand[l]);
+    });
+  }
   function buildLayerPanel(ov) {
     document.getElementById("bases").innerHTML = BASES.map(([k, label], i) =>
       `<label class="li"><input type="radio" name="base" value="${k}"${i ? "" : " checked"}>${esc(label)}</label>`).join("");
     document.querySelectorAll("input[name=base]").forEach(r => r.onchange = () => {
       BASES.forEach(([k]) => map.setLayoutProperty("base-" + k, "visibility", k === r.value ? "visible" : "none"));
       map.setPaintProperty("hillshade", "hillshade-exaggeration", r.value === "gray" ? 0.45 : 0.15);
+      landOver(r.value === "topo" || r.value === "otm");
       baseLabel();
       lakeFilter(lakesShown);      // the small creeks' light outline, on satellite only
       document.querySelectorAll('input[data-o="towns"], input[data-o="ways"]').forEach(show);

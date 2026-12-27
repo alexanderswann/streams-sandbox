@@ -2,6 +2,11 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html); no data or tile file changed. Screen, on the real USGS topo: changelog/2026-12-27-topo-land.jpg
+
+- 2026-12-27: on the topo maps the land ownership shading and outlines are lighter, so the towns, roads and names printed on the topo can be read under them; the other base maps keep theirs (page script: TOPO_LAND, landOver())
+- 2026-12-27: a parcel the county lists many times (one record per unit) no longer turns solid red: the tap area over each parcel is now fully clear, and a tap still opens its card (parcels-f)
+
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html). Phone: changelog/2026-12-27-first-tip.png
 
 - 2026-12-27: the first-visit tip and the short notes are white on green again; the new look had made their text dark on dark (shell css, #shell-hint, #shell-toast)
