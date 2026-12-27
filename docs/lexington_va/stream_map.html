@@ -757,8 +757,8 @@ const layerLink = {
   // handlers; not a frame callback, which a page in the background never runs)
   const later = f => setTimeout(f, 120);
 
-  // What both maps share. show(): the route of the popup just opened; closed(): its popup closed, and the route stays
-  // until the next tap on the map (armed after the tap that closed it: Leaflet closes a popup on that same click);
+  // What both maps share. show(): the route of the popup just opened; closed(): its popup closed, and the route goes
+  // with it, unless the popup's own link to the route closed it: then it stays until the next tap on the map;
   // tap(): a tap on the map takes a kept route away, unless it is half of a double tap (a zoom); other(): another popup
   // opened (a lake's, a gauge's). draw(r) draws a route (null: none), fit(bounds, r) shows route r whole, close(popup).
   function control(draw, fit, close) {
@@ -779,7 +779,7 @@ const layerLink = {
       },
       closed(popup) {
         if (owner !== popup) return;
-        if (!cur) { clear(); return; }
+        if (!cur || !kept) { clear(); return; }     // kept: the card was closed by its own "show the route"
         setTimeout(() => { if (owner === popup) kept = true; });
       },
       tap() {
@@ -1944,7 +1944,10 @@ window.streamSearch = (function () {
         ev.preventDefault(); openBox();
       }
     });
-    return {start};
+    // the result shown put away (its card was closed): the marker, the isolation and the words
+    const clear = () => { if (!st.q && !marker && !isolated) return;
+      gen++; inp.value = ""; st.q = ""; st.sel = -1; removeMarker(); isolate(null); render(); if (!opened) list.hidden = true; changed(); };
+    return {start, clear};
   }
   // what the link carried: the text in the box (folded), and the result chosen shown again where the view already is
   function start() {
@@ -2250,6 +2253,12 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .fall-card .fall-swim.swim,.fall-card .fall-swim.likely{background:#e3fafc}.fall-card .fall-swim.swim b{color:#0b7285}.fall-card .fall-swim.possible{background:#e3fafc}.fall-card .fall-found{background:#f1f3f5;color:#343a40}.pool-ring{width:22px;height:22px;border-radius:50%;border:3px solid #0c8599;background:rgba(12,133,153,.18);box-shadow:0 0 0 2px #fff}
 .fall-card .fall-note{margin-top:10px;color:#343a40}.fall-card .fall-src{margin-top:6px}
 .drop-card .sh-name img{vertical-align:-3px}.drop-card .drop-pts{margin:8px 0 0;padding-left:18px;color:#343a40}.drop-card .drop-pts li{margin:3px 0}.drop-card .drop-more{margin-top:8px}.drop-card .drop-more summary{cursor:pointer;color:#1971c2}.drop-card .drop-more .dm{margin-top:4px;line-height:1.45}
+#net-note{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(var(--sheet,0px) + 14px);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;background:#fff;color:#1d2329;
+  border-radius:24px;box-shadow:0 2px 12px rgba(0,0,0,.28);padding:4px 6px 4px 16px;min-height:44px;display:flex;align-items:center;gap:10px;font:14px/1.3 system-ui,sans-serif}
+#net-note[hidden],#net-note button[hidden],#net-note:not([hidden])~#shell-hint{display:none}#net-note span{padding-right:10px}
+#net-note button,#err button,.pp .again{flex:none;min-height:44px;border:0;border-radius:22px;background:#1864ab;color:#fff;font:600 14px system-ui,sans-serif;padding:0 16px;cursor:pointer}
+.pp .again{margin:10px 0 4px}
+@media (min-width:641px){#net-note{left:calc(50% + 190px);bottom:60px}}
 #shell-toast{position:fixed;z-index:20;left:50%;transform:translateX(-50%);top:calc(var(--top) + 60px);background:#1d2329;color:#fff;border-radius:18px;padding:8px 14px;font:14px system-ui,sans-serif}
 /* a touch screen: the small buttons of the modules (map_tools, map_gauges, map_specs, offline) a fingertip high */
 @media (pointer:coarse){.shell .mt-btns button,.shell .mt-measure .mt-go{min-height:40px;padding-left:14px!important;padding-right:14px!important}
@@ -2505,7 +2514,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       if (e.key !== "Escape" || e.defaultPrevented || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target || {}).tagName || "")) return;
       const lay = $("#layers");
       if (!m.hidden) close();
-      else if (popped) popped.remove();
+      else if (popped) shutCard(popped);
       else if (lay && !lay.classList.contains("min")) { const t = $(".tg", lay); if (t) t.click(); }
     });
     const asel = document.getElementById("areasel");
@@ -3002,6 +3011,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     sync();
   }
 
+  // a card closed by hand (its ×, Escape, dragged down): what it left on the map goes too (map3d.html "card-shut")
+  const cardShut = () => document.dispatchEvent(new Event("card-shut"));
+  const shutCard = pop => { pop.remove(); cardShut(); };
   // ---- a popup as the sheet ----
   function dragSheet(pop, el) {
     const c = $(".maplibregl-popup-content", el), grab = make("div", "sh-grab");
@@ -3022,7 +3034,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       if (y0 == null) return;
       const h = h0 - (e.clientY - y0); y0 = null; el.classList.remove("dragging");
       if (Math.abs(h - h0) < 8) return;
-      if (h < H() * 0.25) pop.remove(); else set(h > H() * 0.72 ? full() : half());
+      if (h < H() * 0.25) shutCard(pop); else set(h > H() * 0.72 ? full() : half());
     };
     grab.addEventListener("pointerup", up); grab.addEventListener("pointercancel", up);
   }
@@ -3031,6 +3043,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     el.classList.add("sh-pop");
     if (popped && popped !== pop) popped.remove();
     popped = pop;
+    const x = $(".maplibregl-popup-close-button", el);
+    if (x) x.addEventListener("click", cardShut);
     document.body.classList.add("pop-open");
     if (info.id === "streams") card(el, info.p, info);
     if (info.id === "falls" || info.id === "unmapped") fallCard(el, info.p, info, pop);
@@ -3089,6 +3103,71 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 })();
 </script>
 <script src="../lib/pmtiles-4.3.0/pmtiles.js"></script>
+<script>// The tile files' requests (*.pmtiles: map_tiles.js, through pmtiles): one that gets nothing for 8 s, or a server
+// error, is dropped and asked again, up to 3 more times; streamsNet.retry() asks all the waiting ones again at once.
+// document hears "streams-net" as their number changes (streamsNet.waiting). It is here and not in lib/, which other
+// areas' pages share.
+window.streamsNet = (function () {
+  const ask = window.fetch.bind(window), QUIET = 8000, TRIES = 3, again = new Set();
+  const net = {waiting: 0, retry: () => [...again].forEach(f => f())};
+  const count = d => { net.waiting += d; document.dispatchEvent(new Event("streams-net")); };
+  async function get(url, o) {
+    const outer = o.signal;
+    let late = 0;                                 // 1 once this request has needed a second try
+    try {
+      for (let n = 0; ; n++) {
+        const c = new AbortController();
+        let why = "", t = 0, wake = () => {};
+        const quit = () => { c.abort(); wake(); }, redo = () => { why = "again"; quit(); };
+        const arm = () => { clearTimeout(t); t = setTimeout(() => { why = "slow"; c.abort(); }, QUIET); };
+        if (outer) { if (outer.aborted) quit(); else outer.addEventListener("abort", quit); }
+        again.add(redo);
+        try {
+          arm();
+          const r = await ask(url, Object.assign({}, o, {signal: c.signal}));
+          if (r.status >= 500 || r.status === 429) throw new Error("Bad response code: " + r.status);
+          // the whole file where a part was asked for: handed on unread, pmtiles refuses it (map_tiles.js asks again)
+          const m = /bytes=(\d+)-(\d+)/.exec(new Headers(o.headers).get("range") || ""), len = r.headers.get("content-length");
+          if (r.status === 200 && m && (!len || +len > m[2] - m[1] + 1)) { c.abort(); return new Response(null, {status: 200, headers: r.headers}); }
+          const parts = [], rd = r.body && r.body.getReader();
+          while (rd) { const {done, value} = await rd.read(); if (done) break; parts.push(value); arm(); }
+          return new Response(new Blob(parts), {status: r.status, headers: r.headers});
+        } catch (e) {
+          clearTimeout(t);
+          if (outer && outer.aborted) throw e;
+          if (why === "again") { n = -1; continue; }
+          if (n >= TRIES || navigator.onLine === false) throw why === "slow" ? new Error("No answer in " + QUIET / 1000 + " s") : e;
+          if (!late) count(late = 1);
+          await new Promise(ok => { wake = ok; setTimeout(ok, 500 * 2 ** n * (1 + Math.random() / 2)); });
+          if (outer && outer.aborted) throw e;
+          if (why === "again") n = -1;
+        } finally {
+          clearTimeout(t); again.delete(redo);
+          if (outer) outer.removeEventListener("abort", quit);
+        }
+      }
+    } finally { if (late) count(-1); }
+  }
+  window.fetch = (u, o) => typeof u === "string" && /\.pmtiles$/.test(u) ? get(u, o || {}) : ask(u, o);
+  // pmtiles keeps the promise of a file's header and directories, a failed one too, and gives it to every later ask: a
+  // failed one is dropped, so the next ask fetches it
+  const P = window.pmtiles && pmtiles.SharedPromiseCache.prototype;
+  const forget = (fn, map, key) => {
+    const old = P[fn];
+    P[fn] = function (...a) {
+      const p = old.apply(this, a), k = key(...a), hit = this[map].get(k);
+      p.catch(() => { if (this[map].get(k) === hit) this[map].delete(k); });
+      return p;
+    };
+  };
+  if (P) {
+    forget("getHeader", "cache", f => f.getKey());
+    forget("getDirectory", "cache", (f, at, len, h) => `${f.getKey()}|${h.etag || ""}|${at}|${len}`);
+    forget("invalidate", "invalidations", f => f.getKey());
+  }
+  return net;
+})();
+</script>
 <script src="../lib/streams/map_tiles.js"></script>
 <style>
   html, body, #map { margin: 0; height: 100%; }
@@ -4695,15 +4774,25 @@ window.streamSpecs = (function () {
   </div>
 </div>
 <script>
-StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map's data, then this
-  if (!window.maplibregl || !window.MAP3D) {
+// the map's data slow or missing: a line that says so, with a button that asks for it again
+const mapBoot = {done: false, t: 0,
+  say(text, again) {
     const e = document.getElementById("err");
+    e.innerHTML = '<p role="status"></p>' + (again ? '<button type="button">Try again</button>' : "");
+    e.firstChild.textContent = text;
+    document.querySelectorAll("body > [role=alert]").forEach(q => q.remove());     // load.js's note of the same
     e.style.display = "block";
-    e.innerHTML = !window.MAP3D
-      ? "map3d_data.js is missing. Re-run <code>06_map.py</code>; keep this page next to it."
-      : "Couldn't load MapLibre from the site's lib/ folder: it sits next to the area's folder.";
-    return;
-  }
+    if (again) e.querySelector("button").onclick = () => { this.say("Loading the map…"); StreamsLoad(["map3d_core.js"], this.run); this.watch(); };
+  },
+  watch() { clearTimeout(this.t); this.t = setTimeout(() => { if (!this.done) this.say("The map is slow to load.", true); }, 12000); }};
+mapBoot.watch();
+StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/load.js: the map's data, then this
+  if (mapBoot.done) return;                      // a first try that came in after "Try again"'s
+  clearTimeout(mapBoot.t);
+  if (!window.maplibregl) return mapBoot.say("Couldn't load MapLibre from the site's lib/ folder: it sits next to the area's folder.");
+  if (!window.MAP3D) return mapBoot.say("The map's data didn't load.", true);
+  mapBoot.done = true;
+  document.getElementById("err").style.display = "none";
   const D = window.MAP3D;
   // the 2D map is this page flat (06_map.py writes it as stream_map.html with window.MAP_FLAT set, 2026-11-30: the user
   // moved the 2D map to MapLibre): no terrain or tilt, OpenTopoMap among the base maps, a switch for the terrain
@@ -4931,6 +5020,35 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   let started = false;
   map.once("load", () => { started = true; });
   map.on("error", e => { console.error(e && e.error ? e.error : e); if (!started) map.triggerRepaint(); });
+  // the streams' loading, in a line over the map: loading, slow (being asked again) or failed, with "Reload streams",
+  // which asks again without reloading the page. Failed: a tile or its file neither came nor was saved for offline
+  const net = document.createElement("div");
+  net.id = "net-note"; net.hidden = true; net.setAttribute("role", "status");
+  net.innerHTML = '<span></span><button type="button">Reload streams</button>';
+  document.body.appendChild(net);
+  const lost = new Set(), t0 = performance.now();
+  let drawn = false;
+  const netNote = () => {
+    const slow = streamsNet.waiting > 0;
+    const text = lost.size ? navigator.onLine === false ? "You're offline, and some of this area isn't saved" : "Some of the map didn't load"
+      : slow ? "The map is slow to load. Trying again…" : !drawn && performance.now() - t0 > 1200 ? "Loading streams…" : "";
+    if (net.firstChild.textContent !== text) net.firstChild.textContent = text;
+    net.lastChild.hidden = !lost.size && !slow;
+    net.hidden = !text;
+  };
+  setTimeout(netNote, 1300);
+  document.addEventListener("streams-net", netNote);
+  const OURS = ["vt", "landvt", "relief"];
+  map.on("error", e => { if (OURS.includes(e.sourceId) && !(e.error && e.error.name === "AbortError")) { lost.add(e.sourceId); netNote(); } });
+  map.on("sourcedata", e => { if (e.sourceId === "vt" && e.isSourceLoaded && e.tile && !drawn) { drawn = true; netNote(); } });
+  const reload = () => {
+    streamsNet.retry();
+    lost.forEach(id => { const q = map.getSource(id); if (q && q.setUrl) q.setUrl(q.url); });
+    if (lost.has("vt")) drawn = false;
+    lost.clear(); netNote();
+  };
+  net.lastChild.onclick = reload;
+  window.addEventListener("online", () => { if (lost.size) reload(); });
   if (FLAT) map.touchZoomRotate.disableRotation();
   // ---- the mouse wheel: one kind and one direction a gesture (the user, 2026-12-02: "sometimes when im scrolling in 3d
   // while holding control my mouse randomly reverses direction") ----
@@ -6173,27 +6291,31 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     document.addEventListener("popup-grow", () => { if (!narrow()) fitDesk(); else if (popped && popped.isOpen()) place(); });
     // What a tap or click is on. A mouse points to the pixel: the feature within 4 px. A fingertip covers ~40 px and
     // a creek is a 1-3 px line, so a tap looked 4 px round missed most creeks (it opened nothing, or the land or
-    // wilderness area under the creek): on a touch screen it looks 4, then 10, then 16 px round, the nearest ring with
-    // something in it winning, and within 10 px a line or a point (a creek, a trail, a fall, a gauge) wins over an
+    // wilderness area under the creek): on a touch screen it looks 4, then 10, 16 and 22 px round (a mouse 4, then 12),
+    // the nearest ring with something in it winning, and within 10 px a line or a point (a creek, a trail, a fall, a gauge) wins over an
     // area it lies in.
     const coarse = matchMedia("(pointer: coarse)").matches;
     const pick = pt => {
       let area = null;
-      for (const r of coarse ? [4, 10, 16] : [4]) {
+      for (const r of coarse ? [4, 10, 16, 22] : [4, 12]) {
         const fs = map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], {layers: hoverIds});
         const f = fs.find(x => x.layer.type !== "fill");
+        // of several lines, the nearest (it was the one drawn on top)
+        if (f && f.layer.type === "line") return (nearestOn(fs.filter(x => x.layer.type === "line"), pt) || {q: f}).q;
         if (f) return f;
         area = area || fs[0] || null;
         if (area && r >= 10) return area;
       }
       return area;
     };
+    document.addEventListener("card-shut", () => { openSeq++; tip.remove(); setHover(null); if (search && search.clear) search.clear(); });
     let openSeq = 0;     // the popup asked for last (openAt): a record that comes in after a newer tap is dropped
     map.on("click", e => {
       pending = null; tip.remove(); setHover(null);
       openSeq++;
       if (window.mapTools && mapTools.measuring()) return;      // a tap adds a measuring point (map_tools.js)
       let f = pick(e.point);
+      const shut = !!document.querySelector(".maplibregl-popup") || !!focus || !!iso;     // a tap that only puts something away
       // A drainage in focus (the list) or a search result's (map_search.js; its own tap handler ends the isolation outside
       // the drainage: inside() above). The user 2026-12-02: "when i click on the drainage i want the ability to click on
       // the streams within that drainage too". A tap outside the focus ends it (and opens what it is on). Inside, zoomed
@@ -6204,13 +6326,13 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
         if (at !== null && at !== focus) { focus = fork = null; restyle(); }
       }
       // Zoomed out (below 10) the small creeks are drawn only by streams-lo, whose lines carry no record, anywhere on the
-      // map (the overview, 2026-12-02: "make it general"): a tap whose nearest line within its reach (16 px a finger, 6 a
+      // map (the overview, 2026-12-02: "make it general"): a tap whose nearest line within its reach (22 px a finger, 12 a
       // mouse) is one of them zooms to that creek and opens its card, a creek of the drainage in focus or isolated where
       // there is one. A point (a fall, a gauge), a lake under the tap or a line nearer wins as before.
       const held = iso ? iso.d : focus;
       if (map.getZoom() < 10 && map.getLayer("streams-lo") && (!f || !["symbol", "circle"].includes(f.layer.type) && !(["lakes", "lake-depth"].includes(f.layer.id) &&
           map.queryRenderedFeatures([[e.point.x - 1, e.point.y - 1], [e.point.x + 1, e.point.y + 1]], {layers: ["lakes"]}).length))) {
-        const R = coarse ? 16 : 6, box = pt => [[pt.x - R, pt.y - R], [pt.x + R, pt.y + R]];
+        const R = coarse ? 22 : 12, box = pt => [[pt.x - R, pt.y - R], [pt.x + R, pt.y + R]];
         const lo = nearestOn(map.queryRenderedFeatures(box(e.point), {layers: ["streams-lo"]})
           .filter(q => !held || q.properties.d === held), e.point);
         const fl = f && f.layer.type === "line" ? nearestOn([f], e.point) : null;
@@ -6230,7 +6352,11 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
         }
       }
       // where nothing else is, with the cell coverage layer on: each carrier's signal there (map_coverage.js)
-      if (!f && !(f = window.cellSpot ? cellSpot() : null)) return;
+      if (!f && !(f = window.cellSpot ? cellSpot() : null)) {
+        if (!shut && window.mapShell && mapShell.on)
+          mapShell.toast(!drawn || lost.has("vt") ? "The streams here haven't loaded yet" : "No creek right there. Tap closer to a line.");
+        return;
+      }
       // a depth contour opens its lake's popup when the lakes are shown: over a deep lake the lines cover much of it
       if (f.layer.id === "lake-depth") f = map.queryRenderedFeatures(e.point, {layers: ["lakes"]})[0] || f;
       // a waterfall or an unmapped find opens at its icon's own point, not where the finger touched: its card's link to
@@ -6251,6 +6377,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       // had (no connection, not saved) opens a short popup that says so; it did nothing but log the error.
       if (tl && !p.__full) {
         const s = ++openSeq;
+        setTimeout(() => { if (s === openSeq && window.mapShell && mapShell.on) mapShell.toast("Loading its details…"); }, 900);
         StreamsTiles.full(tl, p, fid).then(q => { if (s === openSeq) openAt(lngLat, point, id, Object.assign(q, {__full: 1}), fid); },
           e => { console.error(e); if (s === openSeq) openAt(lngLat, point, id, Object.assign({}, p, {__full: 1, __err: 1}), fid); });
         return;
@@ -6259,7 +6386,8 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       // drop and gauge popups are HTML built by 06_map.py from our own data
       const html = p.__err ? `<div class="pp"><b>${esc(p.n || p.name || (id === "streams" ? "Unnamed creek" : "This place"))}</b>` +
           (id === "streams" && p.d ? `<div class="dw">${where(p)}</div>` : "") +
-          `<div class="warn" style="margin-top:6px">Couldn't load its details (no connection?). Tap it again to retry.</div></div>`
+          `<div class="warn" style="margin-top:6px">${navigator.onLine === false ? "You're offline, and its details aren't saved." : "Its details didn't load."}</div>` +
+          `<button type="button" class="again">Try again</button></div>`
         : id === "streams" ? streamPop(p) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : (id === "parcels-f" || id === "parcels-pb") ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "barriers" || id === "lakes" || (id === "falls" && p.html)) ? p.html
         : tipHtml(id, p) + (p.u && id.startsWith("poi") ? `<br><a href="${esc(p.u)}" target="_blank">${id === "poi-access" ?
             esc(String(p.src).split(", ")[0]) : "Forest Service"} page ↗</a>` : "");
@@ -6272,6 +6400,8 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
         const ps = new maplibregl.Popup({className: "sh-pop", maxWidth: "none", focusAfterOpen: false})
           .setLngLat(lngLat).setHTML(html + cellHtml).addTo(map);
         closeFirst(ps);
+        const redo = p.__err && ps.getElement().querySelector(".again");
+        if (redo) redo.onclick = () => { const q = Object.assign({}, p); delete q.__err; delete q.__full; ps.remove(); openAt(lngLat, point, id, q, fid); };
         if (id === "streams") streamPopup = ps;
         if (id === "unmapped" && !p.html) p.html = findProfile(p, lngLat);      // its card's link to the creek profile
         mapShell.popup(ps, {id, p, fid, lngLat, point});

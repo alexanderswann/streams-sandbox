@@ -2,6 +2,12 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html); lib/ is untouched. Screens: changelog/2026-12-26-loading.png
+
+- 2026-12-26: closing a card by its ×, Escape or a drag down also takes away its route, the searched creek, its marker and the fading; the route stays only after the card's own Route button (shell shutCard(); map_search clear(); map_routes closed())
+- 2026-12-26: easier taps: a finger reaches 22 px and a mouse 12, the nearest line wins, and a tap on nothing says so (page script pick())
+- 2026-12-26: the map recovers when its files don't load: a request with no answer for 8 s, or a server error, is asked again up to 3 times; a failed file is no longer remembered as failed; a line says loading, slow or failed, with "Reload streams"; a creek's details and the map's first data have "Try again" (streamsNet before map_tiles.js; mapBoot; #net-note)
+
 All six below: docs/lexington_va/stream_map.html and stream_map_3d.html only (central_vt is unchanged). Phone before and after: changelog/2026-12-26-phone.png
 
 - 2026-12-26: a Chat button and a menu line that open the Virginia creek chat in a new tab: a plain link to a private test page on claude.ai, for invited people (page script by the map controls, shell menu())
