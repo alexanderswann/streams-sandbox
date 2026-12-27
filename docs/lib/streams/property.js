@@ -6,7 +6,7 @@
 // Owners come from owners.js, one tapped spot at a time. The log stays in this browser (localStorage), never sent.
 (function () {
   "use strict";
-  const PZ = 13, GRID = 14, LINE = "#b3261e";
+  const PZ = 13, GRID = 14, MAX = 48, LINE = "#b3261e";
   const WV = "https://gis.transportation.wv.gov/arcgis/rest/services/Economic/MapServer/5";
   // west of this the two states' lines both may be on screen: West Virginia is asked only inside its own box
   const inWV = b => b[0] < -77.7 && b[2] > -82.7 && b[3] > 37.2;
@@ -50,13 +50,15 @@
   // (Virginia's layer also holds a few road and river polygons with no parcel number, one of them a county wide: left out)
   const fetchBox = b => Promise.all([pages(owners.LINES, Object.assign({where: "PARCELID IS NOT NULL", outFields: VF}, env(b))).then(l => l.map(f => shape(f, "VA"))),
     inWV(b) ? pages(WV, Object.assign({where: "1=1", outFields: WF}, env(b))).then(l => l.map(f => shape(f, "WV"))) : []]).then(l => l.flat());
-  let pending = 0, failed = false;
+  let pending = 0, failed = false, soon = 0;
   function draw() {
     if (!on || !M.getSource("prop")) return;
     if (M.getZoom() < PZ) return;
     const b = M.getBounds(), want = [];
     for (let x = tx(b.getWest()); x <= tx(b.getEast()); x++) for (let y = ty(b.getNorth()); y <= ty(b.getSouth()); y++) want.push([x, y]);
-    if (want.length > 60) return;                  // a tilted 3D view to the horizon: wait for a closer one
+    // a tilted 3D view reaches to the horizon: the squares nearest the middle of the screen (MAX of them)
+    const c = M.getCenter(), cx = (c.lng + 180) / 360 * 2 ** GRID - .5, cy = ty(c.lat);
+    want.sort((p, q) => Math.hypot(p[0] - cx, p[1] - cy) - Math.hypot(q[0] - cx, q[1] - cy)).splice(MAX);
     const all = new Map();
     want.forEach(([x, y]) => {
       const key = x + ":" + y, sq = squares.get(key);
@@ -66,7 +68,7 @@
       squares.set(key, fetchBox([lon(x), lat(y + 1), lon(x + 1), lat(y)]).then(l => {
         squares.set(key, new Map(l.map(f => [f.properties.k, f])));
         failed = false;
-      }, () => { squares.delete(key); failed = true; }).finally(() => { if (!--pending) { if (failed) say(); draw(); } }));
+      }, () => { squares.delete(key); failed = true; }).finally(() => { if (!--pending && failed) say(); if (!soon) soon = setTimeout(() => { soon = 0; draw(); }, 400); }));
     });
     // shortcut: every square seen stays in memory (about 0.1 MB each), drop the oldest if long sessions get slow
     M.getSource("prop").setData({type: "FeatureCollection", features: [...all.values()]});
