@@ -51,6 +51,8 @@
 <script src="../offline.js"></script>
 
 <script src="../lib/streams/load.js"></script>
+<script src="../lib/streams/owners.js"></script>
+<script src="../lib/streams/property.js"></script>
 <script>// Cell coverage on the map pages (the user, 2026-11-25, a feature of onWater's: where each carrier has signal, to know
 // where to save an offline map before heading out). 11e_coverage.py writes a map's coverage to coverage_data.js
 // (window.CELL): each carrier's 4G LTE or 5G-NR outdoors from the FCC's National Broadband Map, drawn on the FCC's own
@@ -565,7 +567,7 @@ const LAYER_ORDER = [
   "road-paved", "road-graded", "road-high_clearance", "road-4wd", "road-bike", "road-closed", "road-dirt",
   "closures", "closures-fire", "poi-ac", "poi-pk", "poi-th", "trailheads", "trails", "bike",
   // land and fire: who owns the land (map_land.js) first
-  "land", "cpad_restricted", "non_fs_land", "wilderness", "critical_habitat", "fires",
+  "land", "prop", "cpad_restricted", "non_fs_land", "wilderness", "critical_habitat", "fires",
   // the rock under the creeks (11f_bedrock.py)
   "bedrock",
 ];
@@ -1039,6 +1041,11 @@ const layerLink = {
     return row(label, `${text ? esc(text) + " " : ""}<a href="${esc(href)}" target="_blank" rel="noopener">${esc(name || county + " parcel viewer")} ↗</a>` +
                       `<div class="dm">The official parcel map for ${esc(county)}${at ? ", opened at this spot" : ""}</div>`);
   }
+  // the owner is looked up live for the spot tapped, once zoomed in enough to tell parcels apart (lib/streams/property.js)
+  const live = () => !!window.property && !!window.landMap && window.landMap.getZoom() >= property.PZ;
+  // a county's official parcel map by its name in the state's parcel layer ("Lexington City"), opened at the spot
+  window.landRecord = (loc, lat, lon) => { const n = String(loc || "").toLowerCase(), i = D ? D.y.findIndex(c => c && c[0].toLowerCase().replace(/, va$/, "") === n) : -1;
+    return i < 0 ? (loc ? row("Record", `The real estate or land records office of ${esc(loc)}`) : "") : record(i, lat, lon, "Record", ""); };
   // the popup for piece p tapped at lat, lon (both maps)
   function popup(p, lat, lon) {
     if (!D) return `<div class="pp lp"><strong>${swatch(p.c in CLS ? p.c : 3)}${esc((CLS[p.c] || CLS[3]).t)}</strong>` +
@@ -1057,8 +1064,8 @@ const layerLink = {
       (easement ? row("Easement", p.h !== undefined && p.h !== null ? "Held by " + esc(S(p.h)) : "A conservation easement") : "") +
       row("Kind", esc(S(p.d))) + (p.c === 3 && !p.a && !arr(p.g).length ? "" : row("Access", accessText(p))) +
       row("Contact", contact) +
-      (p.c === 3 ? record(p.y, lat, lon, own ? "Record" : "Owner", own ? "" : "Look it up in") : "") +
-      `</table><div class="dm">Names and outlines: ${esc(D.src)}; outlines are approximate, not a survey</div></div>`;
+      (p.c === 3 && !live() ? record(p.y, lat, lon, own ? "Record" : "Owner", own ? "" : "Look it up in") : "") +
+      `</table>${live() ? property.slot(lat, lon, p.c, easement) : p.c === 3 && window.property ? `<div class="dm">Zoom in and tap again to see the parcel and its owner.</div>` : ""}<div class="dm">Names and outlines: ${esc(D.src)}; outlines are approximate, not a survey</div></div>`;
   }
   function tip(p) {
     if (!D) return "";
@@ -1086,7 +1093,7 @@ const layerLink = {
     CLS.map((k, i) => `<div>${swatch(i)}<b>${k.t}</b>: ${k.w}</div>`).join("") +
     `<div>${swatch("pb")}<b>Town, county or other public owner</b>: ${PUB.w}</div>` +
     `<div><svg width="15" height="11" style="vertical-align:-1px;margin-right:6px"><rect x="1" y="1" width="13" height="9" fill="none" stroke="${FLAG}" stroke-width="1.8" stroke-dasharray="3 2"/></svg>No public access or restricted</div>` +
-    `<div class="dm">Owners' names once zoomed in, from county and state records; tap the land for the source</div></div>`;
+    `<div class="dm">Red shading is land not listed as public, not a property line. Turn on Property lines for those. Zoom in and tap for the parcel and its owner, where the county publishes one</div></div>`;
   function showKey(parent, on) {
     if (!parent) return;
     let el = parent.querySelector(".landkey");
@@ -1222,6 +1229,7 @@ const layerLink = {
   // ---- the 3D map (MapLibre): empty sources filled on first use; returns the overlay entry's layers and loader ----
   window.landMaplibre = function (map, D3) {
     if (!((D3 || {}).lbl || {}).land) return null;
+    window.landMap = map;
     const by = vals => ["match", ["get", "c"], 0, vals[0], 1, vals[1], 2, vals[2], vals[3]];
     const pub = col => ["case", ["has", "pb"], col, FLAG];
     const none = () => ({type: "FeatureCollection", features: []});
@@ -1276,7 +1284,7 @@ const layerLink = {
     }
     map.on("zoomend", () => { if (on) fillParcels(); });
     return {
-      ids: ["land", "land-p", "land-o", "land-g", "parcels-pb", "parcels-f", "parcels-o", "land-l", "parcels-l"],
+      ids: ["land", "land-p", "land-o", "land-g", "parcels-pb", "land-l"],
       shown(v) {
         on = v;
         showKey(legend(), v);
@@ -2499,14 +2507,14 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     ["fish", "fish", "Fish", ["best", "wild_trout_waters", "trout", "barriers"], ["critical_habitat"]],
     ["water", "drop", "Water", ["streams", "lakes", "falls", "gauges"], ["basins", "springs", "lake_depth", "G:drops"]],
     ["access", "boot", "Access", ["poi-ac", "poi-pk", "poi-th", "closures", "closures-fire", "trails", "pct"], ["trailheads", "G:roads", "G:trails", "bike", "cell"]],
-    ["land", "tree", "Land", ["land", "cpad_restricted", "non_fs_land", "wilderness"], ["bedrock", "fires"]],
+    ["land", "tree", "Land", ["land", "prop", "cpad_restricted", "non_fs_land", "wilderness"], ["bedrock", "fires"]],
   ];
   // a layer's short name and what must stay in sight beside it; its full text (source, limits) is behind its ⓘ
   const NAMES = {
     streams: ["Streams"], basins: ["Drainage outlines"], lakes: ["Lakes"], lake_depth: ["Lake depths"], best: ["Best remote water", "the orange line: wild score 55 or more"],
     wild_trout_waters: ["Designated trout water"], trout: ["Trout records", "red = none found"], gauges: ["Gauges &amp; releases"],
     barriers: ["Fish barriers"], springs: ["Springs"], falls: ["Waterfalls &amp; pools"], closures: ["Road closures"],
-    "poi-ac": ["Fishing access"], trailheads: ["Approach points"], bike: ["Mountain bike access"], land: ["Land ownership"],
+    "poi-ac": ["Fishing access"], trailheads: ["Approach points"], bike: ["Mountain bike access"], land: ["Land ownership"], prop: ["Property lines", "zoom in to see them"],
     cpad_restricted: ["No public access"], wilderness: ["Wilderness", "no bikes"], fires: ["Fire perimeters"], bedrock: ["Bedrock"],
     cell: ["Cell coverage"], critical_habitat: ["Critical habitat", "not a closure boundary"], relief: ["DEM color relief"],
     "road-paved": ["Paved"], "road-graded": ["Graded dirt"], "road-high_clearance": ["Rough dirt"], "road-4wd": ["Very rough"],
@@ -5564,6 +5572,8 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     }
     const land = window.landMaplibre ? landMaplibre(map, D) : null;
     if (land) ov.push(["land", D.lbl.land, "<span style='color:#e03131'>▨</span>", land.ids, false, land.shown]);
+    const prop = window.propertyMaplibre ? propertyMaplibre(map) : null;      // lib/streams/property.js
+    if (prop) ov.push(["prop", "Property lines", "<span style='color:#b3261e'>▢</span>", prop.ids, false, prop.shown]);
     if (D.fires) {
       src("fires", D.fires);
       map.addLayer({id: "fires", type: "fill", source: "fires", layout: {visibility: "none"},
@@ -6382,7 +6392,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     const routes = window.routesMaplibre ? routesMaplibre(map, D) : null;   // a reach's route (map_routes.js)
     const tip = new maplibregl.Popup({closeButton: false, closeOnClick: false, className: "tip", offset: 12, maxWidth: "300px"});
     const hoverIds = ["poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "unmapped", "gauges", "trout", "barriers", "springs", "trailheads", "closures", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
-                      "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors || {}).flatMap((_, i) => ["drop" + i, "drop" + i + "-pool", "drop" + i + "-link"]), "land", "land-p", "parcels-pb", "parcels-f", "bedrock"]
+                      "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors || {}).flatMap((_, i) => ["drop" + i, "drop" + i + "-pool", "drop" + i + "-link"]), "prop-f", "land", "land-p", "parcels-pb", "bedrock"]
       .filter(id => map.getLayer(id));
     const tipHtml = (id, p) => {
       if (id === "streams") return `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · wild ${p.fs}` +
@@ -6689,6 +6699,9 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     });
     // a feature's popup at a point of the map (point: where it is on the screen); live gauge readings and the trout
     // calendar's gauge line are filled in as it opens (map_gauges.js)
+    // a tap on a property: the land card of the piece of land there, or the parcel alone where no land layer is on
+    const propPop = (pt, ll) => { const q = map.queryRenderedFeatures(pt, {layers: ["land", "land-p"].filter(i => map.getLayer(i))})[0];
+      return q ? landPopup(q.properties, ll.lat, ll.lng) : property.popup(ll.lat, ll.lng); };
     openAt = (lngLat, point, id, p, fid) => {
       // a reach's, a drop's or a lake's whole record first (its detail: map_tiles.js), then its popup
       const tl = id === "streams" ? "streams" : p.dk ? StreamsTiles.layerOf(id) : null;
@@ -6707,7 +6720,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
           (id === "streams" && p.d ? `<div class="dw">${where(p)}</div>` : "") +
           `<div class="warn" style="margin-top:6px">${navigator.onLine === false ? "You're offline, and its details aren't saved." : "Its details didn't load."}</div>` +
           `<button type="button" class="again">Try again</button></div>`
-        : id === "streams" ? streamPop(p) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : (id === "parcels-f" || id === "parcels-pb") ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "barriers" || id === "lakes" || (id === "falls" && p.html)) ? p.html
+        : id === "streams" ? streamPop(p) : id === "prop-f" ? propPop(point, lngLat) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : (id === "parcels-f" || id === "parcels-pb") ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "barriers" || id === "lakes" || (id === "falls" && p.html)) ? p.html
         : tipHtml(id, p) + (p.u && id.startsWith("poi") ? `<br><a href="${esc(p.u)}" target="_blank">${id === "poi-access" ?
             esc(String(p.src).split(", ")[0]) : "Forest Service"} page ↗</a>` : "");
       tip.remove();
