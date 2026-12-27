@@ -2892,8 +2892,13 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
         const ll = new maplibregl.LngLat(...list[+r.dataset.i].ll);
         if (narrow()) { home.classList.remove("open"); setSheet(); }
         M.easeTo({center: ll, zoom: Math.max(M.getZoom(), 14), duration: 700});
-        // the creek under the saved point opens as a tap there would
-        M.once("moveend", () => M.once("idle", () => M.fire("click", {lngLat: ll, point: M.project(ll), originalEvent: new MouseEvent("click")})));
+        // the creek under the saved point opens as a tap there would, once its line is in (15 s on a slow connection)
+        const t0 = Date.now(), open = () => {
+          const pt = M.project(ll), R = 12;
+          if (Date.now() - t0 < 15000 && (M.isMoving() || !M.queryRenderedFeatures([[pt.x - R, pt.y - R], [pt.x + R, pt.y + R]], {layers: ["streams"]}).length)) return setTimeout(open, 300);
+          M.fire("click", {lngLat: ll, point: pt, originalEvent: new MouseEvent("click")});
+        };
+        setTimeout(open, 300);
       }
     };
   }
