@@ -68,7 +68,7 @@ if(only.includes("rest")){
    const sk=A1.filter(i=>SS[i]>0);if(sk.length){const g=sk.reduce((x,i)=>SS[i]>SS[x]?i:x),m=mid[g];e[9]=[SS[g],+m[0].toFixed(5),+m[1].toFixed(5),g];stk++}}
   fs.writeFileSync(out+"names.js.gz",gz(s.slice(0,s.indexOf("{"))+JSON.stringify(o)+";\n"));console.log("names",o.e.filter(e=>e[0]==="s").length,"length off",bad,"best stretch moved",moved,"stocked",stk);
   // the pages key the best stocked score by the creek's point, so its table moves with it; a creek none of whose
-  // stretches has a stocked score (12 did in the page's own table) comes off it
+  // stretches has a stocked score (13 did in the page's own table) comes off it
   const best=new Map(o.e.filter(e=>e[0]==="s").map(e=>[e[3]+","+e[4],e[9]]));let off=0;
   for(const f of["stream_map.html","stream_map_3d.html"]){let h=fs.readFileSync(out+f,"utf8"),n=0;h=h.replace(/(window\.STOCKED_BEST = )(\{.*?\})(;\s*\n)/,(_,a,t,c)=>{const T=JSON.parse(t),m={};for(const k in T.m){const j=mv[k]||k;if(mv[k])n++;if(T.m[k]>0&&!best.get(j)){off++;continue}m[j]=T.m[k]>0?best.get(j)[0]:T.m[k]}T.m=m;return a+JSON.stringify(T)+c});console.log(f,"stocked keys moved",n,"not stocked, taken off",off);off=0;fs.writeFileSync(out+f,h)}}
  // ---- the export: the reaches at 45 or more now

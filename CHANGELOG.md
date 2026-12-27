@@ -10,7 +10,7 @@ Lexington only (docs/lexington_va/). **Data files changed**, at Andrew's request
 
 - 2026-12-27: a new wild trout score. Summer water temperature and drought low flow limit the whole score, a connection to wild trout or cold water moves it, and only surveys, state listings and mapped wild brook trout water confirm a creek. Each score has a label (Confirmed wild trout, Likely, Possible, Unlikely, Not enough data), and the card says why, the limiting factor and what the creek connects to (map_score.js table(); shell card(), ranked())
 - 2026-12-27: Stocked, a list of its own between Proven and Hidden: creeks with a stocked score of 75 or more, opened at their best stocked stretch. Proven is now wild trout only, and Best trout 75+ goes by the wild score when the map shows the better of the two (shell ranked(); streamFilter fishKey(); names.js e[9])
-- 2026-12-27: the page's STOCKED_BEST table gave a stocked score to 12 creeks with none on any stretch (Willis River, Contrary Creek and others); they are off it
+- 2026-12-27: the page's STOCKED_BEST table gave a stocked score to 13 creeks with none on any stretch (Willis River, Contrary Creek and others); they are off it
 - For the pipeline: these files are rewritten from the built ones, so a new build brings the old score back. The settings are in wild-score-build/config.json, and how it works and is rebuilt in wild-score-build/README.md
 
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus two new files, docs/lexington_va/big_trout.js and big_trout_data.js.gz (135 KB); no existing data or tile file changed. Screens: changelog/2026-12-27-big-trout.png
