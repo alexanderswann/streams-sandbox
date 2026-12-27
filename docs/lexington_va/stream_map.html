@@ -551,7 +551,7 @@
 // put each road class in front of the last, so its roads ran backwards. 06_map.py and 14_portable.py inline this file.
 const LAYER_ORDER = [
   // how the 2D map looks (the 3D map has these in its Terrain and Basemap sections)
-  "hillshade", "labels", "relief",
+  "hillshade", "labels", "towns", "ways", "relief",
   // what the maps open with: streams, drainages, the long trail and lakes; the lakes' depths beside them
   "streams", "basins", "pct", "lakes", "lake_depth",
   // fishing
@@ -1238,9 +1238,11 @@ const layerLink = {
     map.addLayer({id: "land", type: "fill", ...src("land"), filter: ["!=", ["get", "c"], 3], layout: vis,
                   paint: {"fill-color": by(CLS.map(k => k.c)), "fill-opacity": by(CLS.map(k => k.f))}});
     map.addLayer({id: "land-p", type: "fill", ...src("land"), filter: ["==", ["get", "c"], 3], layout: vis,
-                  paint: {"fill-pattern": "land-stripes"}});
+                  paint: {"fill-pattern": "land-stripes",       // fainter the closer in: the roads and names stay readable
+                          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 8, 0.55, 10, 0.42, 12, 0.32, 13.5, 0.22]}});
     map.addLayer({id: "land-o", type: "line", ...src("land"), filter: ["!", ["has", "g"]], layout: vis,
-                  paint: {"line-color": by(CLS.map(k => k.e)), "line-width": ["case", ["==", ["get", "c"], 3], 1.4, 1], "line-opacity": 0.9}});
+                  paint: {"line-color": by(CLS.map(k => k.e)), "line-width": ["interpolate", ["linear"], ["zoom"], 9, ["case", ["==", ["get", "c"], 3], 0.7, 1], 12, ["case", ["==", ["get", "c"], 3], 1.4, 1]],
+                          "line-opacity": ["interpolate", ["linear"], ["zoom"], 9, ["case", ["==", ["get", "c"], 3], 0.6, 0.9], 12, 0.9]}});
     map.addLayer({id: "land-g", type: "line", ...src("land"), filter: ["has", "g"], layout: vis,
                   paint: {"line-color": FLAG, "line-width": 1.8, "line-dasharray": [3, 2]}});
     // (a layer of its own in the tiles, at every zoom; without tiles from zoom PZ, as the parcels are)
@@ -2497,6 +2499,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
   // ---- Map layers: the panel's pieces by purpose ----
   // each: its key, icon, name, the layers in sight, and the seldom used, folded under "More"
   const GROUPS = [
+    ["names", "map", "Towns &amp; roads", ["towns", "ways"], []],
     ["fish", "fish", "Fish", ["best", "wild_trout_waters", "trout", "barriers"], ["critical_habitat"]],
     ["water", "drop", "Water", ["streams", "lakes", "falls", "gauges"], ["basins", "springs", "lake_depth", "G:drops"]],
     ["access", "boot", "Access", ["poi-ac", "poi-pk", "poi-th", "closures", "closures-fire", "trails", "pct"], ["trailheads", "G:roads", "G:trails", "bike", "cell"]],
@@ -2504,6 +2507,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
   ];
   // a layer's short name and what must stay in sight beside it; its full text (source, limits) is behind its ⓘ
   const NAMES = {
+    towns: ["Towns"], ways: ["Roads &amp; road names", "dashed = gravel or dirt"],
     streams: ["Streams"], basins: ["Drainage outlines"], lakes: ["Lakes"], lake_depth: ["Lake depths"], best: ["Best remote water", "the orange line: wild score 55 or more"],
     wild_trout_waters: ["Designated trout water"], trout: ["Trout records", "red = none found"], gauges: ["Gauges &amp; releases"],
     barriers: ["Fish barriers"], springs: ["Springs"], falls: ["Waterfalls &amp; pools"], closures: ["Road closures"],
@@ -2578,7 +2582,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     filt.classList.add("sh-filter"); cols.classList.add("sh-cols");
     if (sf) filt.appendChild(sf);
     ["modes", "key", "asof"].forEach(id => { const e = document.getElementById(id); if (e) cols.appendChild(e); });
-    $(".sh-gt", groups[0]).after(...(sf ? [filt] : []), cols);
+    $(".sh-gt", groups.find(g => g.dataset.g === "fish") || groups[0]).after(...(sf ? [filt] : []), cols);
     // the old section heads go; what the offline tool put in the panel moves to the menu
     const ofl = [], after = [...pb.children].slice([...pb.children].indexOf(ov) + 1);
     after.forEach(c => ofl.push(c));
@@ -3417,6 +3421,8 @@ window.streamsNet = (function () {
     font: 700 9px/1 system-ui, sans-serif; vertical-align: -2px; }
   .poi.th { background: #2b8a3e; border-radius: 50%; } .poi.pk { background: #1c7ed6; border-radius: 3px; }
   .poi.ac { background: #0c8599; border-radius: 3px 50% 50% 50%; }
+  .wsym { font: 700 12px/1 "Noto Sans", system-ui, sans-serif; color: #0d1114; }
+  .wsym.r { display: inline-block; width: 18px; height: 4px; border: solid #6d757c; border-width: 1px 0; background: #fff; vertical-align: 3px; }
   .bksym { display: inline-block; width: 16px; height: 6px; border-radius: 3px; vertical-align: 1px;
     background: linear-gradient(90deg, #37b24d 0 33%, #a9e34b 33% 66%, #f03e3e 66%); }
   .seg { display: flex; margin: 7px 0 6px; border: 1px solid #ced4da; border-radius: 6px; overflow: hidden; }
@@ -5218,7 +5224,6 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     // folders are named with hyphens for spaces (no spaces in the site's paths): transformRequest below
     glyphs: new URL("../lib/glyphs/", location.href).href + "{fontstack}/{range}.pbf",
     sources: Object.fromEntries([...BASES.map(([k, , s]) => [k, s]),
-      ["labels", raster(`${ESRI}/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, "Esri", 16)],
       ["dem", DEM], ["hs", {...DEM, maxzoom: 15}]]),
     layers: [
       {id: "bg", type: "background", paint: {"background-color": "#e4ead3"}},
@@ -5521,12 +5526,12 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
 
   // layer ids filled in by the load handler; wireInteraction() (outside it) hovers and clicks them
   const roadCoreIds = [], trailLineIds = [];
+  const wayIds = [], townIds = [];         // the layers of the "Roads & road names" and "Towns" switches
   let ROAD = {};
   let layerPart = () => "";     // the layers for the 2D map's link (buildLayerPanel sets it, wireInteraction uses it)
   let saveState = () => {}, restored = false;   // keeps the address and the storage up to date (wireInteraction)
   let streamPopup = null;       // the stream popup open now (wireInteraction), which "Similar streams" closes
   map.on("load", () => {
-    map.addLayer({id: "labels-ref", type: "raster", source: "labels", paint: {"raster-opacity": 0.55}});
     const src = (id, data) => map.addSource(id, {type: "geojson", data});
     map.addSource("streams", {type: "geojson", data: D.streams, generateId: true,
                               attribution: "USGS NHD · " + ((D.lbl || {}).credits || "TNC Natural Flows · PRISM Group, Oregon State University")});
@@ -5957,6 +5962,152 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       });
     }
 
+    // ---- towns, roads and their names (Andrew, 2026-12-27) ----
+    // From the bottom: land shading, parcel lines, roads, creeks, road names, creek names, towns, pins. Labels never
+    // overlap: the layer further up is placed first, so the names win in that order too, the open card's creek first.
+    // PLACES: a tile file with the towns, the numbered highways and the roads map.pmtiles lacks (hw, xr), and the lines
+    // that shields and road names are written along (sh, rn). null while the site doesn't carry it: the towns are then
+    // the search's (names.js: Census cities, towns and places), and the roads and their names those map.pmtiles has.
+    const PLACES = null;
+    const pinRoom = {};
+    const NOTO = ["Noto Sans Medium"], ink = {"text-color": "#22282e", "text-halo-color": "#fff", "text-halo-width": 1.8};
+    const zoomTo = (...s) => ["interpolate", ["linear"], ["zoom"], ...s];
+    {
+      if (PLACES) map.addSource("places", {type: "vector", url: StreamsTiles.archive(PLACES),
+        attribution: "© <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors, <a href='https://overturemaps.org'>Overture Maps Foundation</a>"});
+      const pl = l => ({source: "places", "source-layer": l});
+      // a thin light line with a soft dark edge; a loose surface (gravel, dirt, a track) is dashed
+      const way = (id, src, filter, minzoom, w, dash, off) => {
+        const wide = add => zoomTo(...w.flatMap(([z, v]) => [z, v + add])), o = off ? {"line-offset": off} : {};
+        map.addLayer({id: id + "-e", type: "line", ...src, minzoom, filter, layout: {"line-join": "round"},
+          paint: {"line-color": "#2b343b", "line-width": wide(1.6), "line-opacity": dash ? 0.45 : 0.7, "line-blur": 0.5, ...o}});
+        map.addLayer({id, type: "line", ...src, minzoom, filter, layout: {"line-join": "round"},
+          paint: {"line-color": "#f6f5f1", "line-width": wide(0), ...o, ...(dash ? {"line-dasharray": [3, 1.8]} : {})}});
+        wayIds.push(id + "-e", id);
+      };
+      const LOCAL = [[10, 0.6], [12, 0.9], [14, 1.5], [16, 2.4]], MAIN = [[5, 0.6], [9, 1], [12, 1.5], [14, 2.1], [16, 3]];
+      if (D.roads) {
+        const off = besideOffset(z => at(LOCAL, z) / 2 + 0.8), rd = {source: "roads"}, C = c => ["in", ["get", "c"], ["literal", c]];
+        way("way-loose", rd, C(["graded", "high_clearance", "4wd", "dirt", "bike"]), PLACES ? 11.5 : 11, LOCAL, true, off);
+        way("way-paved", rd, C(["paved"]), PLACES ? 11.5 : 10, LOCAL, false, off);
+      }
+      if (PLACES) {
+        const loose = ["==", ["get", "d"], 1], firm = ["!", ["has", "d"]], k = ["get", "k"];
+        way("way-more-loose", pl("xr"), ["all", loose, [">", k, 4]], 11.5, LOCAL, true);
+        way("way-more", pl("xr"), ["all", firm, [">", k, 4]], 11.5, LOCAL, false);
+        way("way-county-loose", pl("xr"), ["all", loose, ["==", k, 4]], 9.8, LOCAL, true);
+        way("way-county", pl("xr"), ["all", firm, ["==", k, 4]], 9.8, LOCAL, false);
+        way("way-main", pl("hw"), ["any", ["<=", k, 2], [">=", ["zoom"], 9]], 5, MAIN, false);
+      }
+      // the roads the map colors by condition go with them, under the creeks
+      const ground = (land ? land.ids.filter(id => map.getLayer(id).type !== "symbol") : []).concat(
+        ["non_fs_land", "cpad_restricted", "wilderness", "critical_habitat"].flatMap(id => [id, id + "-o"]));
+      const roads = [...wayIds, ...roadCoreIds.flatMap(id => [id.replace("core", "edge"), id])];
+      const first = ["fork-fill", "streams-lo", "best"].map(id => map.getLayer(id) && id);
+      ground.forEach(id => { if (map.getLayer(id)) map.moveLayer(id, first[0]); });
+      roads.forEach(id => map.moveLayer(id, first[1] || first[2]));
+
+      // ---- names ----
+      const names = PLACES ? pl("rn") : {source: "roads"};
+      roadNames = PLACES ? {source: "places", sourceLayer: "rn", num: "f"} : {source: "vt", sourceLayer: "roads", num: "fs"};
+      // the name, and from zoom 14 its number too: a county route's, a Forest Service road's
+      const num = PLACES ? ["case", ["has", "f"], ["concat", "FR ", ["get", "f"]], ["has", "c"], ["concat", "Rt ", ["get", "c"]], ""]
+                         : ["case", ["has", "fs"], ["concat", "FR ", ["get", "fs"]], ""];
+      const nm = ["coalesce", ["get", "n"], ""], both = ["case", ["any", ["==", nm, ""], ["==", num, ""]], ["concat", nm, num], ["concat", nm, " · ", num]];
+      const along = {"symbol-placement": "line", "text-font": NOTO, "text-max-angle": 35, "text-padding": 4,
+                     "text-pitch-alignment": "viewport", "text-letter-spacing": 0.01};
+      // close in, along the line and repeated; further out, once in the middle of the line. MapLibre leaves a name out where
+      // the line is too short for it at the text's size at zoom 18: the small size there keeps the streets' names at 13.5
+      // a: the name with St, Rd ... for a street too short for the whole
+      const short = ["coalesce", ["get", "a"], nm];
+      const roadName = (id, filter, minzoom, size) => {
+        map.addLayer({id, type: "symbol", ...names, minzoom, maxzoom: 14, filter,
+          layout: {...along, "symbol-placement": "line-center", "text-size": zoomTo(12, 11, 14, 11.5, 18, 6), "symbol-sort-key": ["coalesce", ["get", "k"], 5],
+                   "text-field": ["case", ["==", nm, ""], num, short]}, paint: ink});
+        map.addLayer({id: id + "-near", type: "symbol", ...names, minzoom: 14, filter,
+          layout: {...along, "text-field": ["step", ["zoom"], ["case", ["all", ["has", "a"], ["!=", nm, ""]], short, both], 15, both], "text-size": size,
+                   "symbol-spacing": 420, "symbol-sort-key": ["coalesce", ["get", "k"], 5]}, paint: ink});
+        wayIds.push(id, id + "-near");
+      };
+      const named = ["any", ["has", "n"], ["has", PLACES ? "f" : "fs"]];
+      const size = zoomTo(12, 11, 14, 12, 16, 13.5);
+      if (PLACES) {
+        roadName("way-names", ["all", named, [">", ["get", "k"], 4]], 12.6, size);
+        roadName("way-names-main", ["all", named, ["<=", ["get", "k"], 4]], 11.5, size);
+        // route shields: drawn here (no picture files), the number written on them
+        const sign = (key, w, draw) => { const c = document.createElement("canvas"), x = c.getContext("2d"); c.width = w * 3; c.height = 60; x.scale(3, 3);
+          x.lineJoin = "round"; draw(x, w); map.addImage(key, x.getImageData(0, 0, c.width, 60), {pixelRatio: 3}); };
+        const badge = (x, w, fill, line) => { x.beginPath(); x.moveTo(w / 2, 1); x.quadraticCurveTo(w * .75, 4, w - 3, 2); x.quadraticCurveTo(w + 1, 11, w - 5, 15);
+          x.quadraticCurveTo(w * .7, 17.5, w / 2, 19); x.quadraticCurveTo(w * .3, 17.5, 5, 15); x.quadraticCurveTo(-1, 11, 3, 2); x.quadraticCurveTo(w * .25, 4, w / 2, 1);
+          x.closePath(); x.fillStyle = fill; x.fill(); x.strokeStyle = line; x.lineWidth = 1.3; x.stroke(); };
+        [[1, 20], [2, 24], [3, 30], [4, 38]].forEach(([n, w]) => {
+          sign("sh-i" + n, w, (x, w) => { badge(x, w, "#1f4e9e", "#fff"); x.save(); x.clip(); x.fillStyle = "#b3202c"; x.fillRect(0, 0, w, 5.5); x.restore(); });
+          sign("sh-us" + n, w, (x, w) => badge(x, w, "#fff", "#1d1d1f"));
+          sign("sh-va" + n, w, (x, w) => { x.beginPath(); x.moveTo(1.5, 2); x.lineTo(w - 1.5, 2); x.lineTo(w - 1.5, 9); x.quadraticCurveTo(w - 3, 16, w / 2, 19);
+            x.quadraticCurveTo(3, 16, 1.5, 9); x.closePath(); x.fillStyle = "#fff"; x.fill(); x.strokeStyle = "#1d1d1f"; x.lineWidth = 1.3; x.stroke(); });
+          sign("sh-wv" + n, w, (x, w) => { x.fillStyle = "#fff"; x.strokeStyle = "#1d1d1f"; x.lineWidth = 1.3; x.fillRect(1, 1, w - 2, 18); x.strokeRect(1, 1, w - 2, 18); });
+        });
+        const base = ["match", ["get", "s"], ["us", "usb", "usa"], "us", ["va", "vab"], "va", ["get", "s"]];
+        const text = ["concat", ["get", "r"], ["match", ["get", "s"], ["usb", "vab"], "B", "usa", "A", ""]];
+        map.addLayer({id: "way-shields", type: "symbol", ...pl("sh"), minzoom: 6.5,
+          filter: ["any", ["in", ["get", "s"], ["literal", ["i", "us"]]], [">=", ["zoom"], 9.5]],
+          layout: {"symbol-placement": "line", "symbol-spacing": 260, "icon-image": ["concat", "sh-", base, ["to-string", ["min", 4, ["length", text]]]],
+                   "text-field": text, "text-font": NOTO, "text-size": 10.5, "icon-rotation-alignment": "viewport", "text-rotation-alignment": "viewport",
+                   "icon-pitch-alignment": "viewport", "text-pitch-alignment": "viewport", "icon-padding": 6,
+                   "symbol-sort-key": ["match", ["get", "s"], "i", 0, "us", 1, 2]},
+          paint: {"text-color": ["match", ["get", "s"], "i", "#fff", "#1d1d1f"]}});
+        wayIds.push("way-shields");
+      } else roadName("way-names", named, 12, size);
+      // the open card's creek: its own name, the roads that cross it and the one its parking is on (nameCrossings)
+      map.addSource("crossings", {type: "geojson", data: {type: "FeatureCollection", features: []}});
+      map.addLayer({id: "crossings", type: "symbol", source: "crossings",
+        layout: {"text-field": ["get", "t"], "text-font": NOTO, "text-size": 12.5, "text-max-width": 12, "text-padding": 3, "symbol-sort-key": ["get", "r"],
+                 "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.7, "text-justify": "auto"},
+        paint: {...ink, "text-halo-color": "#fff6d6", "text-halo-width": 2.2}});
+      wayIds.push("crossings");
+      {
+        if (!PLACES) {
+          map.addSource("towns", {type: "geojson", data: {type: "FeatureCollection", features: []}});
+          // (its cities and towns come largest first: that place in the list stands for their size, p)
+          streamSearch.names().then(E => { const T = E.filter(e => e[0] === "c");
+            map.getSource("towns").setData({type: "FeatureCollection", features: T.map((e, i) => ({type: "Feature",
+              properties: {n: e[1], k: {City: 1, Town: 2}[e[2].split(",")[0]] || 3, p: T.length - i}, geometry: {type: "Point", coordinates: [e[3], e[4]]}}))}); }, () => {});
+        }
+        // k: 1 a city or larger town, 2 a town, 3 a community, 4 a neighborhood; p: its people
+        const k = ["get", "k"], big = [">=", ["coalesce", ["get", "p"], 0], PLACES ? 15000 : 315];
+        map.addLayer({id: "towns", type: "symbol", ...(PLACES ? pl("places") : {source: "towns"}), minzoom: 6,
+          filter: ["step", ["zoom"], ["all", ["==", k, 1], big], 7.5, ["==", k, 1], 9, ["<=", k, 2], 9.7, ["<=", k, 3], 12.5, true],
+          layout: {"text-field": ["get", "n"], "text-font": NOTO, "text-max-width": 8, "text-padding": 5,
+                   "text-size": ["interpolate", ["linear"], ["zoom"], 7, ["match", k, 1, ["case", big, 14, 12.5], 11], 10, ["match", k, 1, ["case", big, 18, 16.5], 2, 14, 12.5],
+                                 14, ["match", k, 1, ["case", big, 22, 20], 2, 17, 3, 14.5, 12.5]],
+                   "symbol-sort-key": ["-", ["*", k, 1e6], ["coalesce", ["get", "p"], 0]],
+                   "text-variable-anchor": ["center", "top", "bottom", "left", "right"], "text-radial-offset": 0.8},
+          paint: {"text-color": ["match", k, 4, "#3d454c", "#0d1114"], "text-halo-color": "#fff", "text-halo-width": 2.2}});
+        townIds.push("towns");
+      }
+      map.addLayer({id: "creek-name-open", type: "symbol", source: "creek-lines", minzoom: 9, filter: ["boolean", false],
+        layout: {...map.getStyle().layers.find(l => l.id === "creek-names").layout, "text-size": 14},
+        paint: {"text-color": ["get", "lc"], "text-halo-color": "#fff", "text-halo-width": 2.2}});
+      // the pins keep names off themselves: a clear square under each (the dots don't take part in placing labels)
+      map.addImage("clear", {width: 1, height: 1, data: new Uint8Array(4)});
+      const room = (id, source, filter, minzoom, px) => map.addLayer({id, type: "symbol", source, minzoom, ...(filter ? {filter} : {}),
+        layout: {"icon-image": "clear", "icon-allow-overlap": true, "icon-padding": px}});
+      if (D.parking) [["poi-pk", "parking", 12], ["poi-th", "trailhead", 11], ["poi-ac", "access", 11]].forEach(([o, k, z]) => {
+        room("room-" + o, "pois", ["==", ["get", "k"], k], z, 9); pinRoom[o] = "room-" + o; });
+      if (D.falls) { room("room-falls", "falls", fallFilter, 0, 8); pinRoom.falls = "room-falls"; }
+      map.addSource("pins-at", {type: "geojson", data: {type: "FeatureCollection", features: []}});
+      room("room-pins", "pins-at", null, 0, 13);
+      // from the bottom: the land's names, road names, shields, creek names, the towns, the open creek's, the pins' room
+      const creek = ["flab", "dlab", "creek-names"], land2 = land ? land.ids.filter(id => map.getLayer(id).type === "symbol") : [];
+      const nameIds = wayIds.filter(id => /^way-(names|shields)/.test(id)), local = nameIds.filter(id => /^way-names(-near)?$/.test(id));
+      const top = [...land2, ...local, ...creek, ...nameIds.filter(id => !local.includes(id)), "crossings", "towns", "creek-name-open",
+                   "poi-parking", "poi-trailhead", "poi-access", "poi-ac-text", "poi-text", ...Object.values(pinRoom), "room-pins"];
+      top.forEach(id => { if (map.getLayer(id)) map.moveLayer(id); });
+      ov.forEach(o => { if (pinRoom[o[0]]) o[3].push(pinRoom[o[0]]); });
+      ov.push(["towns", "Towns and place names. The two topo maps print their own, so these stay off there", "<span class='wsym'>Aa</span>", townIds, true],
+              ["ways", "Roads and their names, dashed where the road is gravel or dirt. The two topo maps print their own, so these stay off there", "<span class='wsym r'></span>", wayIds, true]);
+    }
+
     new maplibregl.Marker({color: "#0b5068"}).setLngLat([D.home.lon, D.home.lat])
       .setPopup(new maplibregl.Popup({offset: 25}).setText("Start: " + D.home.label)).addTo(map);
 
@@ -6027,6 +6178,52 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     if (window.mapShell) mapShell.init({map, D, FLAT, open: (...a) => openAt && openAt(...a)});
   });
 
+  // the marks that are page elements (home, the list's pins, the search's, my location) keep names off themselves: a point
+  // under each for the "room-pins" layer
+  let pinned = "";
+  function pinRooms() {
+    const c = map.getContainer().getBoundingClientRect(), at = [...document.querySelectorAll(".maplibregl-marker")].map(e => {
+      const r = e.getBoundingClientRect(); return r.width ? map.unproject([r.left + r.width / 2 - c.left, r.top + r.height / 2 - c.top]).toArray().map(v => +v.toFixed(5)) : null; }).filter(Boolean);
+    const s = JSON.stringify(at);
+    if (s !== pinned) { pinned = s; map.getSource("pins-at").setData({type: "FeatureCollection", features: at.map(p => ({type: "Feature", properties: {}, geometry: {type: "Point", coordinates: p}}))}); }
+  }
+  // the open card's creek: the roads that cross it, each named where it does (once in half a mile), and the road its parking
+  // is on (the start of its route). Only names the data has; from the tiles loaded, so more come as the map moves
+  let roadNames = null, crossed = "";      // roadNames: {source, sourceLayer, num}, set with the layers
+  function nameCrossings() {
+    const out = [], put = (t, c, r) => { if (!out.some(o => o.t === t && Math.hypot((o.c[0] - c[0]) * 0.79, o.c[1] - c[1]) < 0.007)) out.push({t, c, r}); };
+    const parts = f => f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.type === "MultiLineString" ? f.geometry.coordinates : [];
+    if (sel && roadNames && map.getZoom() >= 10) {
+      const roads = map.querySourceFeatures(roadNames.source, {sourceLayer: roadNames.sourceLayer, filter: ["any", ["has", "n"], ["has", roadNames.num]]});
+      const text = p => [p.n, p[roadNames.num] ? "FR " + p[roadNames.num] : p.c && /^\d+$/.test(p.c) ? "Rt " + p.c : ""].filter(Boolean).join(" · ");
+      const cell = 0.004, grid = new Map(), key = (x, y) => Math.floor(x / cell) + "," + Math.floor(y / cell);
+      map.querySourceFeatures("vt", {sourceLayer: "streams", filter: selX()}).forEach(f => parts(f).forEach(l => { for (let i = 1; i < l.length; i++) {
+        const s = [l[i - 1], l[i]];
+        for (const k of new Set([key(...s[0]), key(...s[1]), key((s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2)])) (grid.get(k) || grid.set(k, []).get(k)).push(s);
+      } }));
+      const id = sel.id, lake = id >= D.tiles.n0, r = StreamsTiles.route(lake, lake ? id - D.tiles.n0 : id), end = r && r.runs.length && r.runs[r.runs.length - 1].ll.slice(-1)[0];
+      let near = null;
+      if (grid.size) roads.forEach(f => parts(f).forEach(l => { for (let i = 1; i < l.length; i++) {
+        const [a, b] = [l[i - 1], l[i]], n = Math.min(50, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / cell * 2)) || 1, ks = new Set();
+        for (let j = 0; j <= n; j++) ks.add(key(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n));
+        for (const k of ks) for (const [c, d] of grid.get(k) || []) {
+          const rx = b[0] - a[0], ry = b[1] - a[1], sx = d[0] - c[0], sy = d[1] - c[1], q = rx * sy - ry * sx;
+          if (!q) continue;
+          const t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / q, u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / q;
+          if (t >= 0 && t <= 1 && u >= 0 && u <= 1) put(text(f.properties), [a[0] + t * rx, a[1] + t * ry], 1);
+        }
+        if (end) {                         // the named road nearest the parking, within 500 ft
+          const m = 0.79, px = (end[1] - a[0]) * m, py = end[0] - a[1], vx = (b[0] - a[0]) * m, vy = b[1] - a[1];
+          const t = Math.max(0, Math.min(1, (px * vx + py * vy) / (vx * vx + vy * vy || 1))), d2 = Math.hypot(px - t * vx, py - t * vy) * 364000;
+          if (d2 < (near ? near.d : 500)) near = {d: d2, t: text(f.properties), c: [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]};
+        }
+      } }));
+      if (near) { const i = out.findIndex(o => o.t === near.t && Math.hypot((o.c[0] - near.c[0]) * 0.79, o.c[1] - near.c[1]) < 0.007);
+        if (i >= 0) out.splice(i, 1); out.unshift({t: near.t + "\n(to parking)", c: near.c, r: 0}); }
+    }
+    const s = JSON.stringify(out);
+    if (s !== crossed) { crossed = s; map.getSource("crossings").setData({type: "FeatureCollection", features: out.map(o => ({type: "Feature", properties: {t: o.t, r: o.r}, geometry: {type: "Point", coordinates: o.c}}))}); }
+  }
   let named = "";
   function nameCreeks() {
     if (map.getLayoutProperty("streams", "visibility") === "none" || map.getZoom() < 9) return;
@@ -6051,13 +6248,13 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
         // a point every 14 px or so: a name can't bend round each small meander
         let at = null;
         const pts = line.filter((c, i) => { const p = map.project(c), ok = !at || i === line.length - 1 || Math.hypot(p.x - at.x, p.y - at.y) > 14; if (ok) at = p; return ok; });
-        if (pts.length > 2) out.push({type: "Feature", properties: {n: q.n, o: q.o, lc: q.lc}, geometry: {type: "LineString", coordinates: pts}});
+        if (pts.length > 2) out.push({type: "Feature", properties: {n: q.n, d: q.d, o: q.o, lc: q.lc}, geometry: {type: "LineString", coordinates: pts}});
       });
     });
     const s = map.getZoom().toFixed(2) + JSON.stringify(out.map(f => [f.properties.n, f.geometry.coordinates[0]]));
     if (s !== named) { named = s; map.getSource("creek-lines").setData({type: "FeatureCollection", features: out}); }
   }
-  map.on("idle", () => { if (map.getSource("kept")) { keepSeen(); nameCreeks(); } });
+  map.on("idle", () => { if (map.getSource("kept")) { keepSeen(); nameCreeks(); } if (map.getSource("pins-at")) { pinRooms(); nameCrossings(); } });
   // ---- colour modes + focus ----
   // the fish colours for the half-month chosen under "When" (map_calendar.js): the fish score scaled by how that
   // half-month rates on each creek, as on the 2D map (cm, wm, om beside cf, wf, of: PX above); a reach it can't rate is
@@ -6085,6 +6282,9 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     map.setPaintProperty("like-glow", "line-width", zw("w" + k, 7));
     map.setPaintProperty("iso-glow", "line-width", zw("w" + k, 6));
     map.setFilter("iso-glow", iso && iso.m ? ["all", iso.m, ["!", ["has", "lk"]]] : ["boolean", false]);
+    const open = sel && sel.n ? ["all", ["==", ["get", "n"], sel.n], ["==", ["get", "d"], sel.d]] : ["boolean", false];
+    map.setFilter("creek-names", ["!", open]);       // the open card's creek has its name in a layer of its own, placed first
+    map.setFilter("creek-name-open", open);
     lakePaint();
     map.setPaintProperty("halo", "line-width", zw("w" + k, 2.6));
     if (map.getLayer("streams-lo")) {
@@ -6201,15 +6401,18 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   }, e => console.error(e)));
   function buildLayerPanel(ov) {
     document.getElementById("bases").innerHTML = BASES.map(([k, label], i) =>
-      `<label class="li"><input type="radio" name="base" value="${k}"${i ? "" : " checked"}>${esc(label)}</label>`).join("") +
-      `<label class="li"><input type="checkbox" id="lbl" checked>Place &amp; road labels</label>`;
+      `<label class="li"><input type="radio" name="base" value="${k}"${i ? "" : " checked"}>${esc(label)}</label>`).join("");
     document.querySelectorAll("input[name=base]").forEach(r => r.onchange = () => {
       BASES.forEach(([k]) => map.setLayoutProperty("base-" + k, "visibility", k === r.value ? "visible" : "none"));
       map.setPaintProperty("hillshade", "hillshade-exaggeration", r.value === "gray" ? 0.45 : 0.15);
       baseLabel();
       lakeFilter(lakesShown);      // the small creeks' light outline, on satellite only
+      document.querySelectorAll('input[data-o="towns"], input[data-o="ways"]').forEach(show);
     });
-    document.getElementById("lbl").onchange = e => map.setLayoutProperty("labels-ref", "visibility", e.target.checked ? "visible" : "none");
+    // the topo maps print their own towns, roads and names: ours stay off over them (not the open creek's crossings)
+    const printed = on => { const b = (document.querySelector("input[name=base]:checked") || {}).value;
+      if (on && (b === "topo" || b === "otm")) [...townIds, ...wayIds].forEach(l => { if (l !== "crossings") map.setLayoutProperty(l, "visibility", "none"); }); };
+    ov.forEach(o => { if (o[0] === "towns" || o[0] === "ways") o[5] = printed; });
     // the entries in the order of layer_order.js (06_map.py inlines it), the same on every map: each by its id, a drop
     // class by its name
     const DROP_CLASSES = Object.keys(D.drop_colors || {});
@@ -6221,7 +6424,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     // off or mixed; it turns them all on, or all off when they all are. (map_drainages.js does the same on the 2D map.)
     const GROUPS = [["drops", "All drops &amp; waterfalls", id => /^drop\d+$/.test(id) || id === "falls"],
                     ["trails", "All trails &amp; bike access", id => id === "trails" || id === "bike"],
-                    ["roads", "All roads", id => id.startsWith("road-")]];
+                    ["roads", "Roads by condition", id => id.startsWith("road-")]];
     const groupOf = id => GROUPS.find(([, , t]) => t(id) && ov.filter(x => t(x[0])).length > 1);
     const item = ([id, label, sym, , on]) =>
       `<label class="li"><input type="checkbox" data-o="${id}"${on ? " checked" : ""}><span class="sym">${sym}</span><span>${label}</span></label>`;
@@ -6274,7 +6477,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     const show = cb => {
       const o = ov.find(x => x[0] === cb.dataset.o);
       o[3].forEach(l => map.setLayoutProperty(l, "visibility", cb.checked ? "visible" : "none"));
-      if (o[0] === "streams") map.setLayoutProperty("creek-names", "visibility", cb.checked ? "visible" : "none");
+      if (o[0] === "streams") ["creek-names", "creek-name-open"].forEach(l => map.setLayoutProperty(l, "visibility", cb.checked ? "visible" : "none"));
       if (o[0] === "lakes") lakeFilter(cb.checked);
       if (o[5]) o[5](cb.checked);
     };
@@ -6299,11 +6502,12 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     // labels too), and the base map.
     const radios = [...document.querySelectorAll("input[name=base]")];
     const entries = () => [...document.querySelectorAll("input[data-o]")].map(cb => [keyOf(cb.dataset.o), cb])
-      .concat([["labels", document.getElementById("lbl")]], FLAT ? [["hillshade", document.getElementById("hshade")]] : []);
+      .concat(FLAT ? [["hillshade", document.getElementById("hshade")]] : []);
     document.getElementById("hshade").onchange = e => map.setLayoutProperty("hillshade", "visibility", e.target.checked ? "visible" : "none");
     const baseNow = () => (radios.find(r => r.checked) || {}).value || "";
     const opened = new Map(entries().map(([k, cb]) => [k, cb.checked])), openedBase = baseNow();
     const came = layerLink.parse(location.hash);
+    if (came.off.delete("labels")) ["towns", "ways"].forEach(k => { if (!came.on.has(k)) came.off.add(k); });   // an older link: one switch for both
     const keep = {on: [...came.on].filter(k => !opened.has(k)), off: [...came.off].filter(k => !opened.has(k)),
                   base: radios.some(r => r.value === came.base) ? "" : came.base};
     entries().forEach(([k, cb]) => {
