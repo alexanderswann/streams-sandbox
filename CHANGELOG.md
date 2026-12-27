@@ -2,6 +2,10 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html). Phone: changelog/2026-12-27-first-tip.png
+
+- 2026-12-27: the first-visit tip and the short notes are white on green again; the new look had made their text dark on dark (shell css, #shell-hint, #shell-toast)
+
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html); no data or tile file changed. Phone, on a stand-in satellite picture: changelog/2026-12-27-towns-roads.png
 
 - 2026-12-27: towns are written on the map as text (the search's own Census places, names.js), over the land shading. They were part of Esri's label picture, drawn at 55% as the lowest layer above the base map; that picture is gone, and with it Esri's highway numbers (page script: "towns, roads and their names")
