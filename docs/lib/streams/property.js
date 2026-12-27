@@ -187,7 +187,7 @@
     const alt = num(p.ptm), pid = num(p.pid) || alt, rec = window.landRecord ? landRecord(va ? p.loc : null, c.la, c.lo) : "";
     const lines = va ? `Virginia parcel map (VGIN)${p.upd ? ", updated " + day(p.upd) : ""}` : "West Virginia tax parcels (WVDOT), tax year 2025";
     c.pid = pid || "no number recorded"; c.key = pid ? (va ? p.fips : "WV") + ":" + pid : null; c.loc = va ? p.loc : "West Virginia";
-    el().innerHTML = `<table>${row("Owner", `<span class="prop-own" role="status"><span class="dm">Looking up…</span></span>`)}` +
+    el().innerHTML = `<table>${row(c.k === 3 || c.k == null ? "Owner" : "Owner in county record", `<span class="prop-own" role="status"><span class="dm">Looking up…</span></span>`)}` +
       row("Parcel ID", pid ? `${esc(pid)}${alt && alt !== pid ? ` <span class="dm">(map no. ${esc(alt)})</span>` : ""} <button type="button" class="prop-b sm" data-a="copy">Copy</button>` : "Not recorded") +
       row("Size", `${ac < 10 ? ac.toFixed(1) : Math.round(ac).toLocaleString("en-US")} acres${p.ac ? "" : ` <span class="dm">(measured from the map line)</span>`}`) +
       row(va ? "County" : "State", esc(c.loc)) + rec + row("Lines", `<span class="dm">${lines}</span>`) + `</table>` +
@@ -336,6 +336,20 @@
     });
   }
 
+  // ---- fishing on public land: what the agency asks for, from its own page (read Dec 26, 2026) ----
+  const LIC = "https://dwr.virginia.gov/fishing/regulations/licenses/";
+  const RULES = [
+    [/George Washington and Jefferson/, "In Virginia you need a fishing license and, on most waters here, a National Forest Permit too.", "Virginia DWR", LIC],
+    [/Blue Ridge Parkway/, "A Virginia or North Carolina fishing license covers Parkway waters. Most are single hook, artificial lures only.", "National Park Service", "https://www.nps.gov/blri/planyourvisit/fishing.htm"],
+    [/Department of Wildlife Resources/, "You need a fishing license or a DWR access permit to be here, and a license to fish.", "Virginia DWR", LIC],
+    [/Department of Forestry/, "Fishing takes a license and, at age 16 or older, a State Forest Use Permit. Rules differ by forest.", "Virginia Department of Forestry", "https://dof.virginia.gov/education-and-recreation/state-forests/"],
+    [/Natural Area Preserves/, "Some preserves are open and some aren't. Call before you go.", "Virginia DCR", "https://www.dcr.virginia.gov/natural-heritage/natural-area-preserves/"]];
+  const SHEN = ["", "Fishing here follows park rules as well as Virginia's. Park information: <a href=\"tel:+15409993500\">540-999-3500</a>.", "National Park Service", "https://www.nps.gov/shen/planyourvisit/fishing.htm"];
+  function rules(agency, place) {
+    const r = /^Shenandoah National Park/.test(place || "") ? SHEN : RULES.find(r => r[0].test(agency || ""));
+    return r ? `${r[1]} <a href="${r[3]}" target="_blank" rel="noopener">${r[2]} ↗</a>` : "";
+  }
+
   // ---- asking: how, a letter, and a log ----
   const LOG = "permission-log", STAT = ["Not asked", "Asked", "Yes", "No"];
   const read = () => { try { const o = JSON.parse(localStorage.getItem(LOG)); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
@@ -454,5 +468,5 @@ Landowner's signature: ____________________  Date: __________
 .prop-ask :is(input,select,textarea),.prop-letter :is(input,textarea){display:block;width:100%;box-sizing:border-box;font:400 16px/1.4 inherit;font-family:inherit;padding:8px;border:1px solid #8a979d;border-radius:8px;background:#fff;color:#1b2a30;margin-top:3px}
 .prop-letter{width:min(620px,94vw);max-height:92vh;overflow:auto;border:0;border-radius:14px;padding:16px;box-sizing:border-box;color:#1b2a30}.prop-letter h2{margin:0 0 6px;font-size:20px}.prop-letter::backdrop{background:rgba(0,0,0,.45)}.pp .prop td:first-child{min-width:82px}.prop-row{display:flex;gap:8px;flex-wrap:wrap}`;
   document.head.appendChild(css);
-  window.property = {slot, along, banks, standing, merge, area, letterText, PZ, popup: (la, lo) => `<div class="pp lp"><strong>Property</strong><div class="dw">Who may use this land isn't recorded on this map. Ask the owner first.</div>${slot(la, lo, null)}</div>`};
+  window.property = {slot, rules, along, banks, standing, merge, area, letterText, PZ, popup: (la, lo) => `<div class="pp lp"><strong>Property</strong><div class="dw">Who may use this land isn't recorded on this map. Ask the owner first.</div>${slot(la, lo, null)}</div>`};
 })();

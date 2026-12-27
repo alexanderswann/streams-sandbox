@@ -1051,7 +1051,7 @@ const layerLink = {
       row(own ? "Managed by" : "Manager", esc(S(p.m))) +
       (easement ? row("Easement", p.h !== undefined && p.h !== null ? "Held by " + esc(S(p.h)) : "A conservation easement") : "") +
       row("Kind", esc(S(p.d))) + (p.c === 3 && !p.a && !arr(p.g).length ? "" : row("Access", accessText(p))) +
-      row("Contact", contact) +
+      row("Contact", contact) + (p.c !== 3 && p.a !== "XA" && window.property ? row("To fish here", property.rules(o && o[0], name)) : "") +
       (p.c === 3 && !live() ? record(p.y, lat, lon, own ? "Record" : "Owner", own ? "" : "Look it up in") : "") +
       `</table>${live() ? property.slot(lat, lon, p.c, easement) : p.c === 3 && window.property ? `<div class="dm">Zoom in and tap again to see the parcel and its owner.</div>` : ""}<div class="dm">Names and outlines: ${esc(D.src)}; outlines are approximate, not a survey</div></div>`;
   }
