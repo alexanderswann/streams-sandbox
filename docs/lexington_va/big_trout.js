@@ -59,7 +59,7 @@
 #bt summary{min-height:44px;display:flex;align-items:center;color:var(--river);font-weight:600;cursor:pointer}#bt .bt-m{width:100%;border-collapse:collapse}#bt .bt-m :is(td,th){padding:3px 0;text-align:left;border-top:1px solid #e3e8d8}#bt .bt-m :is(td,th):last-child{text-align:right;white-space:nowrap}#bt caption{text-align:left;font-weight:700}
 #bt .go{min-height:44px;border:1.5px solid var(--spruce);border-radius:22px;background:#fff;color:var(--spruce);font-weight:600;padding:3px 14px 0}
 .rk-pin.shut{border-style:dashed}.bt-on .rk-m:not(.bt-p){display:none}
-@media (min-width:641px){#bt{top:66px;right:auto;width:380px;height:auto;border-radius:0;box-shadow:none;z-index:6}.bt-on #shell-home,.bt-on #shell-tabs{visibility:hidden}}`;
+@media (min-width:641px){#bt{top:72px;right:auto;width:400px;height:auto;border-radius:0;box-shadow:none;z-index:6}.bt-on #shell-home,.bt-on #shell-tabs{visibility:hidden}}`;
   const $ = s => P.querySelector(s);
   const pin = (o, i) => `<span class="rk-pin ${isOpen(o) ? "rk-any" : "rk-gold shut"}">${i + 1}</span>`;
   const sel = (k, what, list) => `<label>${what}<select data-k="${k}">${list.map(([v, t]) => `<option value="${v}"${F[k] === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>`;

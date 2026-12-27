@@ -2,6 +2,13 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus two new files, docs/lexington_va/find_trout.js and find_data.js.gz (390 KB, loaded on the first search); no existing data or tile file changed. Screens: changelog/2026-12-27-find-my-trout.jpg
+
+- 2026-12-27: Find my trout: a button at the top of the Find sheet asks what fish, how far, and proven or hidden, then shows up to three stretches of each, in Virginia, on land recorded as public or open by permit, with a way in that doesn't cross other land. Each has a page: why it ranks, what's unknown, confidence, flow and water temperature with the reading's time, warnings (high or rising water, 68 °F, nesting trout), where to start, parking, and rules with their date. Big browns and rainbows go by the Big Trout score, any trout by the map's own scores. Unlikely water is never shown, and one sighting is not proof
+- 2026-12-27: Log, a fourth tab: a private fishing log kept in the browser only, with export and import (find_trout.js)
+- 2026-12-27: the page's address isn't rewritten while either is open, so a copied link doesn't hold a private spot (page script saveState); the Big Trout panel is as wide as the side panel on a computer
+- For the pipeline: how the data is built is in find-trout-build/README.md, and it goes by this build's stretch ids; the two new files go in the area's offline list
+
 Lexington only (docs/lib/streams/property.js). Phone: changelog/2026-12-26-where-am-i.jpg
 
 - 2026-12-26: the location button now also says which parcel you're on and how far the nearest property line is, or "Too close to tell" when the GPS isn't good enough to say. Your spot stays on the device: the parcel service is asked for the whole square around it, about 1.5 miles wide (whereAmI())
