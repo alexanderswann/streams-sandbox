@@ -2,6 +2,10 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington 2D only (docs/lexington_va/stream_map.html). New data: dwr_streams.js.gz, listed in offline.json. Phone: changelog/2026-12-26-dwr-border.png
+
+- 2026-12-27: a yellow border in place of the white one along the 114 sections of Virginia DWR's stocked / special regulation list on this map, cut where a section starts or ends, with a line in the key; it follows the filters and the fades by zoom (page script: dwr, dwr-part, DWR_W, lakeFilter, restyle, renderKey). Source: DWR TroutApp/MapServer/1, read 2026-12-26. The reach ids are this build's: a new build needs the file made again
+
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus two new files, docs/lexington_va/big_trout.js and big_trout_data.js.gz (135 KB); no existing data or tile file changed. Screens: changelog/2026-12-27-big-trout.png
 
 - 2026-12-27: Big Trout, the top 25: a button over the ranked list opens 25 stretches that could hold a big brown or rainbow, by a score of its own (cold water, connection, holding water, food, steady flow, oxygen, few reports). Each has a confidence label, why, why not, the current flow and the math. A County filter gives the best stretches of each Virginia county that has any scoring 45 or more. Mostly estimates, not proof of fish. Private and unknown land is listed, marked, with no parking or directions; SHOW_PRIVATE at the top of big_trout.js leaves it out. The fish and stocked scores are unchanged
