@@ -6132,7 +6132,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
         const base = ["match", ["get", "s"], ["us", "usb", "usa"], "us", ["va", "vab"], "va", ["get", "s"]];
         const text = ["concat", ["get", "r"], ["match", ["get", "s"], ["usb", "vab"], "B", "usa", "A", ""]];
         map.addLayer({id: "way-shields", type: "symbol", ...pl("sh"), minzoom: 6.5,
-          filter: ["any", ["in", ["get", "s"], ["literal", ["i", "us"]]], [">=", ["zoom"], 9.5]],
+          filter: ["any", ["in", ["get", "s"], ["literal", ["i", "us"]]], [">=", ["zoom"], 10.7]],
           layout: {"symbol-placement": "line", "symbol-spacing": 260, "icon-image": ["concat", "sh-", base, ["to-string", ["min", 4, ["length", text]]]],
                    "text-field": text, "text-font": NOTO, "text-size": 10.5, "icon-rotation-alignment": "viewport", "text-rotation-alignment": "viewport",
                    "icon-pitch-alignment": "viewport", "text-pitch-alignment": "viewport", "icon-padding": 6,
@@ -6157,8 +6157,9 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
         }
         // k: 1 a city or larger town, 2 a town, 3 a community, 4 a neighborhood; p: its people
         const k = ["get", "k"], big = [">=", ["coalesce", ["get", "p"], 0], PLACES ? 15000 : 315];
+        const townsAt = known => ["step", ["zoom"], ["all", ["==", k, 1], big], 7.5, ["==", k, 1], 9, ["<=", k, 2], 9.7, known, 11.5, ["<=", k, 3], 12.5, true];
         map.addLayer({id: "towns", type: "symbol", ...(PLACES ? pl("places") : {source: "towns"}), minzoom: 6,
-          filter: ["step", ["zoom"], ["all", ["==", k, 1], big], 7.5, ["==", k, 1], 9, ["<=", k, 2], 9.7, ["<=", k, 3], 12.5, true],
+          filter: townsAt(["<=", k, 3]),
           layout: {"text-field": ["get", "n"], "text-font": NOTO, "text-max-width": 8, "text-padding": 5,
                    "text-size": ["interpolate", ["linear"], ["zoom"], 7, ["match", k, 1, ["case", big, 14, 12.5], 11], 10, ["match", k, 1, ["case", big, 18, 16.5], 2, 14, 12.5],
                                  14, ["match", k, 1, ["case", big, 22, 20], 2, 17, 3, 14.5, 12.5]],
@@ -6166,6 +6167,10 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
                    "text-variable-anchor": ["center", "top", "bottom", "left", "right"], "text-radial-offset": 0.8},
           paint: {"text-color": ["match", k, 4, "#3d454c", "#0d1114"], "text-halo-color": "#fff", "text-halo-width": 2.2}});
         townIds.push("towns");
+        // the small communities wait until closer in, so the creeks' names have room; those the Census lists come sooner
+        // (not by the name of a city or town: there is a second Blacksburg by Lexington)
+        if (PLACES) streamSearch.names().then(E => map.setFilter("towns", townsAt(["any", ["<=", k, 2], ["all", ["==", k, 3],
+          ["in", ["get", "n"], ["literal", E.filter(e => e[0] === "c" && !/^(City|Town)/.test(e[2])).map(e => e[1]).concat("Natural Bridge", "Raphine")]]]])), () => {});
       }
       map.addLayer({id: "creek-name-open", type: "symbol", source: "creek-lines", minzoom: 9, filter: ["boolean", false],
         layout: {...map.getStyle().layers.find(l => l.id === "creek-names").layout, "text-size": 14},

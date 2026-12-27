@@ -7,6 +7,11 @@ Lexington only (docs/lib/streams/property.js). Phone: changelog/2026-12-26-where
 - 2026-12-26: the location button now also says which parcel you're on and how far the nearest property line is, or "Too close to tell" when the GPS isn't good enough to say. Your spot stays on the device: the parcel service is asked for the whole square around it, about 1.5 miles wide (whereAmI())
 - 2026-12-26: "This view", saved for offline use, keeps the property lines and parcel numbers too, about 50 KB for a country square 1.5 miles wide. Owners' names and addresses are never saved, so looking up an owner still needs a connection (saveLines(), around map_tiles.js saveView)
 
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html); no data or tile file changed
+
+- 2026-12-27: the small communities' names wait until zoom 12.5 in the address, so the creeks' names have room at 11 again; cities, towns and the places the Census lists still show from 10.7, with Natural Bridge and Raphine (page script: townsAt())
+- 2026-12-27: state route shields start at 11.7 in the address, for the same reason; interstates and US routes are as they were (way-shields)
+
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html, docs/lib/streams/property.js), plus two new files, docs/lib/streams/creek.js and docs/lexington_va/creek_facts.js.gz (89 KB, in offline.json). Phone: changelog/2026-12-26-stream-type.jpg
 
 - 2026-12-26: a stream type on every creek card: spring creek, freestone, tailwater, limestone-influenced or unclassified, with its confidence, the evidence and how that type fishes. Also a "Stream type" color choice in colors that color-blind eyes can tell apart, and a filter. It isn't part of any fish score (creek.js; map_filter's "ty")
