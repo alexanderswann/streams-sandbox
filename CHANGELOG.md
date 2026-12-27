@@ -6,6 +6,10 @@ Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html, docs/l
 
 - 2026-12-27: public land's card says what you need to fish there, from the agency's own page: national forest, Shenandoah, Blue Ridge Parkway, state wildlife areas, state forests and natural area preserves (property.js rules()). The county's own owner line there is now called "Owner in county record", so it doesn't read as a second owner
 
+Lexington only (docs/lexington_va data files and offline.json; wild-score-build/build.js)
+
+- 2026-12-27: a correction to the new wild trout score. 687 stretches said "Not enough data" because of a wording mistake in the code and now say "Possible"; 615 scores change, by 28 points at most. The cards no longer call a flow a guess where it is not
+
 Lexington only (docs/lib/streams/creek.js), plus one new file, docs/lexington_va/creek_history.js.gz (23 KB, in offline.json). Phone: changelog/2026-12-26-fish-history.jpg
 
 - 2026-12-26: a History section on every creek card: how many years brook trout were surveyed there or within a mile on the same creek, the catch by year, whether young fish turned up, any clear trend, and the very dry and flood years at a nearby river gauge. 425 survey sites, 1982 to 2020, from the USGS brook trout file; 77 have ten years or more. It says "No long-term data" where there is none, and isn't part of any score (creek.js story())
