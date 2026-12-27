@@ -2,6 +2,11 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html); no data or tile file changed
+
+- 2026-12-27: the small communities' names wait until zoom 12.5 in the address, so the creeks' names have room at 11 again; cities, towns and the places the Census lists still show from 10.7, with Natural Bridge and Raphine (page script: townsAt())
+- 2026-12-27: state route shields start at 11.7 in the address, for the same reason; interstates and US routes are as they were (way-shields)
+
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html, docs/lib/streams/property.js), plus two new files, docs/lib/streams/creek.js and docs/lexington_va/creek_facts.js.gz (89 KB, in offline.json). Phone: changelog/2026-12-26-stream-type.jpg
 
 - 2026-12-26: a stream type on every creek card: spring creek, freestone, tailwater, limestone-influenced or unclassified, with its confidence, the evidence and how that type fishes. Also a "Stream type" color choice in colors that color-blind eyes can tell apart, and a filter. It isn't part of any fish score (creek.js; map_filter's "ty")
