@@ -1,0 +1,10 @@
+// gauge summer temperatures -> Wehrly's three statistics per year, matched to a reach, against the map's estimate
+const fs=require("fs");const {R}=JSON.parse(fs.readFileSync(__dirname+"/../R.json"));const G=JSON.parse(fs.readFileSync(__dirname+"/gt.json"));
+const roll=(o,n)=>{const d=Object.keys(o).sort();let b=null;for(let i=0;i+n<=d.length;i++){if((new Date(d[i+n-1])-new Date(d[i]))/864e5>n*1.1)continue;let s=0;for(let k=0;k<n;k++)s+=o[d[i+k]];b=Math.max(b??-99,s/n)}return b};
+const med=a=>{a=a.filter(x=>x!=null).sort((x,y)=>x-y);return a.length?a[a.length>>1]:null},F=c=>c==null?null:+(c*1.8+32).toFixed(1);
+const near=(x,y)=>{let b=null,bd=.4;for(const r of R)if(Math.abs(r.y-y)<.05&&Math.abs(r.x-x)<.06)for(const l of r.g)for(const p of l){const d=Math.hypot((p[0]-x)*88,(p[1]-y)*111.2);const s=d-(r.a>100?.12:0);if(s<bd){bd=s;b=r}}return b};
+const out=[];for(const id in G){const g=G[id],m=g.d["00003"]||g.d["00008"],x=g.d["00001"],r=near(g.x,g.y);if(!r)continue;const ys=new Set([...Object.keys(m||{}),...Object.keys(x||{})]);const Y=[...ys].map(y=>({y,m7:m&&m[y]?roll(m[y],7):null,x7:x&&x[y]?roll(x[y],7):null,m63:m&&m[y]?roll(m[y],63):null})).filter(o=>o.m63!=null||(o.x7!=null&&Object.keys((x||{})[o.y]||{}).length>60));if(!Y.length)continue;
+ out.push({id,r:r.id,n:r.n,a:r.a,m7:F(med(Y.map(o=>o.m7))),x7:F(med(Y.map(o=>o.x7))),m63:F(med(Y.map(o=>o.m63))),w63:F(Math.max(...Y.map(o=>o.m63??-99))),yrs:Y.map(o=>o.y).join(),est:F(+r.fx.split(" ")[2]),dam:/releases set the flow/.test(r.dq),stat:g.d["00003"]?"mean":g.d["00008"]?"median":"max only"})}
+fs.writeFileSync(__dirname+"/gauge.json",JSON.stringify(out));
+for(const o of out.sort((a,b)=>(a.m63||99)-(b.m63||99)))console.log(o.id.slice(5),o.n,o.a,"m63",o.m63,"worst",o.w63>0?o.w63:"","m7",o.m7,"x7",o.x7,"est",o.est,o.dam?"DAM":"",o.stat,o.yrs);
+const e=out.filter(o=>o.m63&&!o.dam).map(o=>o.m63-o.est);const mu=e.reduce((a,b)=>a+b,0)/e.length;console.log("undammed n",e.length,"bias",mu.toFixed(2),"sd",Math.sqrt(e.reduce((a,b)=>a+(b-mu)**2,0)/e.length).toFixed(2));

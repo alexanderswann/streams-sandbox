@@ -1,0 +1,52 @@
+{
+  "_read_me": "Every threshold and weight of the wild trout score. basis: 'published' = from the cited source; 'measured' = fitted to records on this map; 'estimate' = my judgment, adjust freely. How to rebuild: README.md",
+  "temperature": {
+    "summer_mean_limit_F": {"value": {"brook": 69.8, "brown": 69.8, "rainbow": 69.8}, "basis": "published", "source": "Wehrly, Wang & Mitro 2007, doi 10.1577/T06-163.1: 63-day mean 21.0 C, the same for brook and brown trout. Rainbow is borrowed from brown: no published 63-day limit found (estimate)."},
+    "weekly_mean_limit_F": {"value": {"brook": 72.3, "brown": 75.4, "rainbow": 75.2}, "basis": "published", "source": "Eaton et al. 1995, Fisheries 20(4), as quoted by later papers: 22.4, 24.1 and 24.0 C. The original table was not seen."},
+    "weekly_above_summer_F": {"value": 2.9, "basis": "measured", "source": "Median gap between the warmest 7 days and the warmest 63 days at this map's USGS gauges; turns the weekly limit into one for the summer estimate."},
+    "estimate_error_F": {"value": 3.2, "basis": "measured", "source": "The map's own leave-one-out error for this estimate, 1.775 C (streams/scripts/watertemp.py)."},
+    "grab_sample_spread_F": {"value": 3.6, "basis": "estimate", "note": "Spread of single July-August readings at one site; more days of readings shrink it."},
+    "min_measured_days": {"value": 3, "basis": "estimate"},
+    "measured_reach_miles": {"value": 2, "basis": "estimate", "note": "How fast a measurement loses weight along the same creek."},
+    "spring_cooling_cap_F": {"value": 3, "basis": "measured", "source": "Best fit at 40 gauges; only springs with a measured flow and temperature count. Limestone alone gets nothing."}
+  },
+  "flow": {
+    "drought_flow_needed_cfs": {"value": {"brook": 0.07, "brown": 0.4, "rainbow": 0.4}, "basis": "measured", "source": "About the lowest 5% (brook) and 25% (brown, rainbow) of drought flows on Virginia DWR wild trout streams on this map. In cold water this much gives a flow chance of one half."},
+    "warm_from_F": {"value": 66, "basis": "estimate"},
+    "doubles_every_F": {"value": 1.5, "basis": "estimate", "note": "Warmer water needs more flow: above warm_from_F the flow needed doubles every this many degrees. This is what separates a tiny cold headwater from a small warm valley creek."},
+    "most_times": {"value": 16, "basis": "estimate", "note": "The doubling stops here, so a river is never called low only because it is warm."},
+    "steepness": {"value": 1.5, "basis": "estimate"},
+    "poor_base_flow_share": {"value": 0.25, "basis": "published", "source": "Raleigh 1982, FWS/OBS-82/10.24: summer base flow under 25% of the yearly average is poor, 25-50% fair, 55% or more excellent."},
+    "poor_base_flow_factor": {"value": 0.9, "basis": "estimate"}
+  },
+  "connection": {
+    "source_weight": {"value": {"confirmed": 1.0, "cold": 0.7, "stocked": 0.15}, "basis": "estimate"},
+    "fade_miles": {"value": 5, "basis": "estimate", "note": "Published movements vary widely: Petty et al. 2012 (Shavers Fork) found about 160 ft a day for main-stem brook trout in summer and 7 ft for tributary fish."},
+    "max_miles": {"value": 15, "basis": "estimate"},
+    "warm_mile_counts_as": {"value": 3, "basis": "estimate", "note": "A mile of warm river is as hard to pass as this many miles of cool water."},
+    "cold_inflow_fade_miles": {"value": 3, "basis": "estimate", "note": "How far cold water from springs and side creeks keeps cooling the creek below."},
+    "partial_barrier_factor": {"value": 0.7, "basis": "estimate"},
+    "unassessed_dam_factor": {"value": 0.85, "basis": "estimate"},
+    "complete_fall_ft": {"value": 6.5, "basis": "estimate", "note": "A drop this tall or more stops trout moving up."},
+    "floor": {"value": 0.6, "basis": "estimate", "note": "Connection only moves the score between this and 1: a clue, not a veto."},
+    "warm_dead_end_factor": {"value": 0.6, "basis": "estimate", "note": "Only where a creek drains to warmwater AND has no cold headwater, spring or tributary AND no reliable trout record AND is not cold itself."}
+  },
+  "evidence": {
+    "factor": {"value": {"a": 1.15, "b": 1.1, "c": 1.05, "d": 1.0, "e": 1.0, "none": 1.0}, "basis": "estimate"},
+    "doubt_kept": {"value": {"a": 0.3, "b": 0.4}, "basis": "estimate", "note": "Where a survey or listing shows wild trout, this share of the temperature and flow doubt stays."},
+    "sighting_max_accuracy_m": {"value": 100, "basis": "estimate"},
+    "sighting_max_distance_m": {"value": 60, "basis": "estimate"},
+    "survey_since": {"value": 2000, "basis": "estimate", "note": "Older single surveys with nothing since do not confirm a creek by themselves."},
+    "no_trout_factor": {"value": 0.7, "basis": "estimate", "note": "A survey since then that found fish but no trout, on a stretch with no listing."}
+  },
+  "labels": {
+    "likely_limit": {"value": 0.6, "basis": "estimate"},
+    "unlikely_limit": {"value": 0.35, "basis": "estimate"},
+    "likely_connection": {"value": 0.2, "basis": "estimate", "note": "0.2 is about 8 miles from confirmed wild trout water with no barrier."},
+    "unlikely_score_cap": {"value": 25, "basis": "estimate"},
+    "no_data_score_cap": {"value": 40, "basis": "estimate"}
+  },
+  "score": {
+    "habitat_floor": {"value": 0.35, "basis": "estimate", "note": "Score = 100 x limit x connection x evidence x (this + the rest x habitat). Habitat is the map's old sum (size, temperature, shade, gradient, remoteness)."}
+  }
+}

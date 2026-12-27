@@ -376,43 +376,29 @@
   const times = v => "× " + String(+v.toFixed(3));
   const face = nn => nn == null ? "aspect unknown" : `faces ${nn > 0.04 ? "north" : nn < -0.04 ? "south" : "east/west or mixed"}`;
 
+  // the final label beside every wild score (wl, one letter: wild-score-build/apply.js)
+  const WL = {c: "Confirmed wild trout", l: "Likely", p: "Possible", u: "Unlikely", n: "Not enough data"};
+  window.wildLabel = p => WL[p && p.wl] || "";
+  // wb -> the breakdown: species, limit used, temperature and flow chances, connection, habitat (0-100) and its factor,
+  // evidence, the no-trout survey's factor, the score before rounding and caps
   function table(p, r) {
-    const hab = 100 * r.habitat;
-    const pts = tenths([30 * r.S, 15 * r.c1, 10.5 * r.shade, 4.5 * r.north, 15 * r.G, 25 * r.R], hab);
-    const full = [30, 15, 10.5, 4.5, 15, 25];
-    // each line: what the reach reads, and a hint where the term falls short of full (left out on the narrowest
-    // phones, 360 px and under, with the heading: the breakdown must fit whole between the map's controls there)
-    const mins = (r.am == null ? 0 : r.am), ride = (r.bm == null ? 0 : r.bm), sc = r.brook ? BROOK : 1;
-    const rows = [
-      ["Size", (r.A != null ? `scored on ${sqmi(r.A)}` : sqmi(p.a)) + (r.brook ? ", ×6 as brook trout water" : ""),
-       r.S <= 0 ? `none under ${sqmi(1 / sc)}` : r.S < 1 ? `full from ${sqmi(50 / sc)}` : ""],
-      ["Water temp", r.tw ? "tailwater: the dam releases cold water" : r.wt == null ? "no estimate" : `about ${degf(r.wt)}`,
-       r.c1 >= 1 ? "" : r.c1 <= 0 ? "none from 77\u00a0°F" : "full to 68\u00a0°F, none from 77\u00a0°F"],
-      ["Shade", `${Math.round(100 * r.shadeAll)}%: tree canopy\u00a0${r.cp == null ? "?" : r.cp + "%"}, terrain\u00a0` +
-       `${r.sp == null ? "?" : r.sp + "%"}`, r.shade < 1 ? "full from 45%" : ""],
-      ["Slope", face(r.nn), r.north < 1 ? "full facing north" : ""],
-      ["Gradient", `${(+r.gr).toFixed(1)}%`, r.G < 1 ? (r.brook ? "best 1–12% on brook trout water" : "best 1–8%") : ""],
-      ["Remoteness", `typical approach ${mins}\u00a0min` + (ride > 0 ? `, ${ride} of them ridden, counted twice` : ""),
-       r.R < 1 ? "full from 2\u00a0h" : ""]];
+    const [sp, lim, t, fl, con, hab, hf, ev, nt, x] = p.wb.split(" "), pc = v => Math.round(100 * v) + "%";
     const row = (a, b, c, cls) => `<tr${cls ? ` class="${cls}"` : ""}><td>${a}</td><td>${b}</td><td>${c}</td></tr>`;
-    let h = rows.map(([a, b, x], i) => row(a, esc(b) + (x ? `<span class="fsx"> (${esc(x)})</span>` : ""),
-                                           `${pts[i]}<span class="fsm"> of ${full[i]}</span>`)).join("") +
-      row("Habitat", "", `${hab.toFixed(1)}<span class="fsm"> of 100</span>`, "fss");
-    const fl = String(p.fl || "").replace(/^summer: /, "");
-    const mult = [["Summer flow", fl, r.W]];
-    if (r.T !== 1) mult.push(["Trout", "trout found or trout water", r.T]);
+    const low = Math.min(+t, fl === "-" ? 1 : +fl);
+    const mult = [["Limit", `the weaker of summer water ${pc(t)} and low flow ${fl === "-" ? "(no estimate)" : pc(fl)}, for ${sp} trout` +
+                   (+lim > low + 0.005 ? "; raised because trout are on record here" : ""), lim],
+                  ["Connection", "to wild trout or cold water", con],
+                  ["Habitat", `${hab} of 100: size, shade, slope, gradient, remoteness`, hf]];
+    if (+ev !== 1) mult.push(["Evidence", "surveys and state listings", ev]);
+    if (+nt !== 1) mult.push(["No-trout survey", "a survey here found no trout", nt]);
     if (r.B !== 1) mult.push(["Fire", "a fire since 2016 (see Fire)", r.B]);
     if (r.H !== 1) mult.push(["Heat", "desert heat gate (see Heat)", r.H]);
     if (r.Ch !== 1) mult.push(["Channel", r.chWhy === "nhd" ? "a built channel: NHD maps it as a canal or concrete flood channel"
       : r.chWhy === "buried" ? "buried under the city's streets (culvert or tunnel)" : "a built channel, by its name", r.Ch]);
-    // the warm-water gate: summer water estimated at 74 °F or more, with no tailwater, trout survey or wild brook trout
-    if (r.K !== 1) mult.push(["Warm water", `est. ${r.wt == null ? "?" : degf(r.wt)} in summer (see Heat)`, r.K]);
     if (r.Ac !== 1) mult.push(["Acid water", "measured too acid for trout (pH under 5; see Flags)", r.Ac]);
-    h += mult.map(([a, b, v]) => row(a, esc(b), times(v))).join("");
-    const half = r.x * 2 === Math.round(r.x * 2) && r.x % 1 !== 0;
-    h += row("Score", `${hab.toFixed(1)} ${mult.map(m => times(m[2])).join(" ")} = ${r.raw.toFixed(1)}` +
-             (r.raw > 100 ? ", capped at 100" : "") + (half ? ", a half rounding to even" : ""), `<b>${p.fs}</b>`, "fsf");
-    return `<div class="fsh">How the wild ${esc(p.fs)} is made</div><table>${h}</table>`;
+    const held = Math.round(Math.min(+x, 100)) > +p.fs ? +x > 100 ? ", capped at 100" : `, held at ${p.fs} while "${window.wildLabel(p)}"` : "";
+    return `<div class="fsh">How the wild ${esc(p.fs)} is made</div><table>${mult.map(([a, b, v]) => row(a, esc(b), times(+(+v).toFixed(2)).replace(" ", " "))).join("")}` +
+      row("Score", `100 ${mult.map(m => times(+(+m[2]).toFixed(2))).join(" ")} = ${x}${held}`, `<b>${esc(p.fs)}</b>`, "fsf") + "</table>";
   }
 
   // ---- the stocked-trout score (stocked.py): sx -> its terms; the season's half-months from its runs of letters
@@ -491,8 +477,8 @@
   // the popup's wild score line ("Wild score": the fish score), with the breakdown under it where the reach has its
   // terms; then the stocked score's lines where the reach has them
   window.fsRow = function (p) {
-    const head = `<b class="fsn">${esc(p.fs)}</b>${p.rk != null ? ` · ahead of ${esc(p.rk)}% of reaches here` : ""}`;
-    const r = fsParts(p);
+    const head = `<b class="fsn">${esc(p.fs ?? "No data")}</b> · ${window.wildLabel(p)}${p.rk != null ? ` · ahead of ${esc(p.rk)}% of reaches here` : ""}`;
+    const r = p.wb ? fsParts(p) : null;
     if (!r) return `<tr class="fwr"><td>Wild score</td><td>${head}</td></tr>` + window.ssRow(p);
     return `<tr class="fsr fwr" onclick="fsTap(this)" onmouseenter="fsFit(this)"><td>Wild score</td><td>${head}` +
       `<span class="fsi" title="How the score is made">ⓘ</span><div class="fsb">${table(p, r)}</div></td></tr>` + window.ssRow(p);
@@ -1589,7 +1575,7 @@ window.mapTools = (function () {
 // featureId) where there is one (the map is already moved to it), else through openAt.
 // shortcut: each creek's best stocked score (-1: stocked, no score), by its point in names.js, taken from this build's
 // tiles; ignored once names.js has another count. Upgrade: names.js carries it from the build
-window.STOCKED_BEST = {"n":6580,"m":{"-79.8965,38.42005":83,"-79.7777,38.12681":87,"-79.57963,38.16897":87,"-80.31476,37.33812":88,"-80.09586,36.97591":89,"-80.22969,36.96569":89,"-80.17485,37.23578":100,"-78.93899,38.76699":88,"-78.36927,38.46476":87,"-78.55199,37.43998":85,"-79.46957,38.51753":88,"-79.21418,38.3282":100,"-78.90944,38.05037":88,"-79.76813,38.77859":85,"-80.34439,37.53217":87,"-79.37717,37.71013":84,"-79.90528,38.04207":100,"-78.35183,38.553":88,"-79.04563,37.85595":88,"-79.29123,37.74213":100,"-80.61413,37.52361":83,"-80.35771,38.35183":86,"-79.90717,38.22616":86,"-78.80952,38.78148":87,"-79.47304,38.36397":88,"-80.46389,37.69325":74,"-80.12195,38.4623":85,"-79.99852,38.45871":-1,"-79.13161,38.60304":93,"-78.37868,38.8802":-1,"-79.49481,38.12228":87,"-79.98854,36.78393":94,"-80.55485,38.28796":85,"-79.20123,37.90471":89,"-80.38377,36.90405":90,"-78.45585,38.70856":88,"-79.81136,38.62216":85,"-79.63344,38.81533":81,"-79.59239,38.57448":87,"-78.50133,38.33353":84,"-79.91023,37.37964":88,"-79.23515,37.41293":88,"-80.08941,37.59432":89,"-80.44809,38.22445":82,"-80.56554,37.20588":88,"-80.39693,38.13905":83,"-80.57042,37.41738":88,"-80.51297,38.09496":78,"-79.97705,38.04323":65,"-78.31287,38.58649":88,"-79.10838,37.78535":100,"-79.81381,37.96536":88,"-79.04609,38.69516":88,"-80.24345,37.92286":86,"-78.49378,38.37758":87,"-80.54204,38.01411":82,"-78.44134,38.45883":84,"-79.58507,38.75293":81,"-79.57039,37.74148":89,"-80.29466,37.80516":82,"-80.57469,37.36793":89,"-79.22227,37.81736":89,"-80.64191,38.01745":87,"-78.63775,38.7414":88,"-80.78459,37.40103":83,"-78.97106,37.8864":-1,"-79.33652,38.33466":84,"-78.72123,38.12853":88,"-78.82757,38.94136":87,"-80.13415,36.873":87,"-79.87302,37.31206":88,"-79.0111,38.38964":86,"-80.25843,38.20583":74,"-79.60078,38.78658":84,"-79.85439,37.88787":86,"-80.77861,38.00603":61,"-78.65962,38.51999":85,"-78.39653,38.52092":87,"-79.60361,37.47757":88,"-80.40777,37.64812":79,"-79.66284,37.92196":-1,"-79.02791,37.92493":79,"-80.83651,37.22214":87,"-78.42017,38.60813":-1,"-78.27938,38.71352":81,"-79.80008,38.61597":-1,"-78.95604,37.95473":86,"-80.53608,36.94355":87,"-79.92652,38.16992":78,"-79.16066,38.4817":85,"-78.97859,38.60707":84,"-78.04097,38.13677":69,"-80.84746,37.75473":79,"-78.74429,38.16491":85,"-80.29172,36.81304":88,"-80.90716,37.28478":88,"-80.29066,38.1245":78,"-80.55518,37.79608":80,"-79.53132,37.531":86,"-79.18429,37.73353":78,"-80.20523,37.08442":90,"-80.9245,37.34471":82,"-80.66124,37.5616":76,"-80.79491,37.30408":82,"-78.01387,37.96395":85,"-78.64615,37.41838":100,"-79.12491,37.79152":80,"-79.57202,37.50975":81,"-80.08078,38.45391":79,"-80.69327,37.9955":74,"-79.64192,38.6961":-1,"-80.63302,38.20101":69,"-80.52862,37.2474":84,"-80.61839,37.68807":75,"-80.86946,37.83573":64,"-79.95917,37.78453":84,"-77.98296,38.06263":79,"-79.11041,38.54951":60,"-80.58372,38.22696":81,"-79.39653,38.76977":76,"-79.25598,37.74576":78,"-78.65078,38.92863":84,"-80.08951,38.62688":67,"-78.47407,37.74803":80,"-79.28543,37.67497":78,"-79.61846,37.50997":81,"-80.57806,37.98813":70,"-80.38684,36.85787":78,"-80.72994,38.00708":71,"-78.45149,38.43284":66,"-80.73313,37.86075":75,"-80.745,37.04723":89,"-80.81139,37.82296":76,"-80.29774,37.89647":64,"-80.94641,37.48909":74,"-79.89518,37.7101":78,"-80.34453,38.19532":61,"-80.38013,38.43507":59,"-79.38777,37.59577":81,"-78.15515,38.26297":64,"-77.90712,38.0258":80,"-77.85919,38.14906":85,"-79.58142,38.17168":-1,"-80.12412,37.97365":-1,"-80.85428,37.89546":41,"-77.97554,38.33395":76,"-80.11827,38.36407":65,"-80.8774,37.54268":67,"-77.91639,37.91851":79,"-80.80182,37.6405":68,"-80.45315,38.00064":68,"-80.8193,37.7864":-1,"-77.90009,38.23503":70,"-77.86317,38.27192":83,"-78.42411,38.00245":86}};
+window.STOCKED_BEST = {"n":6580,"m":{"-79.9088,38.40225":83,"-79.64837,38.31704":87,"-79.57963,38.16897":87,"-80.43948,37.29731":88,"-80.12464,36.9785":89,"-80.14596,37.01196":89,"-80.18774,37.23367":100,"-78.93772,38.75919":88,"-78.37593,38.464":87,"-79.52589,38.48504":88,"-79.22205,38.3266":100,"-78.90746,38.05541":88,"-79.93161,38.51189":85,"-80.34439,37.53217":87,"-79.45662,37.80798":84,"-79.7447,38.28761":100,"-78.35183,38.553":88,"-79.04065,37.8525":88,"-79.29123,37.74213":100,"-80.61413,37.52361":83,"-80.22855,38.25498":86,"-79.83367,38.27716":86,"-78.80952,38.78148":87,"-79.47304,38.36397":88,"-80.41185,37.56149":73,"-80.12611,38.44588":85,"-79.99852,38.45871":-1,"-79.12403,38.6082":93,"-78.56375,38.7062":-1,"-79.49481,38.12228":87,"-79.98854,36.78393":94,"-80.53631,38.29077":85,"-79.22513,37.88469":89,"-80.4043,36.87501":90,"-78.46902,38.52858":88,"-79.77147,38.72399":85,"-79.71339,38.69342":81,"-79.59239,38.57448":87,"-78.51339,38.34326":84,"-79.96211,37.44053":88,"-79.23705,37.40947":88,"-80.06475,37.62353":89,"-80.42947,38.21503":82,"-80.4226,37.27404":88,"-80.39693,38.13905":83,"-80.67159,37.37428":88,"-80.51297,38.09496":78,"-80.02226,37.98624":65,"-78.31287,38.58649":88,"-79.11653,37.78887":100,"-79.81381,37.96536":87,"-79.04609,38.69516":88,"-80.16917,37.94123":86,"-78.49378,38.37758":87,"-80.54204,38.01411":82,"-78.44134,38.45883":84,"-79.58507,38.75293":81,"-79.57039,37.74148":89,"-80.25639,37.83761":82,"-80.56887,37.37591":89,"-79.20819,37.83026":89,"-80.59836,38.0867":87,"-78.80032,38.72117":88,"-80.70651,37.42721":83,"-78.96766,37.903":-1,"-79.32166,38.34209":84,"-78.72026,38.12789":88,"-78.87834,38.83321":87,"-80.19603,36.905":87,"-79.86826,37.32247":88,"-79.01028,38.39218":86,"-80.28523,38.21862":74,"-79.60078,38.78658":84,"-79.85439,37.88787":86,"-80.75227,38.02688":61,"-78.62581,38.55694":85,"-78.39653,38.52092":87,"-79.60073,37.46684":88,"-80.39746,37.65752":79,"-79.72357,37.86929":-1,"-79.02791,37.92493":79,"-80.84019,37.221":87,"-78.404,38.57461":-1,"-78.27938,38.71352":81,"-79.75341,38.64586":-1,"-78.97041,37.93857":86,"-80.53608,36.94355":87,"-79.93203,38.13966":78,"-79.17869,38.48752":85,"-79.01013,38.59953":84,"-80.81069,37.75643":79,"-78.73988,38.17788":85,"-80.33123,36.80695":88,"-80.8208,37.32307":88,"-80.32144,38.16043":78,"-80.54513,37.81928":80,"-79.52929,37.53155":86,"-79.18478,37.73943":78,"-80.21208,37.07783":90,"-80.94515,37.33989":82,"-80.62238,37.57344":76,"-80.82576,37.27992":82,"-78.68917,37.43508":100,"-79.14623,37.78924":80,"-79.57386,37.49981":81,"-80.08078,38.45391":79,"-80.69327,37.9955":74,"-79.63773,38.68755":-1,"-80.63302,38.20101":69,"-80.50927,37.26092":84,"-80.61638,37.6937":75,"-80.86651,37.87916":64,"-79.9188,37.81384":84,"-79.10627,38.55271":60,"-80.58372,38.22696":81,"-79.39653,38.76977":76,"-79.24656,37.74695":78,"-78.65078,38.92863":84,"-80.08951,38.62688":67,"-79.30796,37.67889":78,"-79.63355,37.47165":81,"-80.57494,37.98113":70,"-80.38684,36.85787":78,"-80.72279,38.01687":71,"-78.46234,38.43239":66,"-80.73798,37.86268":75,"-80.79084,37.04786":89,"-80.81084,37.83843":76,"-80.29774,37.89647":64,"-80.94641,37.48909":74,"-79.9022,37.70962":78,"-80.34453,38.19532":61,"-80.38013,38.43507":59,"-79.36492,37.62944":81,"-79.58142,38.17168":-1,"-80.12412,37.97365":-1,"-80.85428,37.89546":41,"-80.11827,38.36407":65,"-80.88569,37.53998":67,"-80.80182,37.6405":68,"-80.45315,38.00064":68,"-80.8193,37.7864":-1}};
 // shortcut: each named creek's trout on record (a survey, a stocking or a sighting: species letter and latest year), by its
 // place in names.js, taken from this build's tiles; ignored once names.js has another count. Upgrade: names.js carries it
 window.TROUT_RECORD = {"n":6580,"i":{"0":"R2026","2":"L","3":"B2026N2026R2026","4":"B2026N2026R2026","5":"B2026R2026","6":"B2016N2016R2016","7":"B2026N2026R2026","8":"N1998R2026","10":"B2026N2026R2026","11":"B2026N2026R2026","12":"R2017","13":"B2026N2014","16":"B2026N2026R2026","17":"B2026N2026R2026","18":"B2026N2026R2026","19":"B2026R2026","20":"N2026R2026","24":"B2026N2026R2026","25":"B2020R1999","26":"B2014","27":"B2026","28":"B2026N2026R2026","29":"B2022N2022R2025","34":"B2026R2026","35":"B2026N2026R2026","38":"R2007","39":"B2025N2026R2026","40":"B2026N2026R2026","45":"R2006","46":"B2023N2015R2026","47":"N2014R2014","49":"B2016R2005","50":"B2026N2026R2026","53":"B2026N2026R2026","55":"N2021","56":"R1998","57":"B2023N2023R2025","59":"N1998R2022","61":"B2026R2026","62":"B2026R2026","66":"B2026N2026R2026","67":"B2026N2021R2026","68":"N2001","69":"B2025N2019R2024","72":"B2019","75":"B2026N2026R2026","76":"B2026N2024R2026","77":"R2026","78":"B2026N2026R2026","79":"B2023N2009R2026","83":"R2005","85":"R2001","86":"B2019N2007","87":"B2026N2026R2026","88":"B2026R2026","89":"B2026N2026R2026","90":"R2026","91":"B2026N2013","94":"N2026R2026","96":"B2015R2022","98":"B2016","99":"B2026N2026R2026","102":"B2021R2006","103":"B2019","104":"B2026N2010R2026","105":"B2026N2026R2026","106":"B1999N1999R1999","107":"B2026N2026R2026","114":"B2026R2026","116":"B2026N2026R2026","118":"B2022R2022","119":"B2026N2026R1996","120":"B2024N2024R2026","121":"B1991N2026R2026","122":"R2024","130":"B2026N2026R2026","131":"B2026R2026","133":"B2021","136":"R2025","138":"B2026N2026R2026","139":"N2007","141":"B2026","146":"B2017","147":"B2019","148":"B1994","149":"B2026N2023","150":"R2026","151":"B2026","152":"B2026R2026","153":"B2025","154":"R2017","155":"B2026R2026","160":"R2001","166":"B2019","169":"B2006R2026","171":"N1991","185":"B2022","187":"R2015","188":"B1998","190":"B2026N2026R2026","194":"B2026N2026R2026","198":"B2020N2026R2026","207":"B1994N1990R1994","208":"B2016N2016","210":"B2010N2010","214":"B2026N2011R2011","217":"B2025","219":"R2024","220":"B2026R2026","221":"B2025R2023","223":"B2015","227":"N1998R1998","230":"B2026C2005N2025R2026","231":"B1995","235":"B2026N2026R2026","240":"B2024","251":"B2020","253":"B2018","254":"B2026R2026","260":"B2026","263":"N2000","265":"B2026R2026","267":"B2022R2007","269":"B2025","271":"B2026N2026R2026","272":"B2012N2012","273":"B2024N2024R2026","274":"B2026N2026R2026","275":"B2016N2011","276":"R1999","279":"B2017","281":"B2026R2026","283":"B","288":"B2020N2018R2018","292":"B2009R2009","293":"N2001R2001","294":"B","295":"B2022","298":"B1997","299":"B","300":"B2025","301":"B1999R1999","302":"B2024","305":"B2023","312":"B2026","316":"B2026R2026","327":"N2022R2022","339":"R2023","340":"B2010","342":"B2013","344":"B2026","345":"B2025","354":"R1994","357":"B2023","358":"B2026N2001R2007","360":"B2026N2026R2026","361":"B2026R2026","364":"B2023","377":"B2026N2012R2026","384":"B2015","389":"B","391":"B2026N1997","392":"B2023","393":"N2026R2026","396":"B2006","405":"B2026","412":"B2010","414":"B2016N2016","415":"B2025","425":"B2026N2026R2026","426":"B2004","437":"B2015","440":"B2020","449":"B1995","450":"B2025R2025","451":"B2013","452":"B2023R2019","459":"B2025","464":"B2025","465":"B2016","466":"B2016","468":"B2023","477":"R2009","478":"B2007","483":"B1997","484":"N2026R2026","489":"B2023","490":"B2025","493":"B2016N2016","496":"B2026","497":"B2023","498":"B2026N2026R2026","499":"R2014","502":"B1997","504":"B2026R2026","508":"N2019","514":"B1999","515":"B2006R2006","521":"B2017","522":"B2017","530":"N2001","538":"B2013R2013","546":"B1991","551":"B2022","552":"B","553":"B2017","556":"B2025","569":"B2026N2026R2026","571":"B2016N2016R2011","585":"B2026","586":"B2025","587":"B2017","591":"B2007","596":"B1998","599":"R2020","601":"B2026R2026","605":"B2016","611":"B2026","616":"B2010","621":"B2024N2009","624":"B2015","625":"B2017","627":"B2023","631":"B2017","634":"B2016","636":"B2017","640":"B2023R1997","649":"B2022","651":"B2019","665":"B2010","672":"B2022","688":"B2025","693":"B2020","697":"B2019N2008","706":"B2021N2014R2014","707":"B2017","721":"B1997R1997","722":"B2020","733":"B2025","737":"B2017N2006","740":"B2018N2007","748":"R2026","761":"B2018","767":"B2016","772":"B2013N2007R2007","775":"B2009","779":"B2021","797":"B2026","802":"B2018","803":"B2026N2026R2026","810":"B2018N2018","811":"B2020","814":"B2020","815":"B1998N1998R1998","821":"B2017","829":"B2016","830":"B1991","831":"B2014","836":"B2016N2011","839":"B2017","844":"B2013","852":"B2018","858":"B2018N2015","861":"B2019","862":"B","868":"B2026N2026R2026","870":"B2025","876":"B2020R2016","881":"B2016","885":"B2020R1996","887":"B2017N2017","904":"B2019","908":"B2026N2026R2026","912":"B2011","914":"B2026","915":"B2010N1997","919":"B2015","920":"B2017","926":"R1999","935":"B2023","937":"B2017N2017R2011","943":"B2017","947":"B2013N2013","956":"B2010","963":"B2002","964":"B1991","967":"B2019","971":"B2024","990":"B1991","1000":"B1999","1009":"B1994","1030":"B2002","1037":"R1998","1039":"B2026","1042":"B2013","1047":"B2019","1050":"B1991","1054":"B1997","1057":"B2026R2026","1064":"B2013","1074":"B2015","1079":"N2000","1083":"B2015","1089":"B2016N2016","1097":"B2018","1099":"B2018R2013","1103":"B2015","1105":"B2016","1112":"B2020","1115":"B2020","1121":"B2018","1126":"B","1127":"B2012N2017R2017","1134":"B2014","1140":"B2026N2026R2026","1146":"B2006","1150":"B2025","1155":"B2017","1159":"B2013","1165":"B2020","1166":"B2026","1168":"B2020","1171":"R2022","1174":"B2026","1177":"B","1178":"B2026R2026","1179":"R2025","1181":"B2016","1186":"B2015","1191":"B2026","1208":"B2017N2012","1232":"B2005","1239":"B2008","1257":"B2019N2007","1274":"B2024","1275":"B2026N2026","1280":"B2009","1289":"N1998","1291":"B2023","1295":"R2026","1300":"B1997","1304":"B2019","1309":"B2022","1314":"B2020","1318":"B1999","1320":"B2016","1339":"B2002","1343":"B1995","1350":"B2013","1352":"B2023","1356":"B1999","1367":"B2026","1405":"B2024","1410":"B2009","1425":"B2016","1428":"B2026N2026R2026","1442":"B2021","1457":"B2026","1493":"B2024","1502":"B2016","1506":"B2017N2011R2017","1513":"B2006","1519":"B2018N2018","1524":"B2017","1530":"B2009","1537":"B2019","1552":"B1992","1560":"B2021","1574":"R2005","1582":"B2018N2018","1590":"B2026","1638":"B2026","1649":"B2021","1671":"B2020","1680":"R2026","1708":"B2006","1714":"B2015","1760":"B2022","1766":"B2022","1772":"B2017N2012","1798":"B2020","1809":"N2007","1813":"B2026","1814":"B1997","1826":"B2002","1827":"B2013","1832":"B2026","1865":"B2026N2026R2026","1878":"B2020","1897":"B2015","1908":"R1990","2031":"B2026N2026R2026","2032":"R2004","2049":"B1998","2083":"N2020","2090":"B2019","2092":"B1998","2096":"B2020","2147":"R2021","2150":"B2021","2166":"B2010","2190":"B2013","2228":"R2024","2231":"B2020","2243":"R2005","2245":"B2022","2251":"R2023","2269":"N2000R2000","2332":"N2013","2426":"R2015","2447":"B1997","2480":"B2020","2501":"B2024","2513":"B2020","2682":"B2026N2026R2026","2780":"B2020","2904":"B1990","2945":"B2021","2988":"B2023","3048":"B1997","3280":"B1998"}};
@@ -1606,13 +1592,14 @@ window.streamSearch = (function () {
     a: ["Access", "A", "#0c8599", "poi-ac", "poi-access", "parking"],
     h: ["Trailhead", "T", "#2b8a3e", "poi-th", "poi-trailhead", "parking"],
     g: ["Gauge", "▲", "#1c7ed6", "gauges", "gauges", null],
+    r: ["River section", "━", "#0b5068", "streams", "streams", "streams"],
     d: ["Drainage", "▭", "#3d4651"],
     c: ["Place", "⌂", "#495057"],
     z: ["ZIP code", "#", "#495057"],
     x: ["Point", "⌖", "#495057"],
   };
-  const ISO = {s: 1, l: 1};               // the kinds a pick isolates (map3d.html iso)
-  const BONUS = {s: 6, l: 5, f: 5, w: 5, g: 4, a: 3, h: 3, d: 4, c: 4, z: 4, x: 9};
+  const ISO = {s: 1, l: 1, r: 1};             // the kinds a pick isolates (map3d.html iso)
+  const BONUS = {r: 6, s: 6, l: 5, f: 5, w: 5, g: 4, a: 3, h: 3, d: 4, c: 4, z: 4, x: 9};
   // the same word written short and long, either side ("Mt LeConte", "Pigeon R Nr Hepco", "Mill Cr")
   const CANON = {mt: "mount", mtn: "mountain", ft: "fort", st: "saint", ste: "sainte", cr: "creek", ck: "creek",
                  crk: "creek", br: "branch", fk: "fork", frk: "fork", r: "river", riv: "river", lk: "lake",
@@ -1632,7 +1619,16 @@ window.streamSearch = (function () {
   function load() {
     if (!loading) loading = StreamsLoad.script("names.js").then(() => {
       E = (window.STREAMS_NAMES || {}).e || [];
-      W = E.map(e => { const n = words(e[1]); return {n, c: n.map(canon), d: words(e[2]).map(canon), full: n.join(" ")}; });
+      const w = (name, more) => { const n = words(name); return {n, c: n.map(canon), d: words(more).map(canon), full: n.join(" ")}; };
+      // river sections, after the names the map came with (their places are in links); a renamed creek is found by either name
+      const N = E.length, RS = window.riverSection;
+      if (RS && RS.fits() && !E.sections) {
+        E.sections = 1;
+        E.forEach(e => { const x = e[0] === "s" && RS.of(e[6]).w; if (x && x.river === e[1]) { e.now = x.name; e.also = x.also; } });
+        RS.list.filter(x => !x.whole).forEach(x => { const e = ["r", x.name, [x.local ? "Local name" : "", x.name === x.river ? "" : "Part of " + x.river, x.county, x.also ? "also called " + x.also.join(", ") : ""].filter(Boolean).join(" · "), ...x.at, x.box, x.id, 8]; e.also = x.also; e.ids = x.set; E.push(e); });
+        [window.STOCKED_BEST, window.TROUT_RECORD].forEach(t => { if (t && t.n === N) t.n = E.length; });
+      }
+      W = E.map(e => Object.assign(w(e.now || e[1], e[2]), {alt: (e.also || []).map(a => w(a, ""))}));
     }).catch(err => { loading = null; throw err; });
     return loading;
   }
@@ -1662,24 +1658,21 @@ window.streamSearch = (function () {
     const qfull = qs.join(" "), c = o.map.getCenter(), b = o.map.getBounds();
     const r2 = Math.max(1e-6, ((b.getEast() - b.getWest()) * Math.cos(c.lat * Math.PI / 180)) ** 2 + (b.getNorth() - b.getSouth()) ** 2) / 4;
     const out = [];
+    const rate = w => {
+      if (w.full === qfull) return 100;
+      if (w.full.startsWith(qfull)) return 80;
+      const m = matchAll(qs, w.n, w.c);
+      if (m) return m.inOrder ? (m.all ? 70 : 60) : 50;
+      // some words name it and the rest its drainage or kind ("long branch snowbird", "fontana lake"); or a
+      // number in its detail alone (a gauge's site number)
+      const m2 = matchAll(qs, w.n.concat(w.d), w.c.concat(w.d));
+      if (!m2) return 0;
+      if (qs.some(q => w.n.some((n, j) => wordHit(q, canon(q), n, w.c[j])))) return 30;
+      return /^\d{4,}$/.test(qfull) ? 20 : 0;
+    };
     for (let i = 0; i < E.length; i++) {
-      const w = W[i];
-      let s;
-      if (w.full === qfull) s = 100;
-      else if (w.full.startsWith(qfull)) s = 80;
-      else {
-        const m = matchAll(qs, w.n, w.c);
-        if (m) s = m.inOrder ? (m.all ? 70 : 60) : 50;
-        else {
-          // some words name it and the rest its drainage or kind ("long branch snowbird", "fontana lake"); or a
-          // number in its detail alone (a gauge's site number)
-          const m2 = matchAll(qs, w.n.concat(w.d), w.c.concat(w.d));
-          if (!m2) continue;
-          if (qs.some(q => w.n.some((n, j) => wordHit(q, canon(q), n, w.c[j])))) s = 30;
-          else if (/^\d{4,}$/.test(qfull)) s = 20;
-          else continue;
-        }
-      }
+      let s = Math.max(rate(W[i]), ...W[i].alt.map(a => rate(a) - 1));      // a name it is also called by counts a hair less
+      if (s <= 0) continue;
       const d = dist2(E[i], c);
       s += BONUS[E[i][0]] + (d <= r2 ? 3 : d <= 16 * r2 ? 1.5 : 0);
       out.push([s, i]);
@@ -1703,9 +1696,10 @@ window.streamSearch = (function () {
   const T = window.STOCKED_BEST;
   function detail(e) {
     if (e[0] !== "s") return e[2];
+    const also = e.now ? " · also called " + e.also.join(", ") : "";
     const v = T && T.n === E.length ? T.m[e[3] + "," + e[4]] : null;      // null: no table for this build
-    return e[2].replace(/fish score (\d+)/, (_, w) => `best wild ${w}` +
-      (v === null ? "" : v === undefined ? " · not stocked" : v < 0 ? " · stocked: no data" : ` · best stocked ${v}`));
+    return e[2].replace(/fish score (\d+ \([^)]*\))/, (_, w) => `best wild ${w}` +
+      (v === null ? "" : v === undefined ? " · not stocked" : v < 0 ? " · stocked: no data" : ` · best stocked ${v}`)) + also;
   }
   function render() {
     const t = inp.value;
@@ -1719,7 +1713,7 @@ window.streamSearch = (function () {
     list.innerHTML = hits.length ? hits.map((i, j) => {
       const e = i < -1 ? ["t", SPS[-2 - i][1], "Show only creeks with " + SPS[-2 - i][1].toLowerCase()] : i < 0 ? pt : E[i], k = K[e[0]] || ["Filter", "●", "#c9331a"];
       return `<div class="ssr${j === cur ? " on" : ""}" role="option" data-j="${j}"><i style="color:${k[2]}">${k[1]}</i>` +
-        `<div><b>${esc(e[1])}</b><span>${esc(detail(e))}</span></div><em>${k[0]}</em></div>`;
+        `<div><b>${esc(e.now || e[1])}</b><span>${esc(detail(e))}</span></div><em>${k[0]}</em></div>`;
     }).join("") : `<div class="ssm">Nothing on this map by that name.</div>`;
     list.scrollTop = 0;
   }
@@ -1782,6 +1776,7 @@ window.streamSearch = (function () {
   let isolated = false;
   function isoSpec(e) {
     if (e[0] === "l") return {lake: e[6], d: null};
+    if (e.ids) return {d: null, m: ["in", ["id"], ["literal", e.ids]]};
     const [w, s, ea, n] = e[5], P = 0.002;
     return {d: null, m: ["all", ["in", ["get", "n"], ["literal", [e[1], e[1] + " (side channel)"]]],
       [">=", ["get", "xi"], Math.floor((w - P) * 1e5)], ["<=", ["get", "xi"], Math.ceil((ea + P) * 1e5)],
@@ -1855,9 +1850,9 @@ window.streamSearch = (function () {
     delete cam.lifted;
     return cam;
   }
-  function choose(j, move = true) {
+  function choose(j, move = true, at = null) {
     if (hits[j] < -1) { streamFilter.update({sp: SPS[-2 - hits[j]][0], kd: "", rec: false}); inp.value = ""; closeBox(); return; }
-    const e = hits[j] < 0 ? coords(inp.value) : E[hits[j]];
+    const e0 = hits[j] < 0 ? coords(inp.value) : E[hits[j]], e = at ? Object.assign([...e0], {3: at[1], 4: at[2], 6: at[3]}) : e0;
     if (!e) return;
     gen++;
     st.q = inp.value.trim();
@@ -2018,9 +2013,9 @@ window.streamSearch = (function () {
     document.head.appendChild(s);
   }
   // the ranked list (map_shell.js): the names, and a creek of them opened as a chosen result is
-  const show = i => load().then(() => {
+  const show = (i, at) => load().then(() => {
     document.querySelectorAll(".maplibregl-popup:not(.tip) .maplibregl-popup-close-button").forEach(b => b.click());
-    hits = [i]; inp.value = E[i][1]; choose(0);
+    hits = [i]; inp.value = E[i][1]; choose(0, true, at);
   });
   return {init, part, parse, names: () => load().then(() => E), show};
 })();
@@ -2197,6 +2192,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   font:600 14px/1.2 system-ui,sans-serif;text-align:left;cursor:pointer}
 .sh-sc b{font-size:25px;line-height:1}.sh-sc i{display:block;font:500 11px system-ui,sans-serif}
 .sh-sc.top{box-shadow:0 0 0 2px #fff,0 0 0 4px #1d2329}.sh-sc.none{background:#e9ecef;color:#495057}.sh-sc.none b{font-size:14px;font-weight:500}
+.sh-sc em{display:block;font:600 13px/1.15 system-ui,sans-serif;margin-top:2px}.shell .sh-sc{gap:8px}.shell .sh-sc:has(em){height:auto;min-height:60px;padding:7px 12px}
+.sh-wy{margin-top:10px;font-size:16px;line-height:1.4}.sh-wy p{margin:0 0 6px}.sh-wy div{margin-top:4px}.sh-wy div b{display:block;font-size:14px;color:#495057}
 .sh-sc:disabled{cursor:default}.sh-card .sh-sec .fsb td:last-child{white-space:normal}.sh-card details.sh-sec{scroll-margin-top:24px}
 .sh-card .sh-name{font-weight:700;display:block;padding-right:30px}
 .sh-card .dw{margin:1px 0 0;color:#495057}
@@ -2277,6 +2274,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .fall-card .fall-swim.swim,.fall-card .fall-swim.likely{background:#e3fafc}.fall-card .fall-swim.swim b{color:#0b7285}.fall-card .fall-swim.possible{background:#e3fafc}.fall-card .fall-found{background:#f1f3f5;color:#343a40}.pool-ring{width:22px;height:22px;border-radius:50%;border:3px solid #0c8599;background:rgba(12,133,153,.18);box-shadow:0 0 0 2px #fff}
 .fall-card .fall-note{margin-top:10px;color:#343a40}.fall-card .fall-src{margin-top:6px}
 .drop-card .sh-name img{vertical-align:-3px}.drop-card .drop-pts{margin:8px 0 0;padding-left:18px;color:#343a40}.drop-card .drop-pts li{margin:3px 0}.drop-card .drop-more{margin-top:8px}.drop-card .drop-more summary{cursor:pointer;color:#1971c2}.drop-card .drop-more .dm{margin-top:4px;line-height:1.45}
+.dwr-k{display:flex;align-items:center;gap:8px}.dwr-k i{flex:none;width:26px;height:4px;background:#1c7ed6;border:solid #FFD600;border-width:3px 0}
 #zoom-label{position:fixed;z-index:6;left:10px;bottom:calc(var(--sheet,0px) + 40px);background:rgba(255,255,255,.92);color:#1d2329;border-radius:12px;padding:3px 10px;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.25);pointer-events:none}
 .sh-tall #zoom-label{display:none}
 #net-note{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(var(--sheet,0px) + 14px);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;background:#fff;color:#1d2329;
@@ -2354,13 +2352,15 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
 .shell #shell-top{height:52px;border-radius:26px}.shell #shell-top .sh-menu{width:44px;height:44px;color:var(--spruce)}
 .shell #shell-search .ssb{color:var(--spruce);height:44px}.shell #shell-search input:focus{outline:0;box-shadow:none}.shell #shell-search:focus-within{outline:3px solid var(--gold);border-radius:22px}
 .shell .ssr{min-height:52px}.shell .ssr.on{background:var(--land)}
-/* All, Proven, Hidden */
+/* All, Proven, Stocked, Hidden */
 .sh-seg{display:flex;flex:none;gap:4px;padding:4px;border-radius:26px;background:var(--land)}
 .sh-seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:22px;background:none;color:var(--spruce);font-weight:700;font-size:16px;cursor:pointer;padding:3px 0 0}
 .sh-seg button[aria-pressed=true]{background:var(--spruce);color:#fff}
 .sh-seg i,.rk-pin,.sh-kp{flex:none;box-sizing:border-box;border-radius:50%}
 .sh-seg i,.sh-kp{display:inline-block;width:16px;height:16px;margin-top:-3px}
 .rk-red{background:var(--red);border:3px solid #fff1dc;box-shadow:0 0 0 1.5px var(--red);color:#fff}
+.rk-blue{background:var(--river);border:3px solid #fff;box-shadow:0 0 0 1.5px var(--river);color:#fff}
+.sh-seg{gap:0}.sh-seg button{flex:auto;gap:5px;font-size:15px}
 .rk-gold{background:var(--gold);border:3px solid var(--spruce);color:var(--spruce)}
 .rk-any{background:var(--spruce);border:2px solid #fff;box-shadow:0 0 0 1px var(--spruce);color:#fff}
 .sh-quick{display:flex;flex:none;gap:8px;margin:8px -14px 0;padding:0 14px 2px;overflow-x:auto;scrollbar-width:none}
@@ -2391,6 +2391,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
 .shell .sh-card :is(.sh-go){background:var(--river);height:50px;font-size:17px}
 .shell .sh-card .sh-act{color:var(--river);font-weight:600}.shell .sh-card .sh-act .shi{background:var(--land);width:44px;height:44px}
 .shell .sh-act.on .shi{background:var(--gold);color:var(--spruce);fill:currentColor}
+.rs-ab p{margin:0 0 8px}
 .shell .sh-card .sh-name{font-size:22px;font-weight:800;line-height:1.2}
 .shell .sh-sc{font-size:16px;font-weight:700;height:60px}.shell .sh-sc.none b{font-size:16px}
 .shell .sh-card :is(.sh-acts){flex-wrap:wrap}
@@ -2709,7 +2710,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     home = make("section", "sh-sheet"); home.id = "shell-home";
     if (narrow() && shKept().open) home.classList.add("open");      // as it was left (shKeep in setSheet)
     home.innerHTML = `<div class="sh-grab" role="button" tabindex="0" aria-label="Show more or less"></div>` +
-      `<div class="sh-seg" role="group" aria-label="Which creeks">${[["all", "All", ""], ["proven", "Proven", "red"], ["hidden", "Hidden", "gold"]].map(([k, t, c]) =>
+      `<div class="sh-seg" role="group" aria-label="Which creeks">${[["all", "All", ""], ["proven", "Proven", "red"], ["stocked", "Stocked", "blue"], ["hidden", "Hidden", "gold"]].map(([k, t, c]) =>
         `<button type="button" data-k="${k}" aria-pressed="${k === "all"}">${c ? `<i class="rk-${c}"></i>` : ""}${t}</button>`).join("")}</div>` +
       `<div class="sh-quick" role="group" aria-label="Quick filters"></div><div id="shell-keys"></div>` +
       `<button type="button" class="sh-more"></button><div class="sh-body"><div class="rk"></div><div class="sv"></div></div>`;
@@ -2820,11 +2821,13 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const box = $(".rk", home), seg = $(".sh-seg", home);
     let E = null, idx = null, kind = "all", pins = [], cur = -1;
     const wildOf = e => +(/fish score (\d+)/.exec(e[2]) || [0, 0])[1];
+    const labelOf = e => (/fish score \d+ \(([^)]+)\)/.exec(e[2]) || [0, ""])[1];
     const stockOf = e => { const T = window.STOCKED_BEST, v = T && T.n === E.length ? T.m[e[3] + "," + e[4]] : null; return v > 0 ? v : 0; };
+    const atStock = e => e[9] ? Object.assign([...e], {3: e[9][1], 4: e[9][2], 6: e[9][3]}) : e;
     const words = r => { const m = [...r.matchAll(/([A-Z])(\d{4})?/g)], y = Math.max(...m.map(x => +x[2] || 0));
       return m.map(x => SPN[x[1]] || "trout").join(", ") + (y ? `, latest ${y}` : ""); };
     const mark = () => { $$(".rk-r", box).forEach(r => r.classList.toggle("on", +r.dataset.i === cur)); pins.forEach(p => p.el.classList.toggle("on", p.i === cur)); };
-    const go = i => { cur = i; mark(); if (narrow()) { home.classList.remove("open"); setSheet(); } streamSearch.show(i); };
+    const go = i => { cur = i; mark(); if (narrow()) { home.classList.remove("open"); setSheet(); } streamSearch.show(i, kind === "stocked" && E[i][9]); };
     const draw = () => {
       pins.forEach(p => p.m.remove()); pins = [];
       if (!E) return;
@@ -2837,29 +2840,34 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       // the part of the map in sight (a tilted map: its lower four fifths, short of the far horizon)
       const inView = e => { const p = M.project([e[3], e[4]]); return p.x > 0 && p.x < ct.width && p.y > (M.getPitch() > 30 ? ct.height * .2 : y0) && p.y < y1; };
       const xs = [];
+      // the wild lists (Proven, Best trout 75+) go by the wild score; well stocked creeks have a list of their own
+      const own = kind === "stocked", wild = kind === "proven" || k === "b" && F && streamFilter.state().fish >= 75;
       E.forEach((e, i) => {
         if (e[0] !== "s") return;
-        const w = wildOf(e), s = stockOf(e), v = k === "s" ? s : k === "b" ? Math.max(w, s) : w, r = recordOf(i, E.length);
+        const w = wildOf(e), s = stockOf(e), v = own ? s >= 75 ? s : 0 : wild ? w : k === "s" ? s : k === "b" ? Math.max(w, s) : w, r0 = recordOf(i, E.length), lab = labelOf(e);
+        // e[8]: the creek's best evidence of wild trout, a to e. One sighting (d) is no record; a stocked creek has stocked trout
+        const wildRec = /[abc]/.test(e[8]), r = wildRec || s ? r0 : "", proven = lab !== "Unlikely" && wildRec;
+        if (own) e = atStock(e);
         // shortcut: a filter is tried on the creek's best stretch only, not all of it. Upgrade: names.js carries each creek's range
-        if (!v || (kind === "proven" && !r) || (F && !(idx[e[6]] && streamFilter.pass(idx[e[6]].properties))) || !inView(e)) return;
-        xs.push({e, i, w, s, v, r});
+        if (!v || (kind === "proven" && !proven) || (F && !(idx[e[6]] && streamFilter.pass(idx[e[6]].properties, own))) || !inView(e)) return;
+        xs.push({e, i, w, s, v, r, lab, one: !!r0 && !r, rec: wildRec || !!r, t: riverSection.name(e[6], e[1])});
       });
       xs.sort((a, b) => b.v - a.v || a.i - b.i);
-      const top = xs.slice(0, 25), by = {"": "wild trout score", s: "stocked trout score", b: "trout score, the better of wild and stocked"}[k];
-      box.innerHTML = `<div class="rk-hd">${xs.length ? `Top ${top.length} of ${xs.length.toLocaleString("en-US")} named creek${xs.length > 1 ? "s" : ""} in view, by the map's current ${by}. ` : ""}` +
-        `${kind === "proven" ? "Proven means a survey, stocking or sighting names trout there. It doesn't mean big fish." : "Red pin: trout on record."} Check access before you go.</div>` +
-        (top.map((x, j) => `<button type="button" class="rk-r" data-i="${x.i}"><span class="rk-pin ${x.r ? "rk-red" : "rk-any"}">${j + 1}</span><span><b>${esc(x.e[1])}</b>` +
-          `<small>${x.w ? "Wild " + x.w : "No wild score"} · ${x.s ? "Stocked " + x.s : "No stocked score"}</small><small>${x.r ? "On record: " + words(x.r) : "No trout record on this map"}</small></span>` +
+      const top = xs.slice(0, 25), by = {"": "wild trout score", s: "stocked trout score", b: "trout score, the better of wild and stocked"}[own ? "s" : wild ? "" : k];
+      box.innerHTML = `<div class="rk-hd">${xs.length ? `Top ${top.length} of ${xs.length.toLocaleString("en-US")} named creek${xs.length > 1 ? "s" : ""} in view, by ${own || wild ? "" : "the map's current "}${by}. ` : ""}` +
+        `${own ? "Well stocked: the state stocks trout there, and the stocked score is 75 or more. It says nothing about wild trout." : kind === "proven" ? "Proven means a survey, state listing or repeated sightings show wild trout there. It doesn't mean big fish. Stocked creeks have their own list." : "Red pin: trout on record."} Check access before you go.</div>` +
+        (top.map((x, j) => `<button type="button" class="rk-r" data-i="${x.i}"><span class="rk-pin ${own ? "rk-blue" : x.rec ? "rk-red" : "rk-any"}">${j + 1}</span><span><b>${esc(x.t)}</b>` +
+          `<small>${x.w || x.lab ? "Wild " + x.w + " · " + x.lab : "No wild score"} · ${x.s ? "Stocked " + x.s : "No stocked score"}</small><small>${x.r ? "On record: " + words(x.r) : x.rec ? "Surveyed, listed or mapped as wild trout water" : x.one ? "Only an unconfirmed sighting" : "No trout record on this map"}</small></span>` +
           `<span class="rk-s" style="border-color:${fsCol(x.v)}" aria-label="Score ${x.v} of 100">${x.v}</span></button>`).join("") ||
-          `<div class="rk-none">No ${kind === "proven" ? "proven " : ""}creek here${F ? " fits the filters" : ""}. Zoom out, move the map${F ? " or clear a filter" : ""}.</div>`);
+          `<div class="rk-none">No ${kind === "proven" ? "proven " : own ? "well stocked " : ""}creek here${F ? " fits the filters" : ""}. Zoom out, move the map${F ? " or clear a filter" : ""}.</div>`);
       // a pin each, the better one where two would overlap
       const at = [];
       top.forEach((x, j) => {
         const p = M.project([x.e[3], x.e[4]]);
         if (at.some(q => Math.hypot(q.x - p.x, q.y - p.y) < 30)) return;
         at.push(p);
-        const el = make("button", "rk-m", `<span class="rk-pin ${x.r ? "rk-red" : "rk-any"}">${j + 1}</span>`);
-        el.type = "button"; el.tabIndex = -1; el.title = x.e[1]; el.setAttribute("aria-label", `${x.e[1]}, number ${j + 1}`);      // the list is the keyboard's way in
+        const el = make("button", "rk-m", `<span class="rk-pin ${own ? "rk-blue" : x.rec ? "rk-red" : "rk-any"}">${j + 1}</span>`);
+        el.type = "button"; el.tabIndex = -1; el.title = x.t; el.setAttribute("aria-label", `${x.t}, number ${j + 1}`);      // the list is the keyboard's way in
         el.addEventListener("click", e => { e.stopPropagation(); go(x.i); });
         pins.push({el, i: x.i, m: new maplibregl.Marker({element: el}).setLngLat([x.e[3], x.e[4]]).addTo(M)});
         el.tabIndex = -1;
@@ -2869,7 +2877,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     box.addEventListener("click", e => { const r = e.target.closest(".rk-r"); if (r) go(+r.dataset.i); });
     seg.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
-      kind = b.dataset.k; $$("button", seg).forEach(x => x.setAttribute("aria-pressed", x === b));
+      kind = b.dataset.k; if (kind === "stocked" && window.streamFilter && streamFilter.state().fish) streamFilter.update({fish: 0}); $$("button", seg).forEach(x => x.setAttribute("aria-pressed", x === b));
       if (narrow() && !home.classList.contains("open")) { home.classList.add("open"); setSheet(); }
       draw();
     });
@@ -2984,15 +2992,23 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const ss = p.ss == null ? null : Math.round(+p.ss), wild = p.fs == null ? null : fs;
     const useS = ss !== null && ss > fs, both = ss !== null && wild !== null && ss !== wild;
     const noSS = p.st || p.dh || p.sn || /stocked it/.test(p.tr || "") ? "No data" : "Not stocked";
+    const lab = window.wildLabel ? wildLabel(p) : "";
     const badge = (k, t, v, none, top) => `<button type="button" class="sh-sc${v === null ? " none" : ""}${top ? " top" : ""}" data-s="${k}"` +
-      `${v === null ? "" : ` style="background:${fsCol(v)};color:${v < 30 ? "#10231f" : "#fff"}"`} aria-label="${t}: ${v === null ? none : v + " of 100"}${top ? ", the higher score" : ""}. Show why">` +
-      `<span>${t}${top ? "<i>▲ higher</i>" : ""}</span><b>${v === null ? none : v}</b></button>`;
+      `${v === null ? "" : ` style="background:${fsCol(v)};color:${v < 30 ? "#10231f" : "#fff"}"`} aria-label="${t}: ${v === null ? none : v + " of 100"}${k === "w" && lab ? ", " + lab : ""}${top ? ", the higher score" : ""}. Show why">` +
+      `<span>${t}${top ? "<i>▲ higher</i>" : ""}${k === "w" && lab && v !== null ? `<em>${lab}</em>` : ""}</span><b>${v === null ? none : v}</b></button>`;
     const hd = make("div", "sh-hd", `<div class="sh-hx"></div>`), hx = $(".sh-hx", hd);
-    if (name) { name.classList.add("sh-name"); hx.appendChild(name); }
+    const rs = riverSection.of(info.fid), sc = rs.s || rs.w;
+    if (name) { name.classList.add("sh-name"); hx.appendChild(name); if (sc) name.textContent = riverSection.name(info.fid, p.n); }
+    if (sc && sc.local) hx.appendChild(make("div", "dw", "Local name, not Virginia DWR's"));
+    // what else it is called: its other names, the larger section, the river, and the map's own name for it
+    const also = sc ? [...new Set([...(sc.also || []).map(a => sc.alsoLocal ? a + " (local name)" : a), rs.w && rs.w !== sc ? rs.w.name : "", sc.river, (p.n || "").replace(/ \(side channel\)$/, "")])].filter(a => a && !sc.name.includes(a)) : [];
+    if (also.length) hx.appendChild(make("div", "dw", "Also called " + esc(also.join(", "))));
     if (where) hx.appendChild(where);
     if (rank) hx.appendChild(make("div", "sh-rank", "Wild score: " + esc(rank.replace(/reaches here$/, "creeks on this map"))));
     const scs = make("div", "sh-scs", badge("w", "Wild", wild, "No data", both && !useS) + badge("s", "Stocked", ss, noSS, both && useS));
     const parts = [hd, scs];
+    if (p.wy) parts.push(make("div", "sh-wy", `<p>${esc(p.wy)}</p>` + [["Limiting factor", p.wlim], ["Connected to", p.wcon], ["Seasonal use", p.wref], ["Sighting", p.wrec]]
+      .filter(x => x[1]).map(([a, b]) => `<div><b>${a}</b>${esc(b)}</div>`).join("")));
     // how it is now: the calendar's line for this half-month
     const calr = $("tr.calr", tbl), cald = calr && $(".cald", calr);
     if (cald) {
@@ -3042,7 +3058,11 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     }
     const best = calr ? (($(".calh", calr) || {}).textContent || "").replace(/^Best time\s*/, "") : "";
     const route = $("tr.rtr", tbl);
-    const secs = [...(useS ? [stock, why] : [why, stock]),
+    const about = sc && (sc.start || sc.rule || sc.note) ? make("details", "sh-sec", `<summary>This section<span class="v">${sc.rule ? "special rule" : ""}</span></summary><div class="rs-ab">` +
+      (sc.rule ? `<p><b>Rule:</b> ${esc(sc.rule)}</p>` : "") + (sc.start ? `<p><b>From:</b> ${esc(sc.start)}${sc.end ? `<br><b>To:</b> ${esc(sc.end)}` : ""}</p>` : "") +
+      (sc.approx ? `<p>Its ends on this map are approximate. Go by the signs.</p>` : "") + (sc.note ? `<p>${esc(sc.note)}</p>` : "") +
+      `<p class="dm">${esc(sc.county || "")}${sc.county ? " · " : ""}<a href="${esc(sc.src)}" target="_blank" rel="noopener">Virginia DWR</a>, checked ${esc(new Date(sc.checked + "T12:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}))}</p></div>`) : null;
+    const secs = [about, ...(useS ? [stock, why] : [why, stock]),
       sec("Best time", esc(best), [calr]),
       sec("Getting there", "", [accRow, route]),
       sec("Water", "", [$("tr.spr", tbl), rowOf(tbl, "Summer flow") || rowOf(tbl, "NHD flow"), rowOf(tbl, "Sun"),
@@ -3408,6 +3428,21 @@ window.streamsNet = (function () {
 })();
 </script>
 <script src="../lib/streams/map_tiles.js"></script>
+<script src="section_names.js"></script>
+<script>
+// River sections (section_names.js, edited by hand). of(id): a stretch's {w: whole-creek entry, s: section}. name(): what to
+// call it, the section only when asked for (zoomed in, on a card, in a list)
+window.riverSection = (function () {
+  const S = window.RIVER_SECTIONS || {n: 0, list: []}, by = new Map();
+  S.list.forEach(x => { x.set = []; String(x.ids).split(" ").forEach(r => { const [a, b = a] = r.split("-").map(Number); for (let i = a; i <= b; i++) x.set.push(i); });
+    x.set.forEach(i => { const o = by.get(i) || by.set(i, {}).get(i); o[x.whole ? "w" : "s"] = x; }); });
+  const fits = () => !window.STREAMS_INDEX || STREAMS_INDEX.mi.length === S.n;      // another build's numbers name nothing
+  const of = id => (fits() && by.get(+id)) || {};
+  const name = (id, n, section = true) => { const o = of(id), x = (section && o.s) || o.w; return x ? x.name + (/ \(side channel\)$/.test(n || "") ? " (side channel)" : "") : n; };
+  return {list: S.list, fits, of, name};
+})();
+</script>
+<script src="big_trout.js"></script>
 <style>
   html, body, #map { margin: 0; height: 100%; }
   body { font: 12px/1.4 system-ui, -apple-system, sans-serif; color: #212529; }
@@ -3625,7 +3660,8 @@ window.streamFilter = (function () {
   // the flow: the popups show it as 06_map.py rounds it (whole cfs from 10, tenths from 1, hundredths under 1), so the
   // reach's q is compared as it is; one with no flow estimate passes no flow limit
   const hasQ = p => p.q !== undefined && p.q !== null;
-  const pass = p => (!st.fish || (scoreOf(p) !== null && scoreOf(p) >= st.fish)) && (!st.sqmi || (p.a || 0) >= minKm2(st.sqmi)) &&
+  const fishKey = () => st.score === "b" && st.fish >= 75 ? "" : st.score;
+  const pass = (p, anyScore) => (anyScore === true || !st.fish || (fishKey() === "" ? +p.fs >= st.fish : scoreOf(p) !== null && scoreOf(p) >= st.fish)) && (!st.sqmi || (p.a || 0) >= minKm2(st.sqmi)) &&
                     (!st.sqmax || (p.a || 0) < maxKm2(st.sqmax)) &&
                     (!st.cfs || (hasQ(p) && p.q >= st.cfs)) && (!st.cfsmax || (hasQ(p) && p.q <= st.cfsmax)) &&
                     (!st.sp || (st.rec ? recSel(p) : hasSel(p)));
@@ -3634,7 +3670,7 @@ window.streamFilter = (function () {
     return a && b ? `${a}–${b}${u}` : a ? `${a}+${u}` : b ? `up to ${b}${u}` : ""; };
   const sizeWords = () => rangeWords("sqmi");
   const spWords = () => st.sp ? selName() + (st.rec ? " (recorded)" : "") : "";
-  const words = () => [st.fish ? `${SCORES[st.score]} ${st.fish}+` : "", sizeWords() && `drainage ${sizeWords()}`,
+  const words = () => [st.fish ? `${SCORES[fishKey()]} ${st.fish}+` : "", sizeWords() && `drainage ${sizeWords()}`,
                         rangeWords("cfs") && `mean flow ${rangeWords("cfs")}`, spWords()]
     .filter(Boolean).join(", ");
   // a two-thumb slider's thumbs as places on its track: the least (0: none) and the most (its TOP: none)
@@ -4041,7 +4077,7 @@ window.streamFilter = (function () {
                       (st.cfs || st.cfsmax ? "&cfs=" + st.cfs + (st.cfsmax ? "-" + st.cfsmax : "") : "") +
                       (st.sp ? "&trout=" + st.sp + (st.kd ? "." + st.kd : "") + (st.rec ? "-recorded" : "") : ""),
           // the filter as a MapLibre expression (map3d.html): ["all"] unfiltered
-          expr: () => ["all", ...(st.fish ? [[">=", scoreExpr(), st.fish]] : []),
+          expr: () => ["all", ...(st.fish ? [[">=", scoreExpr(fishKey()), st.fish]] : []),
                               ...(st.sqmi ? [[">=", ["to-number", ["get", "a"], 0], minKm2(st.sqmi)]] : []),
                               ...(st.sqmax ? [["<", ["to-number", ["get", "a"], 0], maxKm2(st.sqmax)]] : []),
                               ...(st.cfs ? [["all", ["has", "q"], [">=", ["to-number", ["get", "q"], -1], st.cfs]]] : []),
@@ -4050,7 +4086,7 @@ window.streamFilter = (function () {
           state: () => Object.assign({}, st),
           // the filters that are on, each its words and the change that takes it off (map_shell.js: a chip each under
           // "Filter creeks", its × taking it off); update(change) sets the filter, clear() takes them all off
-          active: () => [st.fish ? {t: `${SCORES[st.score][0].toUpperCase() + SCORES[st.score].slice(1)} ${st.fish}+`, off: {fish: 0}} : null,
+          active: () => [st.fish ? {t: `${SCORES[fishKey()][0].toUpperCase() + SCORES[fishKey()].slice(1)} ${st.fish}+`, off: {fish: 0}} : null,
                          st.sqmi || st.sqmax ? {t: `Drainage ${sizeWords()}`, off: {sqmi: 0, sqmax: 0}} : null,
                          st.cfs || st.cfsmax ? {t: `Mean flow ${rangeWords("cfs")}`, off: {cfs: 0, cfsmax: 0}} : null,
                          st.sp ? {t: spWords()[0].toUpperCase() + spWords().slice(1), off: {sp: "", kd: "", rec: false}} : null].filter(Boolean),
@@ -5507,7 +5543,9 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     .map(([z, ...w]) => [z, ...w.map(v => v * 0.78)]);     // all of it 22% thinner, casings too (Andrew, 2026-12-26)
   const zwStop = (k, add) => ([z, b, g, fl, af]) =>
     [z, ["+", ["max", fl, ["+", b, ["*", ["max", 0, ["-", PX(k), 0.8]], g]]], ["*", add, af]]];
-  const zw = (k, add = 0) => ["interpolate", ["exponential", 1.5], ["zoom"], ...ZW.flatMap(zwStop(k, add))];
+  const zw = (k, add = 0, T = ZW) => ["interpolate", ["exponential", 1.5], ["zoom"], ...T.flatMap(zwStop(k, add))];
+  // the state's trout sections' yellow border: 2 px a side, 1.3 zoomed out
+  const DWR_W = ZW.map(([z, b, g, fl]) => [z, b, g, fl, z < 9 ? 0.65 : z < 11 ? 0.8 : 1]);
   // streams-lo (drawn below zoom 10) by the same widths, so a creek keeps its width when it gets its own line
   const loW = k => ["interpolate", ["exponential", 1.5], ["zoom"], ...ZW.filter(([z]) => z <= 10).flatMap(zwStop(k, 0))];
   // Trails and roads that run beside a creek are drawn shifted to its far side so they don't cover it. 06_map.py tags
@@ -5648,6 +5686,21 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     map.addLayer({id: "iso-glow", type: "line", source: "streams", filter: ["boolean", false],
       layout: {"line-cap": "round", "line-join": "round"},
       paint: {"line-color": "#ffffff", "line-width": zw("wd", 6), "line-opacity": 0.95}});
+    // the sections on Virginia DWR's stocked / special regulation list, a yellow border in place of the white one: whole
+    // reaches from the tiles by their id, and the part reaches where a section starts or ends (dwr_streams.js; mz: the
+    // first zoom the tiles have that reach). They follow the streams' filters and fades (lakeFilter, restyle)
+    map.addSource("dwr", {type: "geojson", data: {type: "FeatureCollection", features: []}});
+    [["dwr", "streams", "round"], ["dwr-part", "dwr", "butt"]].forEach(([id, source, cap]) => map.addLayer({id, type: "line", source,
+      filter: ["boolean", false], layout: {"line-cap": cap, "line-join": "round"}, paint: {"line-color": "#FFD600", "line-width": zw("wd", 4, DWR_W)}}));
+    StreamsLoad.script("dwr_streams.js").then(() => {
+      const S = window.DWR_STREAMS, open = l => { let x = 0, y = 0; const o = []; for (let i = 0; i < l.length; i += 2) o.push([(x += l[i]) / 1e5, (y += l[i + 1]) / 1e5]); return o; };
+      if (S.reaches !== D.tiles.n0) { console.warn("dwr_streams.js is for another build of the map"); return; }      // its ids are that build's
+      let at = 0;
+      dwrIds = S.ids.map(d => at += d);
+      map.getSource("dwr").setData({type: "FeatureCollection", features: S.parts.map(([id, mz, p, ls]) =>
+        ({type: "Feature", id, properties: Object.assign(StreamsTiles.props(p, "streams"), {mz}), geometry: {type: "MultiLineString", coordinates: ls.map(open)}}))});
+      if (zoomFilters) zoomFilters();
+    }).catch(e => console.warn(e));
     // the searched creek and the open card's, kept from the tiles seen at zoom 10+: the tiles further out leave small ones out
     map.addSource("kept", {type: "geojson", data: {type: "FeatureCollection", features: []}});
     map.addLayer({id: "kept", type: "line", source: "kept", maxzoom: 10, layout: {"line-cap": "round", "line-join": "round"},
@@ -5655,7 +5708,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     map.addLayer({id: "streams", type: "line", source: "streams",
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
       paint: {"line-color": ["get", "cd"], "line-width": zw("wd", HOVER(3)), "line-opacity": PX("od")}});
-    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#0b5068'>━</span>", ["streams-lo", "halo", "like-glow", "iso-glow", "kept", "streams"], true],
+    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#0b5068'>━</span>", ["streams-lo", "halo", "like-glow", "iso-glow", "dwr", "dwr-part", "kept", "streams"], true],
                ["basins", "Drainage outlines &amp; names", "<span style='color:#3d4651'>▭</span>",
                 ["fork-fill", "fork-line", "divide", "dlab", "flab"], true]);
 
@@ -5950,6 +6003,11 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
                "text-size": ["interpolate", ["linear"], ["zoom"], 12, 11, 15, 13], "symbol-spacing": 400,
                "text-max-angle": 40, "text-offset": [0, -0.7], "symbol-sort-key": ["-", 10, ["get", "o"]]},
       paint: {"text-color": ["get", "lc"], "text-halo-color": "#fff", "text-halo-width": 1.6}});
+    // a river section's name, level beside its water: they are long names on short, winding water, where few fit along the line
+    map.addLayer({id: "section-names", type: "symbol", source: "creek-lines", minzoom: 11, filter: ["==", ["geometry-type"], "Point"],
+      layout: {"text-field": ["get", "n"], "text-font": ["Noto Sans Italic"], "text-size": ["interpolate", ["linear"], ["zoom"], 12, 12, 15, 14],
+               "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 1.5, "text-justify": "auto", "text-max-width": 11},
+      paint: {"text-color": ["get", "lc"], "text-halo-color": "#fff", "text-halo-width": 1.8}});
     map.addLayer({id: "flab", type: "symbol", source: "dlabels", minzoom: 10.5, filter: ["==", ["get", "kind"], "fork"],
       layout: {"text-field": ["get", "name"], "text-font": ["Noto Sans Italic"], "text-size": 12.5, "text-max-width": 30,
                "symbol-sort-key": ["get", "rank"], "text-padding": 6},
@@ -6108,7 +6166,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       map.addSource("pins-at", {type: "geojson", data: {type: "FeatureCollection", features: []}});
       room("room-pins", "pins-at", null, 0, 13);
       // from the bottom: the land's names, road names, shields, creek names, the towns, the open creek's, the pins' room
-      const creek = ["flab", "dlab", "creek-names"], land2 = land ? land.ids.filter(id => map.getLayer(id).type === "symbol") : [];
+      const creek = ["flab", "dlab", "creek-names", "section-names"], land2 = land ? land.ids.filter(id => map.getLayer(id).type === "symbol") : [];
       const nameIds = wayIds.filter(id => /^way-(names|shields)/.test(id)), local = nameIds.filter(id => /^way-names(-near)?$/.test(id));
       const top = [...land2, ...local, ...creek, ...nameIds.filter(id => !local.includes(id)), "crossings", "towns", "creek-name-open",
                    "poi-parking", "poi-trailhead", "poi-access", "poi-ac-text", "poi-text", ...Object.values(pinRoom), "room-pins"];
@@ -6186,6 +6244,8 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
                       if (c) { c.checked = on; c.dispatchEvent(new Event("change")); } }});
     // the page's layout, phone first (map_shell.js): the panels, buttons and popups above move into it
     if (window.mapShell) mapShell.init({map, D, FLAT, open: (...a) => openAt && openAt(...a)});
+    // "Big Trout" (big_trout.js): its button heads the Find sheet; its stretches stay bright while the rest fades
+    if (window.bigTrout) bigTrout.init({map, isolate: s => { iso = s; if (s) focus = fork = null; restyle(); }});
   });
 
   // the marks that are page elements (home, the list's pins, the search's, my location) keep names off themselves: a point
@@ -6237,16 +6297,24 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   let named = "";
   function nameCreeks() {
     if (map.getLayoutProperty("streams", "visibility") === "none" || map.getZoom() < 9) return;
-    const by = new Map(), key = c => c[0].toFixed(4) + "," + c[1].toFixed(4);
+    const by = new Map(), key = c => c[0].toFixed(4) + "," + c[1].toFixed(4), zin = map.getZoom() >= 11, fits = new Map();
+    // a section's name from zoom 11 in, once its water is long enough on the screen to point at; until then its river's
+    const near = id => {
+      const x = zin && riverSection.of(id).s;
+      if (!x) return false;
+      if (!fits.has(x)) { const a = map.project([x.box[0], x.box[1]]), b = map.project([x.box[2], x.box[3]]); fits.set(x, Math.hypot(a.x - b.x, a.y - b.y) > 70); }
+      return fits.get(x);
+    };
     map.queryRenderedFeatures({layers: ["streams"]}).forEach(f => {
-      const q = f.properties;
-      if (!q.n) return;
+      if (!f.properties.n && !riverSection.of(f.id).s) return;
+      const at = near(f.id), q = Object.assign({}, f.properties, {u: f.properties.n, n: riverSection.name(f.id, f.properties.n, at), at});
       const k = q.n + "|" + q.d, g = f.geometry, c = by.get(k) || by.set(k, {q, parts: new Map()}).get(k);
       if (q.o > c.q.o) c.q = q;
       (g.type === "LineString" ? [g.coordinates] : g.coordinates).forEach(l => c.parts.set(key(l[0]) + key(l[l.length - 1]), l));
     });
     const out = [];
     by.forEach(({q, parts}) => {
+      let long = null;      // a section: its longest line in sight, named at the middle
       const left = new Set(parts.values()), from = new Map();
       left.forEach(l => from.set(key(l[0]), l));
       const ends = new Set([...left].map(l => key(l[l.length - 1])));
@@ -6258,8 +6326,10 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
         // a point every 14 px or so: a name can't bend round each small meander
         let at = null;
         const pts = line.filter((c, i) => { const p = map.project(c), ok = !at || i === line.length - 1 || Math.hypot(p.x - at.x, p.y - at.y) > 14; if (ok) at = p; return ok; });
-        if (pts.length > 2) out.push({type: "Feature", properties: {n: q.n, d: q.d, o: q.o, lc: q.lc}, geometry: {type: "LineString", coordinates: pts}});
+        if (q.at) { if (!long || pts.length > long.length) long = pts; }
+        else if (pts.length > 2) out.push({type: "Feature", properties: {n: q.n, u: q.u, d: q.d, o: q.o, lc: q.lc}, geometry: {type: "LineString", coordinates: pts}});
       });
+      if (long) out.push({type: "Feature", properties: {n: q.n.replace(/ \(side channel\)$/, ""), o: q.o, lc: q.lc}, geometry: {type: "Point", coordinates: long[long.length >> 1]}});
     });
     const s = map.getZoom().toFixed(2) + JSON.stringify(out.map(f => [f.properties.n, f.geometry.coordinates[0]]));
     if (s !== named) { named = s; map.getSource("creek-lines").setData({type: "FeatureCollection", features: out}); }
@@ -6269,6 +6339,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   // the fish colours for the half-month chosen under "When" (map_calendar.js): the fish score scaled by how that
   // half-month rates on each creek, as on the 2D map (cm, wm, om beside cf, wf, of: PX above); a reach it can't rate is
   // under LOW
+  let dwrIds = null;            // the reaches wholly on the state's trout list (dwr_streams.js)
   let zoomFilters = null;       // the filters that go by zoom (buildLayerPanel lakeFilter)
   const seen = new Map();       // the "kept" source's reaches, by id
   let seenFor = "";
@@ -6292,11 +6363,15 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     map.setPaintProperty("like-glow", "line-width", zw("w" + k, 7));
     map.setPaintProperty("iso-glow", "line-width", zw("w" + k, 6));
     map.setFilter("iso-glow", iso && iso.m ? ["all", iso.m, ["!", ["has", "lk"]]] : ["boolean", false]);
-    const open = sel && sel.n ? ["all", ["==", ["get", "n"], sel.n], ["==", ["get", "d"], sel.d]] : ["boolean", false];
+    const open = sel && sel.n ? ["all", ["==", ["get", "u"], sel.n], ["==", ["get", "d"], sel.d]] : ["boolean", false];
     map.setFilter("creek-names", ["!", open]);       // the open card's creek has its name in a layer of its own, placed first
     map.setFilter("creek-name-open", open);
     lakePaint();
     map.setPaintProperty("halo", "line-width", zw("w" + k, 2.6));
+    ["dwr", "dwr-part"].forEach(id => {
+      map.setPaintProperty(id, "line-width", zw("w" + k, ["+", 4, HOVER(2.4), iso && iso.m ? ["case", iso.m, 1.2, 0] : 0], DWR_W));
+      map.setPaintProperty(id, "line-opacity", byZoom(v => ["*", focusMul(1, 0), likeMul(0), isoMul(0.45, 0), v]));
+    });
     if (map.getLayer("streams-lo")) {
       map.setPaintProperty("streams-lo", "line-color", PX("c" + k));
       map.setPaintProperty("streams-lo", "line-width", loW("w" + k));
@@ -6389,6 +6464,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
         setTimeout(() => map.once("idle", () => { if (fork) fitTo(forkBounds(fork) || d.b, 9.05); }), 50);
       });
     }
+    key.insertAdjacentHTML(mode === "d" ? "afterbegin" : "beforeend", `<div class="dm dwr-k"><i></i>Yellow border = DWR stocked / special regulation water</div>`);
     const clr = key.querySelector(".clr");
     if (clr) clr.onclick = e => { e.preventDefault(); focus = fork = null; restyle(); };
     document.dispatchEvent(new Event("mapkey"));      // map_shell.js: the short key on a phone's folded sheet
@@ -6471,6 +6547,8 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       set("streams-lo", loX());   // a filter on: the reaches it lets through only
       const sat = (document.querySelector("input[name=base]:checked") || {}).value === "sat";
       set("halo", ["all", sat ? ["step", ["zoom"], [">=", ["get", "o"], 3], 12, true] : [">=", ["get", "o"], 3], k]);
+      set("dwr", dwrIds ? ["all", ["in", ["id"], ["literal", dwrIds]], k] : ["boolean", false]);
+      set("dwr-part", ["all", ["<=", ["get", "mz"], ["zoom"]], k]);
       const le = window.streamSpecs && streamSpecs.expr();
       set("like-glow", le ? ["all", k, le] : ["boolean", false]);
       set("best", ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]], k]);
@@ -6498,7 +6576,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     const show = cb => {
       const o = ov.find(x => x[0] === cb.dataset.o);
       o[3].forEach(l => map.setLayoutProperty(l, "visibility", cb.checked ? "visible" : "none"));
-      if (o[0] === "streams") ["creek-names", "creek-name-open"].forEach(l => map.setLayoutProperty(l, "visibility", cb.checked ? "visible" : "none"));
+      if (o[0] === "streams") ["creek-names", "section-names", "creek-name-open"].forEach(l => map.setLayoutProperty(l, "visibility", cb.checked ? "visible" : "none"));
       if (o[0] === "lakes") lakeFilter(cb.checked);
       if (o[5]) o[5](cb.checked);
     };
@@ -6612,7 +6690,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
                       "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors || {}).flatMap((_, i) => ["drop" + i, "drop" + i + "-pool", "drop" + i + "-link"]), "prop-f", "land", "land-p", "parcels-pb", "bedrock"]
       .filter(id => map.getLayer(id));
     const tipHtml = (id, p) => {
-      if (id === "streams") return `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · wild ${p.fs}` +
+      if (id === "streams") return `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · wild ${p.fs ?? "no data"}${p.wl && p.wl !== "k" ? ` (${wildLabel(p)})` : ""}` +
         (p.ss != null ? ` · stocked ${p.ss}` : "");
       if (/^drop\d+-pool$/.test(id)) return `Pool or base of: ${esc(p.lb || p.s)}<br><span class="dm">${esc(p.s)} · tap for its card</span>`;
       if (id.startsWith("drop")) return `${esc(p.lb || FEET(p.h) + " drop")}<br><span class="dm">${esc(p.s)}</span>`;

@@ -225,7 +225,7 @@ const IDX = window.PROFILE_INDEX, GOOD = IDX.good, R = IDX.regions;
 const P = IDX.profiles.map((e, k) => ({
   k, id: e.id, name: e.name, lname: e.name.toLowerCase(), region: R[e.r].label, rkey: R[e.r].k, file: R[e.r].file,
   short: R[e.r].label.replace(/ Mountains$/, ""), area: e.a, len: e.L * MI, top: e.t * FT, bottom: e.b * FT, best: e.s,
-  good: e.g * MI, troutMi: e.tr * MI, nFalls: e.nf, sp: e.sp, ss: e.ss, ll: e.ll, into: e.in || null,
+  good: e.g * MI, troutMi: e.tr * MI, nFalls: e.nf, sp: e.sp, ss: e.ss, ll: e.ll, into: e.in || null, wl: ({c: "Confirmed wild trout", l: "Likely wild trout", p: "Possible wild trout", u: "Unlikely wild trout", n: "Not enough data on wild trout"})[e.wl] || "",
   unnamed: /^Unnamed /.test(e.name), dist: null,
 }));
 const tribs = P.map(() => []);                       // the creeks that run into each, where they join (mi along it)
@@ -328,7 +328,7 @@ function refresh() {
     channel named in the USGS hydrography, and for unnamed creeks that drain 0.77 sq mi and score 50 somewhere.</div>`;
   more();
 }
-const rowHTML = p => `<div class="row${cur === p ? " cur" : ""}" data-k="${p.k}">${badge(p)}<div class="txt"><div class="nm">${esc(p.name)}</div><div class="sb">${esc(sub(p))}</div><div class="mt">${meta(p)}</div></div>${spark(p)}</div>`;
+const rowHTML = p => `<div class="row${cur === p ? " cur" : ""}" data-k="${p.k}">${badge(p)}<div class="txt"><div class="nm">${esc(p.name)}</div><div class="sb">${p.wl ? p.wl + " · " : ""}${esc(sub(p))}</div><div class="mt">${meta(p)}</div></div>${spark(p)}</div>`;
 function more() {
   const el = $("#list"), next = st.rows.slice(st.shown, st.shown + 40);
   $("#list .more")?.remove();
@@ -574,7 +574,7 @@ function draw() {
 function readout() {
   const p = cur, d = p.d, el = $("#readout");
   if (!d || cx == null) {
-    el.innerHTML = `<div class="rd"><div class="r1">${esc(p.name)}</div><div class="r2">${n0(p.top)} → ${n0(p.bottom)} ft over ${mi1(p.len)} mi · best fish score ${p.best}</div>
+    el.innerHTML = `<div class="rd"><div class="r1">${esc(p.name)}</div><div class="r2">${n0(p.top)} → ${n0(p.bottom)} ft over ${mi1(p.len)} mi · best fish score ${p.best}${p.wl ? ", " + p.wl : ""}</div>
       <div class="r2" style="color:var(--mute)">${d ? (HOVER ? "Point at the profile to read it; click to hold a spot." : "Tap the profile to hold a spot; drag sideways to move it.") : ""}</div></div>`;
     return;
   }
