@@ -2,6 +2,11 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lib/streams/property.js). Phone: changelog/2026-12-26-where-am-i.jpg
+
+- 2026-12-26: the location button now also says which parcel you're on and how far the nearest property line is, or "Too close to tell" when the GPS isn't good enough to say. Your spot stays on the device: the parcel service is asked for the whole square around it, about 1.5 miles wide (whereAmI())
+- 2026-12-26: "This view", saved for offline use, keeps the property lines and parcel numbers too, about 50 KB for a country square 1.5 miles wide. Owners' names and addresses are never saved, so looking up an owner still needs a connection (saveLines(), around map_tiles.js saveView)
+
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html, docs/lib/streams/property.js), plus two new files, docs/lib/streams/creek.js and docs/lexington_va/creek_facts.js.gz (89 KB, in offline.json). Phone: changelog/2026-12-26-stream-type.jpg
 
 - 2026-12-26: a stream type on every creek card: spring creek, freestone, tailwater, limestone-influenced or unclassified, with its confidence, the evidence and how that type fishes. Also a "Stream type" color choice in colors that color-blind eyes can tell apart, and a filter. It isn't part of any fish score (creek.js; map_filter's "ty")

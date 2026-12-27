@@ -51,6 +51,42 @@
   // (Virginia's layer also holds a few road and river polygons with no parcel number, one of them a county wide: left out)
   const fetchBox = b => Promise.all([pages(owners.LINES, Object.assign({where: "PARCELID IS NOT NULL", outFields: VF}, env(b))).then(l => l.map(f => shape(f, "VA"))),
     inWV(b) ? pages(WV, Object.assign({where: "1=1", outFields: WF}, env(b))).then(l => l.map(f => shape(f, "WV"))) : []]).then(l => l.flat());
+  // a square kept with a saved view (saveLines): read when the services can't be reached
+  const CACHE = "streams-tiles-v1", addr = (x, y) => new URL("prop-lines/" + GRID + "/" + x + "/" + y, location.href).href;
+  const kept = async (x, y) => { try { const r = await caches.match(addr(x, y), {cacheName: CACHE, ignoreVary: true}); return r ? await r.json() : null; } catch (e) { return null; } };
+  const boxOf = (x, y) => [lon(x), lat(y + 1), lon(x + 1), lat(y)];
+  // one square as a Map of its parcels, from memory, the service or a saved view
+  function square(x, y) {
+    const key = x + ":" + y;
+    if (!squares.has(key)) squares.set(key, fetchBox(boxOf(x, y)).catch(async e => { const l = await kept(x, y); if (!l) throw e; return l; })
+      .then(l => { const s = new Map(l.map(f => [f.properties.k, f])); squares.set(key, s); return s; }, e => { squares.delete(key); throw e; }));
+    return Promise.resolve(squares.get(key));
+  }
+  const cellsOf = b => { const o = []; for (let x = tx(b[0]); x <= tx(b[2]); x++) for (let y = ty(b[3]); y <= ty(b[1]); y++) o.push([x, y]); return o; };
+  // "This view" (offline.js, map_tiles.js saveView) keeps the property lines too: shapes and parcel numbers, no owners
+  const MOST = 250, MEAN = 90e3;       // squares a view may bring, and about how big one is, for the size shown before saving
+  function saveLines() {
+    const T = window.StreamsTiles;
+    if (!T || T.lines) return;
+    T.lines = 1;
+    const {estimate, saveView, templates} = T, sq = b => { const l = cellsOf([b[0][1], b[0][0], b[1][1], b[1][0]]); return l.length > MOST ? [] : l; };
+    T.estimate = b => { const e = estimate(b), n = sq(b).length; return {n: e.n + n, bytes: e.bytes + n * MEAN}; };
+    T.templates = () => [...templates(), [new URL("prop-lines/", location.href).href + "{z}/{x}/{y}", GRID, GRID]];
+    T.saveView = async (b, job) => {
+      const o = await saveView(b, job), l = sq(b), cache = await caches.open(CACHE);
+      if (!l.length) say("Property lines weren't saved: zoom in to save a smaller view");
+      let i = 0, done = 0;
+      await Promise.all([1, 2, 3].map(async () => { while (i < l.length) {
+        const [x, y] = l[i++];
+        job.check();
+        try { const t = new Blob([JSON.stringify([...(await square(x, y)).values()])]); await cache.put(addr(x, y), new Response(t)); o.bytes += t.size; }
+        catch (e) { if (job.signal.aborted || (e && e.name === "QuotaExceededError")) throw e; o.failed++; }
+        job.progress(++done, l.length, "property lines");
+      } }));
+      o.n += l.length;
+      return o;
+    };
+  }
   let pending = 0, failed = false, soon = 0;
   function draw() {
     if (!on || !M.getSource("prop")) return;
@@ -66,19 +102,16 @@
       if (sq instanceof Map) { sq.forEach((f, k) => all.set(k, f)); return; }
       if (sq) return;
       pending++;
-      squares.set(key, fetchBox([lon(x), lat(y + 1), lon(x + 1), lat(y)]).then(l => {
-        squares.set(key, new Map(l.map(f => [f.properties.k, f])));
-        failed = false;
-      }, () => { squares.delete(key); failed = true; }).finally(() => { if (!--pending && failed) say(); if (!soon) soon = setTimeout(() => { soon = 0; draw(); }, 400); }));
+      square(x, y).then(() => { failed = false; }, () => { failed = true; }).finally(() => { if (!--pending && failed) say(); if (!soon) soon = setTimeout(() => { soon = 0; draw(); }, 400); });
     });
     // shortcut: every square seen stays in memory (about 0.1 MB each), drop the oldest if long sessions get slow
     M.getSource("prop").setData({type: "FeatureCollection", features: [...all.values()]});
   }
   let said = 0;
-  function say() {
-    if (Date.now() - said < 60000) return;
-    said = Date.now();
-    if (window.mapShell && mapShell.on) mapShell.toast(navigator.onLine === false ? "Property lines need a connection" : "Property lines didn't load. Move the map to try again.");
+  function say(t) {
+    if (!t && Date.now() - said < 60000) return;
+    if (!t) said = Date.now();
+    if (window.mapShell && mapShell.on) mapShell.toast(t || (navigator.onLine === false ? "Property lines need a connection" : "Property lines didn't load. Move the map to try again."));
   }
   window.propertyMaplibre = function (map) {
     M = map;
@@ -95,6 +128,8 @@
     map.addSource("prop-x", {type: "geojson", data: none()});
     map.addLayer({id: "prop-x", type: "circle", source: "prop-x", paint: {"circle-radius": 5, "circle-color": "#ffd43b", "circle-stroke-color": "#1b2a30", "circle-stroke-width": 1.5}});
     map.on("moveend", draw);
+    saveLines();
+    whereAmI();
     window.addEventListener("online", draw);
     return {ids: ["prop-f", "prop-c", "prop-o"], shown(v) { on = v; if (v) { draw(); if (M.getZoom() < PZ && window.mapShell && mapShell.on) mapShell.toast("Zoom in to see property lines"); } }};
   };
@@ -112,7 +147,9 @@
     const sq = squares.get(tx(lo) + ":" + ty(la));
     if (sq instanceof Map) { const l = [...sq.values()].filter(f => inside(f.geometry, lo, la)); if (l.length) return l; }
     const p = owners.at(la, lo), ask = (u, w, o, st) => pages(u, Object.assign({where: w, outFields: o}, p)).then(l => l.map(f => shape(f, st)));
-    const va = await ask(owners.LINES, "PARCELID IS NOT NULL", VF, "VA");
+    let va;
+    try { va = await ask(owners.LINES, "PARCELID IS NOT NULL", VF, "VA"); }
+    catch (e) { const l = await kept(tx(lo), ty(la)); if (!l) throw e; return l.filter(f => inside(f.geometry, lo, la)); }
     return va.length || !inWV([lo, la, lo, la]) ? va : ask(WV, "1=1", WF, "WV");
   }
   async function wvOwner(la, lo) {
@@ -239,7 +276,8 @@
       const line = stretch(id);
       if (!line.length) return fail("This stretch isn't on the screen. Move the map to it and try again.");
       const xs = line.map(p => p[0]), ys = line.map(p => p[1]), pad = .0012;
-      const l = await fetchBox([Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad]);
+      const box = [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad];
+      const l = await fetchBox(box).catch(async e => { const a = await Promise.all(cellsOf(box).map(c => kept(...c))); if (a.includes(null)) throw e; return [...new Map(a.flat().map(f => [f.properties.k, f])).values()]; });
       if (!document.contains(el)) return;
       const {runs, cross, miles} = banks(line, l), name = sides(line), all = [];
       const item = r => { if (!r.f) return `<div class="dm" style="padding:8px 0">No parcel recorded · ${ftmi(r.len)}</div>`;
@@ -260,6 +298,42 @@
     M.getSource("prop-x").setData({type: "FeatureCollection", features: pts.map(c => ({type: "Feature", properties: {}, geometry: {type: "Point", coordinates: c}}))});
     const gone = new MutationObserver(() => { if (document.contains(el)) return; gone.disconnect(); M.getSource("prop-x").setData(none()); if (!document.querySelector(".prop table")) M.getSource("prop-sel").setData(none()); });
     gone.observe(document.body, {childList: true, subtree: true});
+  }
+
+  // ---- "Where am I?": the map's location button also says whose parcel this is and how near its line ----
+  // The spot stays on the device: the lines asked for are the whole square (about 1.5 miles) around it, never the point.
+  const toLine = (g, x, y) => { const k = MX * Math.cos(y * Math.PI / 180); let best = Infinity;       // meters to the nearest edge
+    (g.type === "Polygon" ? [g.coordinates] : g.coordinates).flat().forEach(q => { for (let i = 0; i + 1 < q.length; i++) {
+      const ax = (q[i][0] - x) * k, ay = (q[i][1] - y) * MX, dx = (q[i + 1][0] - q[i][0]) * k, dy = (q[i + 1][1] - q[i][1]) * MX, t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+      best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy)); } });
+    return best; };
+  // l: the parcels near; acc: the GPS's own accuracy in meters
+  function standing(l, x, y, acc) {
+    const own = l.filter(f => inside(f.geometry, x, y)).sort((a, b) => area(a.geometry) - area(b.geometry))[0];
+    const d = Math.min(...(own ? [own] : l).map(f => toLine(f.geometry, x, y))), gps = `GPS is good to about ${ftmi(acc)} right now.`;
+    const p = own && own.properties, pid = own && (tidy(p.pid) || tidy(p.ptm) || "with no number");
+    if (d <= acc) return {near: true, own, t: "Too close to tell", w: `A property line is about ${ftmi(d)} away. ${gps}${own ? ` The nearest guess is parcel ${pid}.` : ""}`};
+    return {near: false, own, t: own ? `You're on parcel ${pid}` : "No tax parcel is recorded here", w: (own ? (p.loc ? p.loc + ". " : "") : "It may be a road or a river. ") + (isFinite(d) ? `The nearest property line is about ${ftmi(d)} away. ` : "") + gps};
+  }
+  function whereAmI() {
+    const ctl = (M._controls || []).find(c => window.maplibregl && c instanceof maplibregl.GeolocateControl);
+    if (!ctl) return;
+    let el = null, shut = false, seq = 0;
+    const show = (t, w) => {
+      if (shut) return;
+      if (!el) { el = document.createElement("div"); el.className = "prop-me"; el.setAttribute("role", "status");
+        el.innerHTML = `<div><b></b><div></div></div><button type="button" aria-label="Close">×</button>`;
+        el.querySelector("button").onclick = () => { shut = true; el.remove(); el = null; };
+        (document.getElementById("shell-notes") || document.body).appendChild(el); }
+      if (el.querySelector("b").textContent !== t) el.querySelector("b").textContent = t;
+      el.querySelector("b + div").textContent = w + " Tax-map lines, not a survey.";
+    };
+    ctl.on("trackuserlocationstart", () => { shut = false; });
+    ctl.on("geolocate", async e => {
+      const {longitude: x, latitude: y, accuracy} = e.coords, n = ++seq;
+      try { const l = [...(await square(tx(x), ty(y))).values()]; if (n === seq) { const o = standing(l, x, y, accuracy || 30); show(o.t, o.w); } }
+      catch (err) { if (n === seq) show("Property lines aren't available", navigator.onLine === false ? "You're offline and this spot isn't in a saved view." : "The parcel service didn't answer."); }
+    });
   }
 
   // ---- asking: how, a letter, and a log ----
@@ -373,11 +447,12 @@ Landowner's signature: ____________________  Date: __________
     d.showModal();
   }
   const css = document.createElement("style");
-  css.textContent = `.prop-b{font:600 15px/1.2 inherit;font-family:inherit;min-height:44px;padding:8px 14px;border:1px solid #0b5068;border-radius:10px;background:#fff;color:#0b5068;cursor:pointer;margin:6px 0}
+  css.textContent = `.prop-me{display:flex;align-items:flex-start;gap:6px;font-size:14px;line-height:1.35}.prop-me>div{flex:1}.prop-me button{flex:none;width:44px;height:44px;margin:-4px -8px -4px 0;border:0;background:none;font-size:22px;color:#33454c;cursor:pointer}
+.prop-b{font:600 15px/1.2 inherit;font-family:inherit;min-height:44px;padding:8px 14px;border:1px solid #0b5068;border-radius:10px;background:#fff;color:#0b5068;cursor:pointer;margin:6px 0}
 .prop-b.sm{min-height:32px;padding:4px 10px;font-size:13px;margin:2px 0}.prop-ask{margin-top:10px;border-top:1px solid #dde3e6;padding-top:8px}
 .prop-ask summary{cursor:pointer;min-height:32px;padding:6px 0}.prop-ask label,.prop-letter label{display:block;margin:6px 0;font-weight:600}
 .prop-ask :is(input,select,textarea),.prop-letter :is(input,textarea){display:block;width:100%;box-sizing:border-box;font:400 16px/1.4 inherit;font-family:inherit;padding:8px;border:1px solid #8a979d;border-radius:8px;background:#fff;color:#1b2a30;margin-top:3px}
 .prop-letter{width:min(620px,94vw);max-height:92vh;overflow:auto;border:0;border-radius:14px;padding:16px;box-sizing:border-box;color:#1b2a30}.prop-letter h2{margin:0 0 6px;font-size:20px}.prop-letter::backdrop{background:rgba(0,0,0,.45)}.pp .prop td:first-child{min-width:82px}.prop-row{display:flex;gap:8px;flex-wrap:wrap}`;
   document.head.appendChild(css);
-  window.property = {slot, along, banks, merge, area, letterText, PZ, popup: (la, lo) => `<div class="pp lp"><strong>Property</strong><div class="dw">Who may use this land isn't recorded on this map. Ask the owner first.</div>${slot(la, lo, null)}</div>`};
+  window.property = {slot, along, banks, standing, merge, area, letterText, PZ, popup: (la, lo) => `<div class="pp lp"><strong>Property</strong><div class="dw">Who may use this land isn't recorded on this map. Ask the owner first.</div>${slot(la, lo, null)}</div>`};
 })();
