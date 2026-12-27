@@ -1,0 +1,4 @@
+const fs=require("fs"),z=require("zlib"),d=JSON.parse(fs.readFileSync(__dirname+"/bt2.json"));
+fs.writeFileSync(process.argv[2],z.gzipSync("window.BIG="+JSON.stringify({W:d.W,checked:"2026-12-27",rows:d.rows,q:d.q})+";",{level:9}));console.log(fs.statSync(process.argv[2]).size);
+const root=process.argv[3];for(const f of ["stream_map.html","stream_map_3d.html"]){const p=root+"/"+f;let s=fs.readFileSync(p,"utf8");const a='<script src="../lib/streams/map_tiles.js"></script>\n',b="    if (window.mapShell) mapShell.init({map, D, FLAT, open: (...a) => openAt && openAt(...a)});\n";for(const k of [a,b])if(s.split(k).length!==2)throw f+k;
+s=s.replace(a,()=>a+'<script src="big_trout.js"></script>\n').replace(b,()=>b+"    // \"Big Trout\" (big_trout.js): its button heads the Find sheet; its stretches stay bright while the rest fades\n    if (window.bigTrout) bigTrout.init({map, isolate: s => { iso = s; if (s) focus = fork = null; restyle(); }});\n");fs.writeFileSync(p,s)}
