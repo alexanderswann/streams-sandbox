@@ -225,7 +225,7 @@ const IDX = window.PROFILE_INDEX, GOOD = IDX.good, R = IDX.regions;
 const P = IDX.profiles.map((e, k) => ({
   k, id: e.id, name: e.name, lname: e.name.toLowerCase(), region: R[e.r].label, rkey: R[e.r].k, file: R[e.r].file,
   short: R[e.r].label.replace(/ Mountains$/, ""), area: e.a, len: e.L * MI, top: e.t * FT, bottom: e.b * FT, best: e.s,
-  good: e.g * MI, troutMi: e.tr * MI, nFalls: e.nf, sp: e.sp, ss: e.ss, ll: e.ll, into: e.in || null, wl: ({c: "Confirmed wild trout", l: "Likely wild trout", p: "Possible wild trout", u: "Unlikely wild trout", n: "Not enough data on wild trout"})[e.wl] || "",
+  good: e.g * MI, troutMi: e.tr * MI, nFalls: e.nf, sp: e.sp, ss: e.ss, ll: e.ll, into: e.in || null, wl: ({c: "Confirmed wild trout", m: "Trout of mixed or unknown origin", l: "Likely wild trout", p: "Possible wild trout", u: "Unlikely wild trout", n: "Not enough data on wild trout"})[e.wl] || "",
   unnamed: /^Unnamed /.test(e.name), dist: null,
 }));
 const tribs = P.map(() => []);                       // the creeks that run into each, where they join (mi along it)

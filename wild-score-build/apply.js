@@ -3,16 +3,16 @@
 const fs=require("fs"),z=require("zlib"),path=require("path"),crypto=require("crypto"),A=require("assert");
 const {R,run,K,nearby,up,dn}=require("./build.js"),W=require("./words.js");run();
 const src=process.argv[3]+"/",out=(process.argv[4]||process.argv[3])+"/",gz=b=>z.gzipSync(b,{level:9});
-const E=K.evidence,S=K.score,CODE={confirmed:"c",likely:"l",possible:"p",unlikely:"u",nodata:"n",lake:"k"},r3=v=>+v.toFixed(3);
+const {CODE,KEY,LABEL}=W;
 const rdT=(f)=>z.gunzipSync(fs.readFileSync(src+f)).toString(),js=s=>JSON.parse(s.slice(s.search(/[{[]/),s.length).replace(/;\s*$/,""));
 
-// ---- each stretch's new fields
-const sorted=R.map(r=>r.ws??-1).sort((a,b)=>a-b),lt=v=>{let a=0,b=sorted.length;while(a<b){const m=a+b>>1;sorted[m]<v?a=m+1:b=m}return a};
-const N=R.map(r=>{const w=W(r,R,K),B=r.B,o={wl:CODE[r.lab],wy:w.why};if(w.lim)o.wlim=w.lim;if(w.con)o.wcon=w.con;if(w.ref)o.wref=w.ref;if(w.rec)o.wrec=w.rec;
- if(r.ws!=null){o.rk=Math.round(100*(lt(r.ws)+lt(r.ws+1))/2/R.length);
-  const e=r.top?E.factor[r.top.l]:1,nt=r.none>=E.survey_since&&!r.conf?E.no_trout_factor:1;o.wb=[B.s,r3(B.lim),r3(B.raw.t),B.raw.f==null?"-":r3(B.raw.f),r3(B.C),Math.round(100*B.hab),r3(S.habitat_floor+(1-S.habitat_floor)*B.hab),r3(e),nt,+B.x.toFixed(1)].join(" ")}
- return o});
-const put=(p,i,full)=>{const r=R[i],n=N[i];if(full&&typeof p.ht==="string")p.ht=p.ht.replace(/ · fish score × [\d.]+/g,"");if(r.ws==null){delete p.fs}else p.fs=r.ws;p.wl=n.wl;if(full){delete p.rk;Object.assign(p,n)}return p};
+// ---- each stretch's new fields. In the tiles and the index: sB sN sR the three scores, w3 their labels in that order, fs the highest,
+// wl its label, dr the drive in minutes, pa 1 where some bank or a site is public. In the detail record: the words (words.js)
+const SX=["brook","brown","rainbow"],js1=(f,k)=>{const w={};new Function("window",z.gunzipSync(fs.readFileSync(__dirname+"/../docs/lexington_va/"+f)).toString())(w);return w[k]};
+const CF=js1("creek_facts.js.gz","CREEK_FACTS"),BIG=new Map(js1("big_trout_data.js.gz","BIG").rows.map(o=>[o.id,o.s[0]]));
+const T3=R.map((r,i)=>{const o={wl:CODE[r.lab],w3:SX.map(s=>CODE[r.S[s].lab]).join("")};for(const s of SX)if(r.S[s].ws!=null)o["s"+KEY[s]]=r.S[s].ws;const d=/Drive (\d+) min/.exec(r.acc||"");if(d)o.dr=+d[1];if(CF.acc.charCodeAt(i*3)-48>0||CF.near[i])o.pa=1;return o});
+const N=R.map((r,i)=>{const o=W(r,R,K);if(BIG.get(i)>0)o.bb=BIG.get(i);return o});
+const put=(p,i,full)=>{const r=R[i];if(full&&typeof p.ht==="string")p.ht=p.ht.replace(/ · fish score × [\d.]+/g,"");if(r.ws==null)delete p.fs;else p.fs=r.ws;Object.assign(p,T3[i]);if(full){for(const k of["rk","wb","wy"])delete p[k];Object.assign(p,N[i])}return p};
 
 // ---- the half-month colours carry score x season: scaled with the score
 // shortcut: scaled from the rounded letters, so a colour can be a point or two off; the pipeline can recompute them exactly
@@ -36,8 +36,8 @@ function tile(b,Z,X,Y){return Buffer.concat(fields(b).map(F=>{if(F.k!==3)return 
  const feats=fl.filter(f=>f.k===2).map(f=>{const g=fields(f.v),t=packed((g.find(q=>q.k===2)||{v:Buffer.alloc(0)}).v),p={};for(let i=0;i<t.length;i+=2)p[keys[t[i]]]=dv[t[i+1]];let id;
   if(nm==="streams"){id=g.find(q=>q.k===1).v;if(id>=R.length)return f.raw;seen.add(id)}
   else{const c=packed(g.find(q=>q.k===4).v),zz=v=>v%2?-(v+1)/2:v/2;let i=0,x=0,y=0;const P=[];while(i<c.length){const h=c[i++],n=h>>>3;if((h&7)===7)continue;for(let j=0;j<n;j++){x+=zz(c[i++]);y+=zz(c[i++]);P.push([x,y])}}const q=P[P.length>>1],w=2**Z,lon=(X+q[0]/ext)/w*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*(Y+q[1]/ext)/w)))*180/Math.PI;id=loFind(p,lon,lat,.05);if(id<0)return f.raw}
-  const r=R[id],old=p.fs;if(r.ws==null)delete p.fs;else p.fs=r.ws;p.wl=CODE[r.lab];if(p.hm!==undefined)p.hm=hm(p.hm,old,r.ws??0);
-  const nt=[];for(let i=0;i<t.length;i+=2){const k=keys[t[i]];if(k==="fs"){if(p.fs!==undefined)nt.push(t[i],vn(p.fs))}else if(k==="hm")nt.push(t[i],vn(p.hm));else nt.push(t[i],t[i+1])}nt.push(ki("wl"),vn(p.wl));
+  const r=R[id],old=p.fs;if(r.ws==null)delete p.fs;else p.fs=r.ws;if(p.hm!==undefined)p.hm=hm(p.hm,old,r.ws??0);
+  const nt=[];for(let i=0;i<t.length;i+=2){const k=keys[t[i]];if(k==="fs"){if(p.fs!==undefined)nt.push(t[i],vn(p.fs))}else if(k==="hm")nt.push(t[i],vn(p.hm));else nt.push(t[i],t[i+1])}for(const k in T3[id])nt.push(ki(k),vn(T3[id][k]));
   return len(2,Buffer.concat(g.map(q=>q.k===2?len(2,pk(nt)):q.raw)))});
  return len(3,Buffer.concat([...fl.filter(f=>![2,3,4].includes(f.k)).map(f=>f.raw),...feats,...keys.map(k=>len(3,Buffer.from(k))),...vals.map(v=>len(4,v))]))}))}
 
@@ -46,14 +46,14 @@ const u64=(b,n)=>Number(b.readBigUInt64LE(n)),zxy=id=>{let Z=0,t=0;for(;;Z++){co
 function pmtiles(f,fn){const b=fs.readFileSync(src+f);A(u64(b,48)===0,"leaf directories");const root=z.gunzipSync(b.subarray(u64(b,8),u64(b,8)+u64(b,16))),p={i:0},n=rv(root,p),rd=()=>Array.from({length:n},()=>rv(root,p));const di=rd(),rl=rd(),ln=rd(),of=rd();A(rl.every(x=>x===1));
  const T=u64(b,56);let id=0,o=0;const body=[],nl=[];for(let i=0;i<n;i++){id+=di[i];const s=of[i]===0?o:of[i]-1;o=s+ln[i];const t=gz(fn(z.gunzipSync(b.subarray(T+s,T+o)),...zxy(id)));body.push(t);nl.push(t.length)}
  const dir=gz(pk([n,...di,...rl,...nl,...nl.map((_,i)=>i?0:1)]));A(dir.length<16257,"root directory too big");let meta=b.subarray(u64(b,24),u64(b,24)+u64(b,32));
- if(f==="map.pmtiles"){const m=JSON.parse(z.gunzipSync(meta));(m.vector_layers||[]).forEach(l=>{if(/^streams/.test(l.id))l.fields.wl="String"});meta=gz(JSON.stringify(m))}
+ if(f==="map.pmtiles"){const m=JSON.parse(z.gunzipSync(meta));(m.vector_layers||[]).forEach(l=>{if(/^streams/.test(l.id))Object.assign(l.fields,{wl:"String",w3:"String",sB:"Number",sN:"Number",sR:"Number",dr:"Number",pa:"Number"})});meta=gz(JSON.stringify(m))}
  const h=Buffer.from(b.subarray(0,127)),w=(v,at)=>h.writeBigUInt64LE(BigInt(v),at),data=Buffer.concat(body);w(127,8);w(dir.length,16);w(127+dir.length,24);w(meta.length,32);w(127+dir.length+meta.length,40);w(0,48);w(127+dir.length+meta.length,56);w(data.length,64);
  fs.writeFileSync(out+f,Buffer.concat([h,dir,meta,data]));console.log(f,b.length,"->",data.length)}
 const only=(process.argv[5]||"map,detail,rest").split(",");
 if(only.includes("map")){pmtiles("map.pmtiles",tile);console.log("streams in tiles",seen.size,"low-zoom lines",lo,"not matched",loMiss);A(seen.size>R.length*.99&&loMiss<lo*.01)}
 if(only.includes("detail"))pmtiles("detail.pmtiles",b=>{const j=JSON.parse(b);for(const i in j.s)if(R[i])put(j.s[i],+i,true);return Buffer.from(JSON.stringify(j))});
 if(only.includes("rest")){
- {const s=rdT("index.js.gz"),o=js(s);A(o.fs.every((v,i)=>v===R[i].fs));o.fs=R.map(r=>r.ws);o.wl=N.map(n=>n.wl);fs.writeFileSync(out+"index.js.gz",gz(s.slice(0,s.indexOf("{"))+JSON.stringify(o)+";\n"))}
+ {const s=rdT("index.js.gz"),o=js(s);A(o.fs.every((v,i)=>v===R[i].fs));o.fs=R.map(r=>r.ws);for(const k of["wl","w3","sB","sN","sR","dr","pa"])o[k]=T3.map(t=>t[k]??null);fs.writeFileSync(out+"index.js.gz",gz(s.slice(0,s.indexOf("{"))+JSON.stringify(o)+";\n"))}
  // ---- names: each creek at its best stretch, with its label and its best evidence
  {const s=rdT("names.js.gz"),o=js(s),mv={};let bad=0,moved=0,stk=0;const SS=js(rdT("index.js.gz")).ss;
   for(const e of o.e){if(e[0]!=="s")continue;const mi=+/([\d.]+) mi/.exec(e[2])[1],nm=R[e[6]].n,bx=e[5],L=new Set([e[6]]),q=[e[6]];
@@ -61,9 +61,11 @@ if(only.includes("rest")){
    const inb=i=>{const m=mid[i];return m[0]>=bx[0]-.002&&m[0]<=bx[2]+.002&&m[1]>=bx[1]-.002&&m[1]<=bx[3]+.002};
    (byN.get(nm)||[]).forEach(i=>{if(R[i].d===R[e[6]].d&&R[i].k===R[e[6]].k&&inb(i))L.add(i)});
    const A1=[...L].filter(inb),sum=A1.reduce((t,i)=>t+R[i].mi,0);if(Math.abs(sum-mi)>Math.max(.15,mi*.05))bad++;
-   const c=A1.filter(i=>R[i].ws!=null&&!R[i].lake),b=c.length?c.reduce((x,i)=>R[i].ws>R[x].ws?i:x):e[6],lab=W.LABEL[R[b].lab],ev=A1.map(i=>(R[i].top||{l:"-"}).l).sort((x,y)=>(x==="-")-(y==="-")||(x<y?-1:1))[0];
+   const c=A1.filter(i=>R[i].ws!=null&&!R[i].lake),b=c.length?c.reduce((x,i)=>R[i].ws>R[x].ws?i:x):e[6],lab=LABEL[R[b].lab]+(R[b].bs?" "+R[b].bs:""),ev=A1.some(i=>SX.some(s=>R[i].S[s].conf))?"b":"-";
    if(b!==e[6]){moved++;const ok=e[3]+","+e[4],m=mid[b];mv[ok]=(e[3]=+m[0].toFixed(5))+","+(e[4]=+m[1].toFixed(5));e[6]=b}
    e[2]=e[2].replace(/fish score \d+/,`fish score ${R[b].ws??0} (${lab})`);e[8]=ev;
+   // e[10]: for each species the creek's best stretch, [score, label, lon, lat, stretch], or 0 where there is no score
+   e[10]=SX.map(s=>{const q=A1.filter(i=>R[i].S[s].ws!=null);if(!q.length)return 0;const g=q.reduce((x,i)=>R[i].S[s].ws>R[x].S[s].ws?i:x),m=mid[g];return[R[g].S[s].ws,CODE[R[g].S[s].lab],+m[0].toFixed(5),+m[1].toFixed(5),g]});
    // e[9]: the best stocked stretch, [stocked score, lon, lat, stretch]
    const sk=A1.filter(i=>SS[i]>0);if(sk.length){const g=sk.reduce((x,i)=>SS[i]>SS[x]?i:x),m=mid[g];e[9]=[SS[g],+m[0].toFixed(5),+m[1].toFixed(5),g];stk++}}
   fs.writeFileSync(out+"names.js.gz",gz(s.slice(0,s.indexOf("{"))+JSON.stringify(o)+";\n"));console.log("names",o.e.filter(e=>e[0]==="s").length,"length off",bad,"best stretch moved",moved,"stocked",stk);
