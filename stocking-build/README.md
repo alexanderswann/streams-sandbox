@@ -18,9 +18,9 @@ to one creek gets no count: the card says "how often in 2026 is unknown".
     node stocking-build/get.js                                               # new stockings, when wanted
     node --max-old-space-size=7000 stocking-build/words.js <data>
     node stocking-build/test.js
+    node land-and-type-build/history.mjs, then labels.mjs                    # stocking history and labels, from a det.json with the new words. Before the scores, which read the history
     export WS_DATA=<data>                                                    # needs R.json, unzipped
     node --max-old-space-size=7000 wild-score-build/apply.js <data> docs/lexington_va <out>      # words, wild and stocked scores; copy <out> into docs
-    node land-and-type-build/history.mjs, then labels.mjs                    # stocking history and labels, from a det.json with the new words
     node --max-old-space-size=8000 find-trout-build/build.js && node find-trout-build/test.js
     node low-zoom-build/build.js
     node wild-score-build/offline.js docs/lexington_va

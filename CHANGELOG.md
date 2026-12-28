@@ -2,6 +2,11 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (map data in docs/lexington_va, the STOCKED_BEST line of stream_map*.html, stocking-build/README.md). No layout change
+
+- 2026-12-28: the wild scores now read the corrected stocking history too. They had been built just before that file was. 234 stretches change score and 54 species labels change, mostly around North River, Beaver Creek and East Hawksbill Creek; the formula is the same
+- Test: node data-check/check.js
+
 Lexington only (map data in docs/lexington_va, and the STOCKED_BEST line of stream_map*.html; stocking-build/, wild-score-build/, land-and-type-build/history.mjs). Okayed by Alexander, topic 12. Phone: changelog/2026-12-27-stocking-counts.jpg
 
 - 2026-12-28: stocking counts no longer add up creeks that share a name (there are several South Rivers). Each state record is matched by county and by the state's mapped stocked section. The card names the county, says when the stocking was on another stretch, and says "unknown" where no record fits. 5,017 stretches changed
