@@ -19,7 +19,7 @@ Every number is in `config.json`, marked published, measured or estimate, with i
 
 ## Rebuild
 Needs Node. The data folder (stretches, readings, surveys, barriers) is too big for the repo; `download/` has the scripts
-for the public records. Start from the original `docs/lexington_va` files (commit ba67379^).
+for the public records. `apply.js` works on the original `docs/lexington_va` files or on the live ones.
 
     gunzip <data folder>/R.json.gz   # once
     export WS_DATA=<data folder>

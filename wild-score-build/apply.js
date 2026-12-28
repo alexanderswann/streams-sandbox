@@ -1,10 +1,14 @@
 // Writes the new wild score into the Lexington map's data files (tiles, detail, index, names, export, profiles).
-// Usage: node apply.js <data folder> <docs/lexington_va> [out folder]. Reads the ORIGINAL files, so run it on a clean checkout.
+// Usage: node apply.js <data folder> <docs/lexington_va> [out folder]. Reads the original files or its own earlier output: a file it has written before is brought up to date.
 const fs=require("fs"),z=require("zlib"),path=require("path"),crypto=require("crypto"),A=require("assert");
-const {R,run,K,nearby,up,dn}=require("./build.js"),W=require("./words.js");run();
+const {R,run,K,nearby,up,dn,STOCK}=require("./build.js"),W=require("./words.js");run();
 const src=process.argv[3]+"/",out=(process.argv[4]||process.argv[3])+"/",gz=b=>z.gzipSync(b,{level:9});
-const {CODE,KEY,LABEL}=W;
+const {CODE,KEY,LABEL}=W,unstocked=i=>!!(STOCK[i]&&STOCK[i][2]);      // the state does not stock this creek, so no stocked score
 const rdT=(f)=>z.gunzipSync(fs.readFileSync(src+f)).toString(),js=s=>JSON.parse(s.slice(s.search(/[{[]/),s.length).replace(/;\s*$/,""));
+
+// what the files being read say now: the lines without an id are found by it
+const LK=["wl","w3","sB","sN","sR","dm","pa"];
+{const I=js(rdT("index.js.gz"));R.forEach((r,i)=>{r.fs=I.fs[i];r.ss=I.ss[i];r.was=LK.map(k=>(I[k]||[])[i]??"").join("|")})}
 
 // ---- each stretch's new fields. In the tiles and the index: sB sN sR the three scores, w3 their labels in that order, fs the highest,
 // wl its label, dm the drive in minutes ("dr" is taken: the limestone share), pa 1 where some bank or a site is public. In the detail record: the words (words.js)
@@ -12,7 +16,7 @@ const SX=["brook","brown","rainbow"],js1=(f,k)=>{const w={};new Function("window
 const CF=js1("creek_facts.js.gz","CREEK_FACTS"),BIG=new Map(js1("big_trout_data.js.gz","BIG").rows.map(o=>[o.id,o.s[0]]));
 const T3=R.map((r,i)=>{const o={wl:CODE[r.lab],w3:SX.map(s=>CODE[r.S[s].lab]).join("")};for(const s of SX)if(r.S[s].ws!=null)o["s"+KEY[s]]=r.S[s].ws;const d=/Drive (\d+) min/.exec(r.acc||"");if(d)o.dm=+d[1];if(CF.acc.charCodeAt(i*3)-48>0||CF.near[i])o.pa=1;return o});
 const N=R.map((r,i)=>{const o=W(r,R,K);if(BIG.get(i)>0)o.bb=BIG.get(i);return o});
-const put=(p,i,full)=>{const r=R[i];if(full&&typeof p.ht==="string")p.ht=p.ht.replace(/ · fish score × [\d.]+/g,"");if(r.ws==null)delete p.fs;else p.fs=r.ws;Object.assign(p,T3[i]);if(full){for(const k of["rk","wb","wy"])delete p[k];Object.assign(p,N[i])}return p};
+const put=(p,i,full)=>{const r=R[i];if(full&&typeof p.ht==="string")p.ht=p.ht.replace(/ · fish score × [\d.]+/g,"");if(r.ws==null)delete p.fs;else p.fs=r.ws;for(const k of["sB","sN","sR","dm","pa"])delete p[k];Object.assign(p,T3[i]);if(full){for(const k of["rk","wb","wy","wf","wu","wg","wk","w","bb"])delete p[k];Object.assign(p,N[i]);if(STOCK[i]){p.tr=STOCK[i][0];p.st=STOCK[i][1];if(unstocked(i))p.ss=p.sx=null}}return p};
 
 // ---- the half-month colours carry score x season: scaled with the score
 // shortcut: scaled from the rounded letters, so a colour can be a point or two off; the pipeline can recompute them exactly
@@ -27,17 +31,17 @@ const val=b=>{const f=fields(b)[0];return f.k===1?f.v.toString():f.k===4||f.k===
 const venc=v=>typeof v==="string"?len(1,Buffer.from(v)):pk([5<<3,v]);
 
 // ---- streams-lo lines carry no id: found by their old properties, then the nearest
-const lk=p=>[p.fs,p.o,p.d,p.ss??""].join("|"),byP=new Map();R.forEach(r=>{const k=lk(r);(byP.get(k)||byP.set(k,[]).get(k)).push(r.i)});
+const lk=p=>[p.fs,p.o,p.d,p.ss??"",p.was??LK.map(k=>p[k]??"").join("|")].join("|"),byP=new Map();R.forEach(r=>{const k=lk(r);(byP.get(k)||byP.set(k,[]).get(k)).push(r.i)});
 const mid=R.map(r=>{const l=r.g.reduce((a,b)=>b.length>a.length?b:a);return l[l.length>>1]});
 let lo=0,loMiss=0;const loFind=(p,x,y,tol)=>{lo++;let b=-1,d=1e9;for(const i of byP.get(lk(p))||[]){const m=mid[i],e=Math.hypot((m[0]-x)*.79,m[1]-y);if(e<d){d=e;b=i}}if(b<0||d>tol){loMiss++;return-1}return b};
 const seen=new Set(),byN=new Map();R.forEach(r=>{if(r.n)(byN.get(r.n)||byN.set(r.n,[]).get(r.n)).push(r.i)});
 function tile(b,Z,X,Y){return Buffer.concat(fields(b).map(F=>{if(F.k!==3)return F.raw;const fl=fields(F.v),nm=fl.find(f=>f.k===1).v.toString();if(nm!=="streams"&&nm!=="streams-lo")return F.raw;
- const keys=fl.filter(f=>f.k===3).map(f=>f.v.toString()),vals=fl.filter(f=>f.k===4).map(f=>f.v),dv=vals.map(val),ext=(fl.find(f=>f.k===5)||{v:4096}).v,vi=new Map(),ki=k=>{let i=keys.indexOf(k);if(i<0)i=keys.push(k)-1;return i},vn=v=>{const k=typeof v+v;if(!vi.has(k))vi.set(k,vals.push(venc(v))-1);return vi.get(k)};
+ const keys=fl.filter(f=>f.k===3).map(f=>f.v.toString()),vals=fl.filter(f=>f.k===4).map(f=>f.v),dv=vals.map(val),ext=(fl.find(f=>f.k===5)||{v:4096}).v,vi=new Map(dv.map((v,i)=>[typeof v+v,i]).reverse()),ki=k=>{let i=keys.indexOf(k);if(i<0)i=keys.push(k)-1;return i},vn=v=>{const k=typeof v+v;if(!vi.has(k))vi.set(k,vals.push(venc(v))-1);return vi.get(k)};
  const feats=fl.filter(f=>f.k===2).map(f=>{const g=fields(f.v),t=packed((g.find(q=>q.k===2)||{v:Buffer.alloc(0)}).v),p={};for(let i=0;i<t.length;i+=2)p[keys[t[i]]]=dv[t[i+1]];let id;
   if(nm==="streams"){id=g.find(q=>q.k===1).v;if(id>=R.length)return f.raw;seen.add(id)}
   else{const c=packed(g.find(q=>q.k===4).v),zz=v=>v%2?-(v+1)/2:v/2;let i=0,x=0,y=0;const P=[];while(i<c.length){const h=c[i++],n=h>>>3;if((h&7)===7)continue;for(let j=0;j<n;j++){x+=zz(c[i++]);y+=zz(c[i++]);P.push([x,y])}}const q=P[P.length>>1],w=2**Z,lon=(X+q[0]/ext)/w*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*(Y+q[1]/ext)/w)))*180/Math.PI;id=loFind(p,lon,lat,.05);if(id<0)return f.raw}
   const r=R[id],old=p.fs;if(r.ws==null)delete p.fs;else p.fs=r.ws;if(p.hm!==undefined)p.hm=hm(p.hm,old,r.ws??0);
-  const nt=[];for(let i=0;i<t.length;i+=2){const k=keys[t[i]];if(k==="fs"){if(p.fs!==undefined)nt.push(t[i],vn(p.fs))}else if(k==="hm")nt.push(t[i],vn(p.hm));else nt.push(t[i],t[i+1])}for(const k in T3[id])nt.push(ki(k),vn(T3[id][k]));
+  const nt=[];for(let i=0;i<t.length;i+=2){const k=keys[t[i]];if(k in T3[id]||LK.includes(k)||unstocked(id)&&(k==="ss"||k==="hs"))continue;if(k==="fs"){if(p.fs!==undefined)nt.push(t[i],vn(p.fs))}else if(k==="hm")nt.push(t[i],vn(p.hm));else nt.push(t[i],t[i+1])}if(old===undefined&&p.fs!==undefined)nt.push(ki("fs"),vn(p.fs));for(const k in T3[id])nt.push(ki(k),vn(T3[id][k]));
   return len(2,Buffer.concat(g.map(q=>q.k===2?len(2,pk(nt)):q.raw)))});
  return len(3,Buffer.concat([...fl.filter(f=>![2,3,4].includes(f.k)).map(f=>f.raw),...feats,...keys.map(k=>len(3,Buffer.from(k))),...vals.map(v=>len(4,v))]))}))}
 
@@ -53,9 +57,9 @@ const only=(process.argv[5]||"map,detail,rest").split(",");
 if(only.includes("map")){pmtiles("map.pmtiles",tile);console.log("streams in tiles",seen.size,"low-zoom lines",lo,"not matched",loMiss);A(seen.size>R.length*.99&&loMiss<lo*.01)}
 if(only.includes("detail"))pmtiles("detail.pmtiles",b=>{const j=JSON.parse(b);for(const i in j.s)if(R[i])put(j.s[i],+i,true);return Buffer.from(JSON.stringify(j))});
 if(only.includes("rest")){
- {const s=rdT("index.js.gz"),o=js(s);A(o.fs.every((v,i)=>v===R[i].fs));o.fs=R.map(r=>r.ws);for(const k of["wl","w3","sB","sN","sR","dm","pa"])o[k]=T3.map(t=>t[k]??null);fs.writeFileSync(out+"index.js.gz",gz(s.slice(0,s.indexOf("{"))+JSON.stringify(o)+";\n"))}
+ {const s=rdT("index.js.gz"),o=js(s);A(o.fs.every((v,i)=>v===R[i].fs));o.fs=R.map(r=>r.ws);o.ss=o.ss.map((v,i)=>unstocked(i)?null:v);for(const k of["wl","w3","sB","sN","sR","dm","pa"])o[k]=T3.map(t=>t[k]??null);fs.writeFileSync(out+"index.js.gz",gz(s.slice(0,s.indexOf("{"))+JSON.stringify(o)+";\n"))}
  // ---- names: each creek at its best stretch, with its label and its best evidence
- {const s=rdT("names.js.gz"),o=js(s),mv={};let bad=0,moved=0,stk=0;const SS=js(rdT("index.js.gz")).ss;
+ {const s=rdT("names.js.gz"),o=js(s),mv={};let bad=0,moved=0,stk=0;const SS=js(rdT("index.js.gz")).ss.map((v,i)=>unstocked(i)?null:v);
   for(const e of o.e){if(e[0]!=="s")continue;const mi=+/([\d.]+) mi/.exec(e[2])[1],nm=R[e[6]].n,bx=e[5],L=new Set([e[6]]),q=[e[6]];
    while(q.length){const i=q.pop();for(const j of[...up[i],dn[i]])if(j>=0&&R[j].n===nm&&!L.has(j)){L.add(j);q.push(j)}}
    const inb=i=>{const m=mid[i];return m[0]>=bx[0]-.002&&m[0]<=bx[2]+.002&&m[1]>=bx[1]-.002&&m[1]<=bx[3]+.002};
@@ -64,11 +68,11 @@ if(only.includes("rest")){
    const mile=l=>l.reduce((t,i)=>t+R[i].mi,0),part=[...L].filter(inb),all=(byN.get(nm)||[]).filter(inb),A1=Math.abs(mile(all)-mi)<Math.abs(mile(part)-mi)-.15?all:part,sum=mile(A1);if(Math.abs(sum-mi)>Math.max(.15,mi*.05))bad++;
    const c=A1.filter(i=>R[i].ws!=null&&!R[i].lake),b=c.length?c.reduce((x,i)=>R[i].ws>R[x].ws?i:x):e[6],lab=LABEL[R[b].lab]+(R[b].bs?" "+R[b].bs:""),ev=A1.some(i=>SX.some(s=>R[i].S[s].conf))?"b":"-";
    if(b!==e[6]){moved++;const ok=e[3]+","+e[4],m=mid[b];mv[ok]=(e[3]=+m[0].toFixed(5))+","+(e[4]=+m[1].toFixed(5));e[6]=b}
-   e[2]=e[2].replace(/fish score \d+/,`fish score ${R[b].ws??0} (${lab})`);e[8]=ev;
+   e[2]=e[2].replace(/fish score \d+( \([^)]*\))?/,`fish score ${R[b].ws??0} (${lab})`);e[8]=ev;
    // e[10]: for each species the creek's best stretch, [score, label, lon, lat, stretch], or 0 where there is no score
    e[10]=SX.map(s=>{const q=A1.filter(i=>R[i].S[s].ws!=null);if(!q.length)return 0;const g=q.reduce((x,i)=>R[i].S[s].ws>R[x].S[s].ws?i:x),m=mid[g];return[R[g].S[s].ws,CODE[R[g].S[s].lab],+m[0].toFixed(5),+m[1].toFixed(5),g]});
    // e[9]: the best stocked stretch, [stocked score, lon, lat, stretch]
-   const sk=A1.filter(i=>SS[i]>0);if(sk.length){const g=sk.reduce((x,i)=>SS[i]>SS[x]?i:x),m=mid[g];e[9]=[SS[g],+m[0].toFixed(5),+m[1].toFixed(5),g];stk++}}
+   const sk=A1.filter(i=>SS[i]>0);if(e.length>9)e[9]=null;if(sk.length){const g=sk.reduce((x,i)=>SS[i]>SS[x]?i:x),m=mid[g];e[9]=[SS[g],+m[0].toFixed(5),+m[1].toFixed(5),g];stk++}}
   fs.writeFileSync(out+"names.js.gz",gz(s.slice(0,s.indexOf("{"))+JSON.stringify(o)+";\n"));console.log("names",o.e.filter(e=>e[0]==="s").length,"length off",bad,"best stretch moved",moved,"stocked",stk);
   // the pages key the best stocked score by the creek's point, so its table moves with it; a creek none of whose
   // stretches has a stocked score (13 did in the page's own table) comes off it
@@ -80,7 +84,7 @@ if(only.includes("rest")){
   const was=new Map();{const at=k=>{const c=d.cols[k];return Array.isArray(c)?i=>c[i]:i=>c.u[c.i[i]]},g=Object.fromEntries(ks.map(k=>[k,at(k)]));for(let i=0;i<d.n;i++)was.set(g.y(i)+","+g.x(i)+","+g.fs(i),i);var old=(r,k)=>{const i=was.get(r.y+","+r.x+","+r.fs);return i===undefined?(k==="g"?r.gauge:r[k])??null:g[k](i)}}
   console.log("export rows found again",keep.filter(r=>was.has(r.y+","+r.x+","+r.fs)).length);
   const lines=keep.map(r=>r.g.map(l=>{let x=px,y=py,o="";l.forEach((c,j)=>{const X=Math.round(c[0]*1e5),Y=Math.round(c[1]*1e5);o+=enc(Y-y)+enc(X-x);x=X;y=Y;if(!j){px=X;py=Y}});return o}).join(".")).join(",");
-  const cols={};for(const k of[...ks,"wl"]){const c=keep.map(r=>k==="fs"?r.ws:k==="wl"?CODE[r.lab]:old(r,k)),u=[...new Set(c)];if(u.length<c.length/4&&typeof(u.find(v=>v!=null))==="string"){const m=new Map(u.map((v,i)=>[v,i]));cols[k]={u,i:c.map(v=>m.get(v))}}else cols[k]=c}
+  const cols={};for(const k of new Set([...ks,"wl"])){const c=keep.map(r=>k==="fs"?r.ws:k==="wl"?CODE[r.lab]:k==="tr"&&STOCK[r.i]?STOCK[r.i][0]:unstocked(r.i)&&(k==="ss"||k==="sx")?null:old(r,k)),u=[...new Set(c)];if(u.length<c.length/4&&typeof(u.find(v=>v!=null))==="string"){const m=new Map(u.map((v,i)=>[v,i]));cols[k]={u,i:c.map(v=>m.get(v))}}else cols[k]=c}
   Object.assign(d,{n:keep.length,cols,lines,raw:{}});fs.writeFileSync(out+"export_data.json.gz",gz(JSON.stringify(d)));console.log("export",keep.length)}
  // ---- profiles: each point takes the score of the stretch it lies on
  {const near=(x,y,n)=>{const c=nearby(x,y,150);if(!c.length)return-1;const m=c.find(([i])=>R[i].n===n);return(m||c[0])[0]};

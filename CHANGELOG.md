@@ -2,6 +2,13 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (map data in docs/lexington_va, and the STOCKED_BEST line of stream_map*.html; stocking-build/, wild-score-build/, land-and-type-build/history.mjs). Okayed by Alexander, topic 12. Phone: changelog/2026-12-27-stocking-counts.jpg
+
+- 2026-12-28: stocking counts no longer add up creeks that share a name (there are several South Rivers). Each state record is matched by county and by the state's mapped stocked section. The card names the county, says when the stocking was on another stretch, and says "unknown" where no record fits. 5,017 stretches changed
+- 2026-12-28: what was built from those words changed too: 421 stretches lose a stocked score that belonged to another creek, 3,593 get another wild score (most by a point or two; the formula is the same), the stocking history covers 86 waters instead of 72, and the Best creeks list, labels, search and light map tiles are rebuilt
+- 2026-12-28: a stocking on another stretch in West Virginia counts against wild trout only within 2 miles, as in Virginia
+- Test: node stocking-build/test.js, node data-check/check.js. How to rebuild: stocking-build/README.md
+
 Lexington only (docs/lexington_va/stream_map*.html, phone.js, explore.js, results.js, find_trout.js, docs/lib/streams/creek.js and species.js). Simpler map, step 7 of 7: clean up. After: changelog/2026-12-28-after-1108.jpg, -after-1440-3d.jpg, -after-375.jpg
 
 - 2026-12-28: text is four sizes (13, 15, 17, 22 px) and two weights; corners are 8, 14 or a full pill; panels share one shadow. They are variables on body.shell (--t1 to --t4, --r1 to --r3, --shadow). With reduced motion set, nothing in the panels moves

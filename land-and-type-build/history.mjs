@@ -35,30 +35,22 @@ const reach={};for(const k in near)reach[k]=near[k].sort((a,b)=>a[0]-b[0])[0];
 const MO=['January','February','March','April','May','June','July','August','September','October','November','December'],W={};
 for(let y=2016;y<=2026;y++){const h=fs.readFileSync(`stock/${y}.html`,'utf8');for(const r of h.slice(h.search(/<tbody/)).split(/<tr[^>]*>/).slice(1)){const d=r.match(/date_stocked">\s*(\w+) (\d+), (\d+)/),c=(r.match(/locality_name">([^<]*)/)||[])[1],w=(r.match(/waterbody_details">([^<\[]*)/)||[])[1];if(!d||!w||/No Stockings/.test(w)||/^Statewide/.test(c))continue;
  const wn=w.replace(/&#8217;|&rsquo;/g,"'").replace(/&amp;/g,'&').replace(/\s+/g,' ').trim(),k=c.trim()+'|'+wn;(W[k]=W[k]||[]).push({d:+d[3]*10000+(MO.indexOf(d[1])+1)*100+ +d[2],s:[...r.matchAll(/<li>([^<]*)<\/li>/g)].map(x=>x[1].trim()).sort().join(', ')})}}
-// The map's own "stocked Nx in 2026" adds up same-named waters of different counties, so the water is matched here by its name
-// and the county each reach is in, never by that count.
-const C=JSON.parse(fs.readFileSync('counties.json')).features.map(f=>({n:f.properties.NAME,g:f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates}));
-const inR=(q,x,y)=>{let c=0;for(let i=0,j=q.length-1;i<q.length;j=i++)if((q[i][1]>y)!==(q[j][1]>y)&&x<(q[j][0]-q[i][0])*(y-q[i][1])/(q[j][1]-q[i][1])+q[i][0])c^=1;return c};
-const cos=r=>{const o=new Set;for(const l of r[9])for(const p of [l[0],l[l.length>>1],l.at(-1)])for(const c of C)if(c.g.some(q=>inR(q[0],p[0],p[1])))o.add(c.n.replace(/^(.*) city$/i,'City of $1'));return[...o]};
-const close=(r,n)=>{const c=C.find(c=>c.n.replace(/^(.*) city$/i,'City of $1')===n),p=r[9][0][0];return!!c&&c.g.some(q=>q[0].some(v=>m(v,p)<9700))};
-const base=t=>norm(t.replace(/\(.*/,'')),pats=new Map,miss={};let un=0;
-for(const[id,x]of Object.entries(D)){const q=(x.tr||'').match(/VA DWR stocked it \d+x in 2026, last \w+ \d+, 2026(?: \([^)]*\))?(?:: ([^·]*))?/);if(!q)continue;
- const r=by.get(+id),nm=(q[1]||'').trim(),co=cos(r),rn=nm||r[1]||'';let c=Object.keys(W).filter(k=>!/event/i.test(k)&&!/\b(lake|pond|park)\b/i.test(k.split('|')[1].replace(/\(.*/,''))&&co.includes(k.split('|')[0]));
- const ex=c.filter(k=>nm&&k.split('|')[1]===nm),all=c.filter(k=>rn&&base(k.split('|')[1])===base(rn)&&base(rn)),plain=all.filter(k=>!/\(/.test(k));
- // a river's water listed under the next county along it: only where one county within 6 miles has that name
- if(!all.length&&rn){const o=Object.keys(W).filter(k=>!/event/i.test(k)&&!/\b(lake|pond|park)\b/i.test(k.split('|')[1].replace(/\(.*/,''))&&(nm&&k.split('|')[1]===nm||base(k.split('|')[1])===base(rn)&&base(rn))&&close(r,k.split('|')[0])),e=o.filter(k=>k.split('|')[1]===nm);all.push(...(e.length?e:o))}
- const h=ex.length?ex:all.length===1?all:plain.length===1?plain:[];
- if(h.length===1)(pats.get(h[0])||pats.set(h[0],[]).get(h[0])).push(+id);else{un++;const k=co.join('/')+'|'+rn+'|'+all.length;miss[k]=(miss[k]||0)+1}}
-console.log(Object.entries(miss).sort((a,b)=>b[1]-a[1]).slice(0,45).map(([k,n])=>n+' '+k).join('\n'));
-// the reaches on DWR's own mapped sections (dwr_streams.js.gz); elsewhere on the creek the card says so. The Jackson tailwater
+// Which stocking belongs to which reach is settled by stocking-build/ (by county and mapped section): the words it wrote name the water and the county.
+const wkey=(c,w)=>c+"|"+w.toLowerCase().replace(/regulation/,"reg").replace(/\W*double stocking\W*$/,"").replace(/[^a-z0-9()]/g,""),keyOf=new Map,pats=new Map,here=new Set,miss={};
+// one water under two spellings, such as "(Double stocking)", is one water
+for(const k of Object.keys(W)){const w=wkey(...k.split("|")),a=keyOf.get(w);if(a){W[a].push(...W[k]);delete W[k]}else keyOf.set(w,k)}
+for(const[id,x]of Object.entries(D)){const q=/VA DWR stocked it (on another stretch, (?:about [\d.]+ mi away, )?)?\d+x in \d{4}, last \w+ \d+, \d{4}(?: \([^)]*\))?: (.*?), ((?:City of )?[^,·(]*?)(?= \(| · |$)( \(the state doesn't map)?/.exec(x.tr||"");if(!q)continue;
+ const k=keyOf.get(wkey(q[3],q[2]));if(!k){miss[q[3]+"|"+q[2]]=(miss[q[3]+"|"+q[2]]||0)+1;continue}(pats.get(k)||pats.set(k,[]).get(k)).push(+id);if(!q[1]&&!q[4])here.add(+id)}
+console.log("stocked waters",pats.size,"not found in the state's list",miss);
+// the reaches on the state's own mapped section; elsewhere on the creek the card says so. The Jackson tailwater
 // carries a label from above the lake in the map's data, so it gets none
 import zlib from 'zlib';
 const lib=import.meta.dirname+'/../docs/lexington_va/',ev=(z,n)=>{const w={};new Function('window',zlib.gunzipSync(fs.readFileSync(lib+z)).toString())(w);return w[n]};
-const DS=ev('dwr_streams.js.gz','DWR_STREAMS'),CF=ev('creek_facts.js.gz','CREEK_FACTS'),onsec=new Set(DS.parts.map(p=>p[0]));DS.ids.reduce((a,d)=>(onsec.add(a+d),a+d),0);
+const CF=ev('creek_facts.js.gz','CREEK_FACTS');
 const dl=l=>l.map((v,i)=>i?v-l[i-1]:v);
-const stock=[...pats].map(([k,all])=>{const ids=all.filter(i=>(CF.ev[i]||{}).p!==CF.jackson);const v=W[k],c=Array(11).fill(0),mo=Array(12).fill(0);for(const e of v){c[Math.floor(e.d/10000)-2016]++;mo[Math.floor(e.d/100)%100-1]++}ids.sort((a,b)=>a-b);return[k.split('|')[1],k.split('|')[0],c,mo,dl(ids.filter(i=>onsec.has(i))),dl(ids.filter(i=>!onsec.has(i)))]});
+const stock=[...pats].map(([k,all])=>{const ids=all.filter(i=>(CF.ev[i]||{}).p!==CF.jackson);const v=W[k],c=Array(11).fill(0),mo=Array(12).fill(0);for(const e of v){c[Math.floor(e.d/10000)-2016]++;mo[Math.floor(e.d/100)%100-1]++}ids.sort((a,b)=>a-b);return[k.split('|')[1],k.split('|')[0],c,mo,dl(ids.filter(i=>here.has(i))),dl(ids.filter(i=>!here.has(i)))]});
 fs.writeFileSync('W.json',JSON.stringify(W));
 const o={built:'2026-12-26',src:SRC,gage:G.map(g=>[g.nm,g.dry,g.wet]),site:sites.map(s=>[s.n,s.s,s.g,s.t,s.y]),reach,stock};
 fs.writeFileSync('creek_history.js','window.CREEK_HISTORY='+JSON.stringify(o));
-console.log({S:S.length,out,drop,sites:sites.length,samples:ok.reduce((a,s)=>a+s.r.length,0),reaches:Object.keys(reach).length,ten:sites.filter(s=>s.y.length>=10).length,trend:sites.reduce((a,s)=>(a[s.t]=(a[s.t]||0)+1,a),{}),waters:stock.length,stockHere:stock.reduce((a,s)=>a+s[4].length,0),stockElse:stock.reduce((a,s)=>a+s[5].length,0),un,bytes:JSON.stringify(o).length});
+console.log({S:S.length,out,drop,sites:sites.length,samples:ok.reduce((a,s)=>a+s.r.length,0),reaches:Object.keys(reach).length,ten:sites.filter(s=>s.y.length>=10).length,trend:sites.reduce((a,s)=>(a[s.t]=(a[s.t]||0)+1,a),{}),waters:stock.length,stockHere:stock.reduce((a,s)=>a+s[4].length,0),stockElse:stock.reduce((a,s)=>a+s[5].length,0),bytes:JSON.stringify(o).length});
 G.forEach(g=>console.log(g.nm,g.n,'dry',g.dry.join(),'flood',g.wet.join()));console.log(JSON.stringify(sites.slice(0,2)));console.log(JSON.stringify(stock.slice(0,3)).slice(0,700));
