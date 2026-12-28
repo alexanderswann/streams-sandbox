@@ -20,10 +20,13 @@ const CASES = [
   ["wrong count", Q, edit(Q, o => { o.mi += 100; })], ["wrong count", W, edit(N, o => { o.e.find(e => e[10] && e[10][0])[10][0][0]++; })],
   // one fact changed by hand, and a file that came through empty
   ["quiet change", F, edit(F, o => { o.built = "2020-01-01"; })], ["empty file", L, () => [L, Buffer.alloc(0)]],
+  // map.pmtiles changed and the light tiles forgotten
+  ["light tiles forgotten", "map_lo.pmtiles", () => ["map.pmtiles", Buffer.concat([fs.readFileSync(path.join(MAP, "map.pmtiles")), Buffer.from("x")])]],
   // the map itself rebuilt with other stretches: every add-on must say so
   ["map rebuilt", null, edit(X, o => { o.mi[5] += 1; })]];
+const only = process.argv[2];      // node data-check/test.js map_lo   runs the cases of one file
 (async () => {
-  let no = 0; const [c0, o0] = await run(""); console.log(c0 ? "FAIL the real files don't pass:\n" + o0 : "ok   the real files pass"); no += !!c0;
+  let no = 0; if (only) CASES.splice(0, CASES.length, ...CASES.filter(c => String(c[1]).includes(only))); const [c0, o0] = await run(""); console.log(c0 ? "FAIL the real files don't pass:\n" + o0 : "ok   the real files pass"); no += !!c0;
   const one = async ([what, f, make], n) => { const d = path.join(tmp, String(n)); fs.mkdirSync(d); const [g, b] = make();
     fs.writeFileSync(path.join(d, g), b);
     const [code, out] = await run(d), l = out.split("\n").filter(x => x.startsWith("- ") && (!f || x.startsWith("- " + f))), good = code === 1 && (f ? l.length : [F, H, L, B, Q, W].every(k => out.includes(`- ${k}: was made for another build`)));

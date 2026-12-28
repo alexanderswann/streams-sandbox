@@ -59,6 +59,10 @@ const steps = l => { const o = []; l.reduce((v, d) => (o.push(v + d), v + d), 0)
     if (!nm.some(e => e[10])) fail(W, "the creek search has no scores"); if (wrong.length) fail(W, `${wrong.length} creeks show another score in the search than on the map (${list(wrong.map(e => e[1]))})`);
   }
 
+  // the zoomed-out map's light tiles note which map.pmtiles they were cut from (low-zoom-build/build.js check compares every tile, in a minute)
+  try { const from = (await open("map_lo.pmtiles").getMetadata()).from; if (from !== sha(fs.readFileSync(file("map.pmtiles")))) fail("map_lo.pmtiles", "was cut from another map.pmtiles, so the zoomed-out map shows old scores. Run node low-zoom-build/build.js"); }
+  catch (e) { fail("map_lo.pmtiles", `can't be read: ${e.message}`); }
+
   // ---- creeks we know: found on the map by name and place, then looked up by number in each file
   const P = open("map.pmtiles"), at = async (n, lon, lat) => { const x = wx(lon), y = wy(lat), X = Math.floor(x), Y = Math.floor(y), t = await P.getZxy(13, X, Y); let b = null, m = 1e9;
     if (t) for (const f of feats(Buffer.from(t.data), ["streams"])) if (f.p.n === n) for (const l of f.g) for (const p of l) { const d = Math.hypot(p[0] / f.ext - (x - X), p[1] / f.ext - (y - Y)); if (d < m) { m = d; b = f.id; } }

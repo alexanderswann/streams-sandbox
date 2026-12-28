@@ -4,7 +4,8 @@
 
 Lexington only (new folders data-check, land-and-type-build and dwr-sections-build). No map page or data file changed. Not visual
 
-- 2026-12-27: one check that the add-on files (creek_facts, creek_history, creek_labels, big_trout_data, find_data and the wild trout scores) still point to the right creeks: node data-check/check.js. It fails with a plain message if a file was made for another map build, if creeks are missing or if counts don't match, and it looks up five known creeks by name (test: node data-check/test.js, 21 broken copies)
+- 2026-12-27: one check that the add-on files (creek_facts, creek_history, creek_labels, big_trout_data, find_data and the wild trout scores) still point to the right creeks: node data-check/check.js. It fails with a plain message if a file was made for another map build, if creeks are missing or if counts don't match, and it looks up five known creeks by name (test: node data-check/test.js, 22 broken copies)
+- 2026-12-27: it also fails if map.pmtiles changed and the zoomed-out map's light tiles (map_lo.pmtiles) were not cut again
 - 2026-12-27: the build scripts that were only on Andrew's PC are here now, so the files can be rebuilt. creek_facts, creek_history and creek_labels came out identical to the live ones. No private names are in them
 - For the pipeline: run the check after every map build, rebuild the files it names, then run it with --stamp
 
