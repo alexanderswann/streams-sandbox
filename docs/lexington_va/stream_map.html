@@ -2863,11 +2863,13 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const typeSpots = (seen, score) => {
       typed = new Map();
       if (!M.getSource("vt")) return;
-      const by = new Map(), mid = g => { const l = g.type === "MultiLineString" ? g.coordinates[0] : g.coordinates; return l[l.length >> 1]; };
+      const by = new Map(), box = M.getBounds();
+      // a point of the stretch in sight: its middle, else any
+      const spot = g => { const l = g.type === "MultiLineString" ? g.coordinates.flat() : g.coordinates; return [l[l.length >> 1], ...l].find(c => box.contains(c) && seen({3: c[0], 4: c[1]})); };
       M.querySourceFeatures("vt", {sourceLayer: "streams", filter: streamFilter.expr()}).forEach(f => {
         if (!f.properties.n || !idx[f.id]) return;
-        const ll = mid(f.geometry), v = score(idx[f.id].properties);
-        if (v > 0 && seen({3: ll[0], 4: ll[1]})) by.has(f.properties.n) ? by.get(f.properties.n).push([v, ll, f.id]) : by.set(f.properties.n, [[v, ll, f.id]]);
+        const v = score(idx[f.id].properties), ll = v > 0 && spot(f.geometry);
+        if (ll) by.has(f.properties.n) ? by.get(f.properties.n).push([v, ll, f.id]) : by.set(f.properties.n, [[v, ll, f.id]]);
       });
       by.forEach(l => l.sort((a, b) => b[0] - a[0]));
       E.forEach((e, i) => { if (e[0] !== "s" || !by.has(e[1])) return; const [w, s, ea, n] = e[5], x = by.get(e[1]).find(([, [x, y]]) => x >= w && x <= ea && y >= s && y <= n); if (x) typed.set(i, x); });
@@ -2896,7 +2898,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       if (ty) typeSpots(inView, p => own || k === "s" && !wild ? p.ss : k === "b" && !wild ? Math.max(p.ss || 0, wildSp.val(p, S) || 0) : wildSp.val(p, S));
       E.forEach((e, i) => {
         if (e[0] !== "s") return;
-        if (typed.has(i)) e = atType(e, typed.get(i));
+        if (typed.has(i)) e = atType(e, typed.get(i)); else if (ty && M.getZoom() >= 10) return;      // (farther out the small creeks are drawn without their names)
         // the stocked score counts for a chosen species only where the state stocks that species
         const s = !fsp || !window.troutLabel || troutLabel.has("s", e[9] ? e[9][3] : e[6], fsp) ? e.st ?? stockOf(e) : 0, sp = S && e[10] ? e[10][{B: 0, N: 1, R: 2}[S]] : null;
         if (sp) e = Object.assign([...e], {3: sp[2], 4: sp[3], 6: sp[4]});
@@ -3379,6 +3381,18 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     if (!fItems().length || !home) return;
     flist = make("section", "fl-box", `<button type="button" class="fl-top"><span>Waterfalls &amp; swimming holes</span><span class="fl-n"></span></button>
       <div class="fl-tabs" role="group" aria-label="Which spots">${[["near", "Nearest"], ["tall", "Tallest"], ["swim", "Swimming"], ["un", "Unmapped"]].map(([k, t]) => `<button type="button" data-s="${k}" aria-pressed="${k === fsort}">${t}</button>`).join("")}</div>`);
+    // the two filters read fall_facts.js (explore-build/build.js), fetched the first time one is on; the choice is kept
+    let ff = Object.assign({pub: false, dr: 0}, shKept().ff), facts = null, noFacts = false;
+    const flt = make("div", "fl-flt", `<button type="button" class="sh-chip">Public access</button><select class="sh-chip" aria-label="Drive time from Lexington"><option value="0">Any drive</option>${[30, 45, 60, 90, 120].map(m => `<option value="${m}">${m < 60 ? m + " min" : m / 60 + " hr"} or less</option>`).join("")}</select>`);
+    flist.append(flt);
+    const setFlt = () => { const [p, d] = flt.children; p.setAttribute("aria-pressed", !!ff.pub); p.classList.toggle("on", !!ff.pub); d.value = String(ff.dr); if (d.selectedIndex < 0) d.value = String(ff.dr = 0); d.classList.toggle("on", !!ff.dr); };
+    const pickFlt = c => { Object.assign(ff, c); noFacts = false; shKeep({ff}); setFlt(); rows.parentNode.scrollTop = 0; render(); };
+    flt.children[0].addEventListener("click", () => pickFlt({pub: !ff.pub}));
+    flt.children[1].addEventListener("change", e => pickFlt({dr: +e.target.value}));
+    setFlt();
+    const passes = o => { const q = facts[o.layer === "unmapped" ? "u" : "f"], d = q.d[o.i]; return (!ff.pub || q.a[o.i] === "o") && (!ff.dr || d != null && d <= ff.dr); };
+    const getFacts = () => StreamsLoad.script("fall_facts.js").then(() => { const F = window.FALL_FACTS, L = O.D.fs_list;
+      if (!F || F.f.a.length !== L.f.length || F.u.a.length !== (L.u || []).length) throw new Error("fall_facts"); facts = F; }).catch(() => { noFacts = true; }).then(render);
     const rows = make("div", "fl-rows");      // in the sheet's scrolling part; the tabs over it stay
     $(".sh-frow", home).after(flist); $(".sh-body", home).prepend(rows);
     $(".fl-top", flist).addEventListener("click", () => { if (narrow()) $(`#shell-tabs [data-t=${home.classList.contains("open") ? "map" : "find"}]`).click(); });
@@ -3391,18 +3405,23 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const swimKey = o => ({swim: 3000, likely: 2000, possible: 1000}[o.r[3]] || 0) + (o.r[7] || 0) * SQ;
     function render() {
       if (!flist || flist.hidden) return;
+      const on = ff.pub || ff.dr;
+      if (on && !facts && !noFacts) { rows.innerHTML = `<div class="dm fl-none" role="status">Loading the filters…</div>`; getFacts(); return; }
       const ct = M.getContainer().getBoundingClientRect(), sh = parseFloat(getComputedStyle(document.body).getPropertyValue("--sheet")) || 0;
       const y0 = narrow() ? Math.min(ct.height - 1, ($("#shell-top") || ct).getBoundingClientRect().bottom - ct.top) : 0;
       const y1 = Math.max(y0 + 1, ct.height - sh), b = new maplibregl.LngLatBounds(M.unproject([0, y1]), M.unproject([ct.width, y0]));
       const c = here || M.unproject([ct.width / 2, (y0 + y1) / 2]);
       let xs = fItems().filter(o => fsort === "near" || b.contains([o.r[0], o.r[1]]));
+      if (on && facts) xs = xs.filter(passes);
       if (fsort === "swim") xs = xs.filter(o => /swim|likely|possible/.test(o.r[3]));
       if (fsort === "un") xs = xs.filter(o => o.layer === "unmapped");
       xs.forEach(o => { o.d = milesTo(o.r, c); });
       xs.sort(fsort === "near" ? (p, q) => p.d - q.d : fsort === "tall" ? (p, q) => tallKey(q) - tallKey(p) : fsort === "un" ? (p, q) => ((q.r[9] || 0) - (p.r[9] || 0)) || ((q.r[4] || 0) - (p.r[4] || 0))
         : (p, q) => swimKey(q) - swimKey(p));
       $(".fl-n", flist).textContent = fsort === "near" ? (here ? "from you" : "from the map's middle") : `${xs.length} in view`;
-      rows.innerHTML = `<p class="fl-say">${CHECK} No spot is rated safe, and many are on private land: check before you go.</p>` + (xs.slice(0, 40).map(fallRow).join("") || `<div class="dm fl-none">None in view: zoom out or move the map.</div>`);
+      rows.innerHTML = `<p class="fl-say">${CHECK} No spot is rated safe, and many are on private land: check before you go.</p>` +
+        (on ? `<p class="fl-say">${facts ? `${ff.pub ? "Public access: the spot is on land this map shows as open to the public. Its rules can still limit it. " : ""}The map still shows every spot.` : "The filters couldn't load, so this list shows every spot. Choose one again to retry."}</p>` : "") +
+        (xs.slice(0, 40).map(fallRow).join("") || `<div class="dm fl-none">${on && facts ? "None here fits the filters: clear one, zoom out or move the map." : "None in view: zoom out or move the map."}</div>`);
     }
     $(".fl-tabs", flist).addEventListener("click", e => { const t = e.target.closest("[data-s]"); if (!t) return;
       fsort = t.dataset.s; shKeep({fsort}); $$(".fl-tabs button", flist).forEach(x => x.setAttribute("aria-pressed", x === t)); rows.parentNode.scrollTop = 0; render(); });
