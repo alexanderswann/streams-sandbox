@@ -2514,7 +2514,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     if (a) { e.preventDefault(); const [la, lo] = a.dataset.ll.split(","); dirPick(la, lo); }
   }, true);
 
-  let openInfo = null, M = null, O = {}, home = null, homeS = null, popped = null, cardAt = "", fromList = false, openOffline = () => {};
+  let openInfo = null, M = null, O = {}, home = null, homeS = null, popped = null, cardAt = "", fromList = false, listAt = 0, openOffline = () => {};
 
   // ---- Layers: the base map, what is on now, then the rest by purpose, each group closed ----
   const GROUPS = [
@@ -2747,18 +2747,19 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     panel.addEventListener("change", () => setTimeout(shortKey));
     saved();
     fishList.init({M, home, narrow, ic, col: fsCol, link: O.link, restyle: O.restyle, openFilters, openSpot, popped: () => popped,
-      picked: listed => { fromList = listed && narrow(); if (narrow()) { home.classList.remove("open"); setSheet(); } }});
+      picked: listed => { fromList = listed && narrow(); listAt = $(".sh-body", home).scrollTop; if (narrow()) { home.classList.remove("open"); setSheet(); } }});
     // a card opened from the list gives the list back
-    document.addEventListener("card-shut", () => { if (fromList && narrow()) { fromList = false; home.classList.add("open"); setSheet(); } });
+    document.addEventListener("card-shut", () => { if (fromList && narrow()) { fromList = false; homeS.set("half"); $(".sh-body", home).scrollTop = listAt; } });
     $(".sh-grab", home).addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.target.click(); } });
     $(".sh-kb", home).addEventListener("click", () => { home.classList.add("open"); setSheet(); $("#shell-keys", home).scrollIntoView({block: "start"}); });
     $(".sh-more", home).addEventListener("click", () => openPanel("c"));
     // the sheet's three heights (phone.js): open is half, open and full the whole
     homeS = phoneMap.sheet(home, {head: ".sh-grab", at: home.classList.contains("open") ? "half" : "peek", size: h => { home.style.height = h ? h + "px" : ""; },
       most: () => innerHeight - phoneMap.tabsH() - phoneMap.barFoot() - 8,
-      peek: () => [".sh-grab", ".sh-frow", ".sh-ty", ".fl-top", ".sh-more", ".sh-kb"].reduce((t, s) => { const e = $(s, home); return t + (s === ".sh-more" && e.parentNode !== home && !mapAct.on ? 48 : e ? e.offsetHeight : 0); }, 4),
+      peek: () => [".sh-grab", ".sh-frow", ".fl-top", ...(document.body.matches(".act-x,.sh-saved") ? [] : [".rk h2", ".rk-r"]), ".sh-more", ".sh-kb"].reduce((t, s) => { const e = $(s, home); return t + (s === ".sh-more" && e.parentNode !== home && !mapAct.on ? 48 : e ? e.offsetHeight : 0); }, 4),
       on: at => { home.classList.toggle("open", at !== "peek"); home.classList.toggle("full", at === "full"); setSheet(); }});
     new ResizeObserver(setSheet).observe(home);
+    new ResizeObserver(() => { if (homeS.at === "peek" && narrow()) homeS.set("peek"); }).observe($(".rk", home));      // (its folded height holds the count and the first row)
     addEventListener("resize", setSheet);
     // a drainage tapped in the list flies to it: Layers folds on a phone, to show the map
     $("#key").addEventListener("click", e => { if (narrow() && e.target.closest(".di:not(.nb)") && !panel.classList.contains("min")) $(".tg", panel).click(); });

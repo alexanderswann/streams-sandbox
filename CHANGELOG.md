@@ -2,6 +2,13 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map*.html, phone.js, results.js, explore.js, find_trout.js). Simpler map, step 6 of 7: the phone. Picture: changelog/2026-12-28-phone.jpg
+
+- 2026-12-28: the folded sheet shows the filters, how many creeks fit, the first of them and what the colors mean. The three heights and the tabs are as they were
+- 2026-12-28: the filters on a phone are the computer's, in the same order: Fish, Stream, Type, Drive, Public, More filters. The separate row of stream types is gone; it and "Color creeks by stream type" are in Stream
+- 2026-12-28: a card's lowest height shows the name, the one-sentence answer and Directions, Save and Log. Closing a card gives the list back at the same place
+- 2026-12-28: every button in the sheet, the cards, the log and the menu is at least 44 px to tap, links in a card too. The sheets' drag handles are lower to look at. "Directions to parking" is gone from a card's text: its Directions button goes there
+
 Lexington only (docs/lexington_va/stream_map*.html, results.js, phone.js, docs/lib/streams/creek.js, simpler-build/test.js). Simpler map, step 5 of 7: the creek card and Layers. Phone: changelog/2026-12-28-card.jpg
 
 - 2026-12-28: a creek's card reads in this order: name, one sentence (is it proven, who may fish it, the drive), Directions with Save and Log beside it, the water today with the time of the reading, warnings, why it ranks, then everything else folded. Scores of zero, or none, are in the folded Trout part. Route, Share, Profile and Similar are under "Share, profile and more"

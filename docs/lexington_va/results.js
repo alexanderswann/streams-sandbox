@@ -207,7 +207,6 @@
   const colored = () => (document.querySelector("#modes button.on") || {dataset: {}}).dataset.m === "t";
   const sync = () => {
     if (!bar) return;
-    document.querySelectorAll(".sh-ty button").forEach(b => b.setAttribute("aria-pressed", b.dataset.ty == null ? colored() : b.dataset.ty === st().ty));
     const s = st(), f = three(s), more = F().active().filter(a => !INBAR.some(k => k in a.off) || "sp" in a.off && !f).length, was = bar.contains(document.activeElement) && document.activeElement.dataset.k;
     const one = (k, label, val, words, list) => `<span class="fb-c${val ? " on" : ""}"><label><span>${val ? words : label}</span><select data-k="${k}" aria-label="${label}">${list.map(([v, t]) => `<option value="${v}"${String(v) === String(val || "") ? " selected" : ""}>${t}</option>`).join("")}</select></label>` +
       (val ? `<button type="button" data-off="${k}" aria-label="Take off ${words}">${O.ic("x")}</button>` : "") + `</span>`;
@@ -219,16 +218,7 @@
       `<button type="button" class="fb-c" data-k="more">More filters${more ? ` (${more})` : ""}</button>` + (F().on() ? `<button type="button" class="fb-clr" data-k="clear">Clear</button>` : "");
     if (was) { const e = bar.querySelector(`[data-k="${was}"]`); if (e) e.focus({preventScroll: true}); }
   };
-  // on a phone the stream types are a row of their own, a tap each, with "Color by type" at its end
-  function typeRow() {
-    const row = document.createElement("div"), key = Object.fromEntries(creek.TYPES.map(t => [t[0], t[2]]));
-    row.className = "sh-ty"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "Stream type");
-    row.innerHTML = [["", "All"], ["S", "Spring creek"], ["L", "Limestone"], ["F", "Freestone"], ["T", "Tailwater"]].map(([k, t]) => `<button type="button" data-ty="${k}">${k ? `<i style="background:${key[k]}"></i>` : ""}${t}</button>`).join("") + `<button type="button" class="ty-c">Color<br>by type</button>`;
-    row.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.ty == null) { document.querySelector(`#modes [data-m=${colored() ? "f" : "t"}]`).click(); sync(); } else mapUI.setState({stream: b.dataset.ty}); });
-    O.home.querySelector(".sh-frow").after(row);
-  }
   function mountBar() {
-    typeRow();
     bar = document.createElement("div"); bar.id = "fb"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Filters");
     const put = () => { const to = O.narrow() ? O.home.querySelector(".sh-frow") : document.body; if (bar.parentNode !== to) to.appendChild(bar); };
     bar.addEventListener("change", e => {
@@ -289,8 +279,8 @@
 #fb-area{position:fixed;z-index:5;height:36px;padding:2px 16px 0;border:0;border-radius:18px;background:var(--river);color:#fff;font:700 13px/1 Overpass,system-ui,sans-serif;box-shadow:0 2px 10px rgba(16,51,46,.3);cursor:pointer}#fb-area[hidden]{display:none}
 .fm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 14px}.fm label{font-size:13px;color:var(--soft);min-width:0}.fm p{grid-column:1/-1;margin:4px 0 0;font-size:13px;color:var(--soft)}
 .shell .fm select{display:block;width:100%;min-height:40px;border:1px solid #9fb0a8;border-radius:8px;background:#fff;color:var(--ink);font:15px Overpass,system-ui,sans-serif;padding:0 8px}
-@media (max-width:640px){#fb{gap:8px}#fb .fb-c:has([data-k=stream]){display:none}#fb .fb-c,#fb .fb-clr{height:44px;border-radius:22px;font-size:15px}#fb .fb-c.on>button{width:44px}#fb label::after{top:17px}#fb-area{height:44px;border-radius:22px;font-size:15px;top:calc(var(--top) + 64px + var(--strip,0px));left:50%;transform:translateX(-50%)}.shell .rk-so select,.shell .rk-t{min-height:44px;font-size:16px}.shell .fm select{min-height:44px}}
-@media (min-width:641px){.sh-ty{display:none}#fb{position:fixed;z-index:5;top:12px;left:calc(var(--side) + 12px);max-width:calc(100vw - var(--side) - 24px)}#fb .fb-c{box-shadow:0 1px 6px rgba(16,51,46,.25)}#fb .fb-clr{background:#fff;border-radius:18px;padding:2px 12px 0;box-shadow:0 1px 6px rgba(16,51,46,.25)}
+@media (max-width:640px){#fb{gap:8px}#fb .fb-c>button{height:44px}#fb .fb-c,#fb .fb-clr{height:44px;border-radius:22px;font-size:15px}#fb .fb-c.on>button{width:44px}#fb label::after{top:17px}#fb-area{height:44px;border-radius:22px;font-size:15px;top:calc(var(--top) + 64px + var(--strip,0px));left:50%;transform:translateX(-50%)}.shell .rk-so select,.shell .rk-t{min-height:44px;font-size:16px}.shell .fm select{min-height:44px}}
+@media (min-width:641px){#fb{position:fixed;z-index:5;top:12px;left:calc(var(--side) + 12px);max-width:calc(100vw - var(--side) - 24px)}#fb .fb-c{box-shadow:0 1px 6px rgba(16,51,46,.25)}#fb .fb-clr{background:#fff;border-radius:18px;padding:2px 12px 0;box-shadow:0 1px 6px rgba(16,51,46,.25)}
 #fb-area{top:58px;left:calc(50% + var(--side) / 2);transform:translateX(-50%)}}`;
 
   window.fishList = {
