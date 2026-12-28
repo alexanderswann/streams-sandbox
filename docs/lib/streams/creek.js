@@ -126,5 +126,7 @@
 .cr-l h4{margin:8px 0 2px;font-size:14px}.cr-l button.cr-p{display:flex;width:100%;min-height:44px;gap:8px;align-items:center;justify-content:space-between;text-align:left;border:0;border-top:1px solid #eef1f3;background:none;font:inherit;color:inherit;cursor:pointer;padding:4px 0}
 .cr-l button.cr-p[aria-pressed=true]{background:#fff3bf}.cr-k{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:4px 0}.cr-k div{display:flex;gap:6px;align-items:center}.cr-k i{flex:none;width:22px;height:6px;border-radius:3px}`;
   document.head.appendChild(css);
-  window.creek = {load, box, type, color, expr, key, TYPES, ready: () => !!F, name: k => (T[k] || T.U)[1]};
+  // the card's badge: the type in color and words, and how sure ("low": a dashed border)
+  const badge = id => { const k = type(id) || "U", c = F ? F.conf[id] : ""; return {name: T[k][1], color: T[k][2], conf: k === "U" ? "the evidence is mixed or thin" : CONF[c] || "", low: k === "U" || c === "l"}; };
+  window.creek = {load, box, badge, type, color, expr, key, TYPES, ready: () => !!F, name: k => (T[k] || T.U)[1]};
 })();

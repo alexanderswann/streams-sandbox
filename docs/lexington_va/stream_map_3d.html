@@ -56,6 +56,7 @@
 <script src="../lib/streams/creek.js"></script>
 <script src="../lib/streams/labels.js"></script>
 <script src="phone.js"></script>
+<script src="explore.js"></script>
 <script src="../lib/streams/species.js"></script>
 <script>// Cell coverage on the map pages (the user, 2026-11-25, a feature of onWater's: where each carrier has signal, to know
 // where to save an offline map before heading out). 11e_coverage.py writes a map's coverage to coverage_data.js
@@ -1699,6 +1700,7 @@ window.streamSearch = (function () {
   const T = window.STOCKED_BEST;
   function detail(e) {
     if (e[0] !== "s") return e[2];
+    if (window.mapAct && mapAct.on) return e[2].replace(/ · fish score \d+ \([^)]*\)/, "") + (e.now ? " · also called " + e.also.join(", ") : "");
     const also = e.now ? " · also called " + e.also.join(", ") : "";
     const v = T && T.n === E.length ? T.m[e[3] + "," + e[4]] : null;      // null: no table for this build
     return e[2].replace(/fish score (\d+ \([^)]*\))/, (_, w) => w.replace(/^(\d+) \((.*?) (brook|brown|rainbow)\)$/, "Wild $3 · $1 ($2)").replace(/^(\d+ \()/, "Wild trout · $1") +
@@ -1711,7 +1713,7 @@ window.streamSearch = (function () {
     list.hidden = false;
     if (!E) { list.innerHTML = `<div class="ssm">Loading names…</div>`; return; }
     const pt = coords(t);
-    hits = (pt ? [-1] : []).concat(species(t), search(t));
+    hits = (pt ? [-1] : []).concat(window.mapAct && mapAct.on ? [] : species(t), search(t));
     cur = hits.length ? 0 : -1;
     list.innerHTML = hits.length ? hits.map((i, j) => {
       const e = i < -1 ? ["t", SPS[-2 - i][1], "Show only creeks with " + SPS[-2 - i][1].toLowerCase()] : i < 0 ? pt : E[i], k = K[e[0]] || ["Filter", "●", "#c9331a"];
@@ -2236,12 +2238,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .fl-tabs span{flex:1;text-align:center;padding:6px 0;font:13px system-ui,sans-serif;border-radius:7px;color:#495057;cursor:pointer}
 .fl-tabs span.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600;color:#111}
 .fall-card .sh-badge.un{background:#fff!important;border:2.5px dashed currentColor}
-.fl-rows{max-height:40vh;overflow-y:auto;margin:0 -14px;padding:0 14px}
 /* the list open takes most of the panel (the user, 2026-12-01: "the list is super small and only displays 3 at a time"):
    on the phone sheet's first height most of the screen's lower half; opened, the whole list with the legend below it, the
    sheet scrolling; on the side panel the panel's height less the bars above it, the legend below it */
-#shell-home.fl-on{overflow-y:auto}#shell-home.fl-on .sh-body{flex:none;overflow:visible;min-height:auto}
-#shell-home.open .fl-rows{max-height:none;overflow:visible}
 /* the creek filters: the button and a chip for each filter that is on (a row that scrolls sideways on a phone), the
    sliders under them in place, the sheet scrolling while they are open */
 .sh-fbar{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;flex:none}
@@ -2315,7 +2314,6 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   #shell-home.sh-sheet{position:static;box-shadow:none;border-radius:0;max-height:none;flex:1;min-height:0;padding:6px 18px 12px}
   #shell-home .sh-grab,#shell-home .sh-more{display:none}
   #shell-home .sh-body{display:block!important;flex:1}
-  #shell-home .fl-rows,#shell-home.open .fl-rows{max-height:max(240px,calc(100vh - 330px));overflow-y:auto}
   #shell-fabs{display:none}
   .sh-fbar{flex-wrap:wrap;overflow:visible}
   #shell-hint{left:calc(50% + 190px);bottom:auto;top:42%}
@@ -2413,7 +2411,6 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
   .shell #shell-home.drag{transition:none;max-height:calc(100% - var(--top) - 130px)}
   .shell #shell-home.drag .sh-body{display:block}
   .shell #shell-home:not(.open):not(.drag) :is(.sh-quick,.fl-box){display:none}
-  .shell #shell-home.fl-on.open .fl-rows{max-height:34vh;overflow-y:auto}
   .shell .maplibregl-popup.sh-pop{bottom:var(--tabs)}
   .shell .sh-pop .maplibregl-popup-content{max-height:calc(100vh - var(--top) - 72px)!important;padding-bottom:16px}
   .shell #layers{height:auto;max-height:calc(100% - var(--top) - 20px)}
@@ -2506,7 +2503,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     if (a) { e.preventDefault(); const [la, lo] = a.dataset.ll.split(","); dirPick(la, lo); }
   }, true);
 
-  let M = null, O = {}, home = null, homeS = null, popped = null, cardAt = "", fromList = false, openOffline = () => {};
+  let openInfo = null, M = null, O = {}, home = null, homeS = null, popped = null, cardAt = "", fromList = false, openOffline = () => {};
 
   // ---- Map layers: the panel's pieces by purpose ----
   // each: its key, icon, name, the layers in sight, and the seldom used, folded under "More"
@@ -2668,7 +2665,8 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     }
     // on a phone what the colors mean stands under the open list, and by itself on the folded sheet; the land's and the signal's key under it
     const inList = narrow() && (up || home.classList.contains("drag"));
-    if (narrow() ? keys.parentNode !== body : keys.nextElementSibling !== key) narrow() ? body.append(keys) : home.insertBefore(keys, key.parentNode === home ? key : body);
+    const low = narrow() || mapAct.on;      // (Swim & Explore: the falls first, on a wide screen too)
+    if (low ? keys.parentNode !== body : keys.nextElementSibling !== key) low ? body.append(keys) : home.insertBefore(keys, key.parentNode === home ? key : body);
     if ((key.parentNode === body) !== inList) inList ? keys.before(key) : home.insertBefore(key, $(".sh-kb", home));
     $(".sh-kb", home).hidden = !keys.children.length;
     if (homeS && narrow() && !inList) home.style.height = homeS.heights().peek + "px";
@@ -2698,6 +2696,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     notes = make("div"); notes.id = "shell-notes";
     side.append(top, results, notes);
     document.body.appendChild(side);
+    mapAct.mount(top);      // Fish or Swim & Explore (explore.js)
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bar); else bar();
   // what the creeks' colours mean, in a line on the folded sheet (a phone); a tap opens the whole key and the drainages
@@ -2738,6 +2737,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     side.appendChild(home);
     tabs();
     filters();
+    typeRow();
     shortKey();
     document.addEventListener("mapkey", shortKey);
     panel.addEventListener("change", () => setTimeout(shortKey));
@@ -2749,7 +2749,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     // the sheet's three heights (phone.js): open is half, open and full the whole
     homeS = phoneMap.sheet(home, {head: ".sh-grab", at: home.classList.contains("open") ? "half" : "peek", size: h => { home.style.height = h ? h + "px" : ""; },
       most: () => innerHeight - phoneMap.tabsH() - phoneMap.barFoot() - 8,
-      peek: () => [".sh-grab", ".sh-frow", ".sh-more", ".sh-kb"].reduce((t, s) => { const e = $(s, home); return t + (s === ".sh-more" && e.parentNode !== home ? 48 : e.offsetHeight); }, 4),
+      peek: () => [".sh-grab", ".sh-frow", ".sh-ty", ".fl-top", ".sh-more", ".sh-kb"].reduce((t, s) => { const e = $(s, home); return t + (s === ".sh-more" && e.parentNode !== home && !mapAct.on ? 48 : e ? e.offsetHeight : 0); }, 4),
       on: at => { home.classList.toggle("open", at !== "peek"); home.classList.toggle("full", at === "full"); setSheet(); }});
     new ResizeObserver(setSheet).observe(home);
     addEventListener("resize", setSheet);
@@ -2799,7 +2799,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       ["Confirmed only", {cf: "c"}, {cf: ""}], ["Likely or better", {cf: "l"}, {cf: ""}], ["Public access", {pa: 1}, {pa: 0}]];
     const isOn = q => Object.keys(q[1]).every(k => fst[k] === q[1][k]);
     const sync = () => {
-      const rest = F.active().filter(x => !("dr" in x.off) && !Q.some(q => isOn(q) && Object.keys(q[1])[0] in x.off));
+      const rest = F.active().filter(x => !("dr" in x.off) && !("ty" in x.off) && !Q.some(q => isOn(q) && Object.keys(q[1])[0] in x.off));
       bar.innerHTML = Q.map((q, i) => `<button type="button" class="sh-chip${isOn(q) ? " on" : ""}" data-q="${i}" aria-pressed="${isOn(q)}">${q[0]}</button>`).join("") +
         `<select class="sh-chip${fst.dr ? " on" : ""}" aria-label="Drive time from Lexington"><option value="0">Any drive</option>${[30, 45, 60, 90, 120].map(m => `<option value="${m}"${fst.dr === m ? " selected" : ""}>${m < 60 ? m + " min" : m / 60 + " hr"} or less</option>`).join("")}</select>` +
         rest.map((x, i) => `<span class="sh-fp">${esc(x.t)}<button type="button" data-i="${i}" aria-label="Take off ${esc(x.t)}">${ic("x")}</button></span>`).join("") +
@@ -2822,6 +2822,24 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     sync();
   }
 
+  // ---- stream type in Fish: one tap filters the lines, the pins and the list (map_filter.js "ty"), one colors the creeks
+  // by type (mode "t"), with its key in sight while it is on. A type is never part of a score ----
+  function typeRow() {
+    const F = window.streamFilter, C = window.creek; if (!F || !C) return;
+    const row = make("div", "sh-ty"), key = make("div"), T = Object.fromEntries(C.TYPES.map(t => [t[0], t]));
+    row.setAttribute("role", "group"); row.setAttribute("aria-label", "Stream type");
+    row.innerHTML = [["", "All"], ["S", "Spring creek"], ["L", "Lime&shy;stone", "Limestone"], ["F", "Freestone"], ["T", "Tailwater"]].map(([k, t, say]) => `<button type="button" data-ty="${k}"${say ? ` aria-label="${say}"` : ""}>${k ? `<i style="background:${T[k][2]}"></i>` : ""}${say || t}</button>`).join("") +
+      `<button type="button" class="ty-c">Color<br>by type</button>`;
+    key.id = "ty-key"; key.setAttribute("role", "note"); key.setAttribute("aria-label", "Creek colors: stream type");
+    key.innerHTML = C.TYPES.map(t => `<span><i style="background:${t[2]}"></i>${t[1]}</span>`).join(""); notes.appendChild(key);
+    const put = () => narrow() ? $(".sh-frow", home).after(row) : $(".sh-seg", home).after(row), colored = () => ($("#modes button.on") || {dataset: {}}).dataset.m === "t";
+    const sync = () => { const ty = F.state().ty || ""; $$("[data-ty]", row).forEach(b => b.setAttribute("aria-pressed", b.dataset.ty === ty)); $(".ty-c", row).setAttribute("aria-pressed", colored()); key.hidden = !colored(); };
+    row.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+      if (b.classList.contains("ty-c")) $(`#modes [data-m=${colored() ? "f" : "t"}]`).click(); else F.update({ty: b.dataset.ty}); sync(); setSheet(); });
+    put(); addEventListener("resize", put); sync();
+    document.addEventListener("streamfilter", sync); document.addEventListener("mapkey", sync);
+  }
+
   // ---- the ranked list: the named creeks in view, by the score the colours show (wild, stocked or the better), each at its
   // best stretch, with a pin on the map. Proven: a survey, a stocking or a sighting names trout there. Hidden: no score yet
   const SPN = {B: "brook", N: "brown", R: "rainbow", C: "cutthroat", L: "lake trout"};
@@ -2836,10 +2854,30 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const words = r => { const m = [...r.matchAll(/([A-Z])(\d{4})?/g)], y = Math.max(...m.map(x => +x[2] || 0));
       return m.map(x => SPN[x[1]] || "trout").join(", ") + (y ? `, latest ${y}` : ""); };
     const mark = () => { $$(".rk-r", box).forEach(r => r.classList.toggle("on", +r.dataset.i === cur)); pins.forEach(p => p.el.classList.toggle("on", p.i === cur)); };
-    const go = (i, listed) => { cur = i; mark(); fromList = !!listed && narrow(); if (narrow()) { home.classList.remove("open"); setSheet(); } const g = kind !== "stocked" && wildSp.pick() && (E[i][10] || [])[{B: 0, N: 1, R: 2}[wildSp.pick()]]; streamSearch.show(i, kind === "stocked" ? E[i][9] : g ? [g[0], g[2], g[3], g[4]] : null); };
+    // with a stream type chosen, each creek stands at its best stretch of that type in view, among those the map has drawn
+    // (its best stretch overall can be of another type), so the list and the pins hold the creeks the lines show
+    // shortcut: named creeks with a trout score only, and zoomed far out only the bigger creeks. Upgrade: names.js carries each creek's types
+    let typed = new Map();
+    const typeSpots = (seen, score) => {
+      typed = new Map();
+      if (!M.getSource("vt")) return;
+      const by = new Map(), mid = g => { const l = g.type === "MultiLineString" ? g.coordinates[0] : g.coordinates; return l[l.length >> 1]; };
+      M.querySourceFeatures("vt", {sourceLayer: "streams", filter: streamFilter.expr()}).forEach(f => {
+        if (!f.properties.n || !idx[f.id]) return;
+        const ll = mid(f.geometry), v = score(idx[f.id].properties);
+        if (v > 0 && seen({3: ll[0], 4: ll[1]})) by.has(f.properties.n) ? by.get(f.properties.n).push([v, ll, f.id]) : by.set(f.properties.n, [[v, ll, f.id]]);
+      });
+      by.forEach(l => l.sort((a, b) => b[0] - a[0]));
+      E.forEach((e, i) => { if (e[0] !== "s" || !by.has(e[1])) return; const [w, s, ea, n] = e[5], x = by.get(e[1]).find(([, [x, y]]) => x >= w && x <= ea && y >= s && y <= n); if (x) typed.set(i, x); });
+    };
+    const atType = (e, x) => { const p = idx[x[2]].properties, k = wildSp.best(p), all = ["B", "N", "R"].map((s, j) => p["s" + s] == null ? null : [p["s" + s], (p.w3 || "nnn")[j], ...x[1], x[2]]);
+      return Object.assign([...e], {2: k ? `fish score ${p.fs} (${wildSp.LAB[wildSp.lab(p, k)]} ${wildSp.NAME[k]})` : "", 3: x[1][0], 4: x[1][1], 6: x[2], 8: /[c]/.test(p.w3 || "") ? "b" : "-", 9: p.ss > 0 ? [p.ss, ...x[1], x[2]] : null, 10: all, st: +p.ss || 0}); };
+    const typeTag = id => { const k = window.creek && creek.ready() ? creek.type(id) : "", t = k && creek.TYPES.find(x => x[0] === k); return t ? `<span class="ty-t"><i style="background:${t[2]}"></i>${t[1]}</span>` : ""; };
+    const go = (i, listed) => { cur = i; mark(); fromList = !!listed && narrow(); if (narrow()) { home.classList.remove("open"); setSheet(); } const g = kind !== "stocked" && wildSp.pick() && (E[i][10] || [])[{B: 0, N: 1, R: 2}[wildSp.pick()]]; streamSearch.show(i, typed.has(i) ? [typed.get(i)[0], ...typed.get(i)[1], typed.get(i)[2]] : kind === "stocked" ? E[i][9] : g ? [g[0], g[2], g[3], g[4]] : null); };
     const draw = () => {
       pins.forEach(p => p.m.remove()); pins = [];
-      if (!E) return;
+      if (!E || mapAct.on) return;
+      if (window.streamFilter && streamFilter.state().ty && !(idx && window.creek && creek.ready())) { box.innerHTML = `<div class="rk-hd" role="status">Loading the stream types…</div>`; return; }
       if (kind === "hidden") {
         box.innerHTML = `<div class="rk-none"><b>Hidden spots aren't scored yet.</b><br>Overlooked creeks will be listed here with a gold pin once their score is built and tested. Nothing is guessed until then.</div>`;
         return;
@@ -2851,10 +2889,14 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       const xs = [];
       // the wild lists (Proven, Best trout 75+) go by the wild score; well stocked creeks have a list of their own
       const fsp = (wildSp.K.find(x => window.streamFilter && x[0] === streamFilter.state().sp) || [])[1], S = kind === "stocked" ? "" : wildSp.pick(), own = kind === "stocked", wild = kind === "proven" || k === "b" && F && streamFilter.state().fish >= 75;
+      const ty = F && streamFilter.state().ty;
+      typed = new Map();
+      if (ty) typeSpots(inView, p => own || k === "s" && !wild ? p.ss : k === "b" && !wild ? Math.max(p.ss || 0, wildSp.val(p, S) || 0) : wildSp.val(p, S));
       E.forEach((e, i) => {
         if (e[0] !== "s") return;
+        if (typed.has(i)) e = atType(e, typed.get(i));
         // the stocked score counts for a chosen species only where the state stocks that species
-        const s = !fsp || !window.troutLabel || troutLabel.has("s", e[9] ? e[9][3] : e[6], fsp) ? stockOf(e) : 0, sp = S && e[10] ? e[10][{B: 0, N: 1, R: 2}[S]] : null;
+        const s = !fsp || !window.troutLabel || troutLabel.has("s", e[9] ? e[9][3] : e[6], fsp) ? e.st ?? stockOf(e) : 0, sp = S && e[10] ? e[10][{B: 0, N: 1, R: 2}[S]] : null;
         if (sp) e = Object.assign([...e], {3: sp[2], 4: sp[3], 6: sp[4]});
         const w = S ? sp ? sp[0] : 0 : wildOf(e), v = own ? s >= 75 ? s : 0 : wild ? w : k === "s" ? s : k === "b" ? Math.max(w, s) : w, r0 = recordOf(i, E.length), bl = labelOf(e), lab = S ? wildSp.LAB[sp ? sp[1] : "n"] : bl.replace(/ (brook|brown|rainbow)$/, ""), spn = S ? wildSp.NAME[S] : (/(brook|brown|rainbow)$/.exec(bl) || ["trout"])[0];
         // e[8] "b": a survey or a state listing confirms some wild trout on the creek; with a species chosen, that species
@@ -2869,7 +2911,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       const top = xs.slice(0, 25), by = {"": S ? `wild ${wildSp.NAME[S]} score` : "highest wild score", s: "stocked trout score", b: "trout score, the better of wild and stocked"}[own ? "s" : wild ? "" : k];
       box.innerHTML = `<div class="rk-hd">${xs.length ? `Top ${top.length} of ${xs.length.toLocaleString("en-US")} named creek${xs.length > 1 ? "s" : ""} in view, by ${own || wild ? "" : "the map's current "}${by}. ` : ""}` +
         `${own ? "Well stocked: the state stocks trout there, and the stocked score is 75 or more. It says nothing about wild trout." : kind === "proven" ? (S ? `Proven means a survey or state listing shows wild ${wildSp.NAME[S]} trout there.` : "Proven means a survey or state listing shows wild trout there.") + " It doesn't mean big fish. Stocked creeks have their own list." : S ? `Red pin: wild ${wildSp.NAME[S]} trout confirmed.` : "Red pin: trout on record."} Check access before you go.</div>` +
-        (top.map((x, j) => `<button type="button" class="rk-r" data-i="${x.i}"><span class="rk-pin ${own ? "rk-blue" : x.rec ? "rk-red" : "rk-any"}">${j + 1}</span><span><b>${esc(x.t)}</b>` +
+        (top.map((x, j) => `<button type="button" class="rk-r" data-i="${x.i}"><span class="rk-pin ${own ? "rk-blue" : x.rec ? "rk-red" : "rk-any"}">${j + 1}</span><span><b>${esc(x.t)}</b>${typeTag(x.e[6])}` +
           `<small>${k === "b" && !own && !wild ? "Best: " : ""}${own || k === "s" && !wild || k === "b" && !wild && x.s > x.w ? [sLine(x), wLine(x)].filter(Boolean).join("<br>") : [wLine(x), sLine(x)].filter(Boolean).join("<br>")}</small><small>${x.r ? "On record: " + words(x.r) : x.rec ? `Survey or state listing${S ? " for " + x.spn : ""}` : S ? `No proof of wild ${x.spn} trout yet` : x.one ? "Only an unconfirmed sighting" : "No trout record on this map"}</small></span>` +
           `<span class="rk-s" style="border-color:${fsCol(x.v)}" aria-label="${own ? "Stocked" : wild || !k ? "Wild" : k === "s" || x.s > x.w ? "Stocked" : "Wild"} trout score ${x.v} of 100">${x.v}</span></button>`).join("") ||
           `<div class="rk-none">No ${kind === "proven" ? "proven " : own ? "well stocked " : ""}creek here${F ? " fits the filters" : ""}. Zoom out, move the map${F ? " or clear a filter" : ""}.</div>`);
@@ -2895,9 +2937,15 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       draw();
     });
     // a card open on the map keeps the list and its pins as they were: the map moved to show it
-    M.on("moveend", () => { if (!popped) draw(); });
-    document.addEventListener("streamfilter", draw);
-    document.addEventListener("mapkey", draw);
+    // (a type chosen: once more when the creeks of the new view are in)
+    const again = () => { if (window.streamFilter && streamFilter.state().ty) M.once("idle", () => { if (!popped) draw(); }); };
+    M.on("moveend", () => { if (!popped) { draw(); again(); } });
+    // (one switch or filter says several of these at once: drawn once, in the next frame)
+    let due = 0;
+    const soon = () => { cancelAnimationFrame(due); due = requestAnimationFrame(draw); };
+    document.addEventListener("map-act", soon);
+    document.addEventListener("streamfilter", () => { soon(); again(); });
+    document.addEventListener("mapkey", soon);
     // a card opened from the list gives the list back
     document.addEventListener("card-shut", () => { cur = -1; mark(); if (fromList && narrow()) { fromList = false; home.classList.add("open"); setSheet(); } });
     const get = () => {
@@ -2972,7 +3020,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     let tapped = 0;
     a.addEventListener("click", () => { tapped = Date.now(); }, true);
     const fold = () => {
-      if ((phoneMap.is() || phoneMap.finger() || innerWidth <= 1000) && Date.now() - tapped > 800 && a.classList.contains("maplibregl-compact-show")) a.classList.remove("maplibregl-compact-show");
+      if ((phoneMap.is() || phoneMap.finger() || innerWidth <= 1000 || mapAct.on) && Date.now() - tapped > 800 && a.classList.contains("maplibregl-compact-show")) a.classList.remove("maplibregl-compact-show");
     };
     new MutationObserver(fold).observe(a, {attributes: true, attributeFilter: ["class"]});
     fold();
@@ -2982,7 +3030,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
   function hint() {
     const KEY = "streams.shell.hint.v1";
     try { if (localStorage.getItem(KEY)) return; } catch (e) { return; }
-    const h = make("div", null, `Tap any creek to see its fish score and the way in<button type="button">Got it</button>`);
+    const h = make("div", null, `${mapAct.on ? "Tap a waterfall, pool or creek to see the way in" : "Tap any creek to see its fish score and the way in"}<button type="button">Got it</button>`);
     h.id = "shell-hint";
     const done = () => { h.remove(); try { localStorage.setItem(KEY, "1"); } catch (e) { /* private mode */ } };
     h.querySelector("button").addEventListener("click", done);
@@ -3026,6 +3074,12 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const also = sc ? [...new Set([...(sc.also || []).map(a => sc.alsoLocal ? a + " (local name)" : a), rs.w && rs.w !== sc ? rs.w.name : "", sc.river, (p.n || "").replace(/ \(side channel\)$/, "")])].filter(a => a && !sc.name.includes(a)) : [];
     if (also.length) hx.appendChild(make("div", "dw", "Also called " + esc(also.join(", "))));
     if (where) hx.appendChild(where);
+    if (window.creek && info.fid != null && !mapAct.on) {      // its type, in color and words; a tap opens the evidence
+      const b = make("button", "ty-b"); b.type = "button"; b.hidden = true; name ? name.after(b) : hx.prepend(b);
+      const say = () => { const t = creek.badge(+info.fid); b.innerHTML = `<i style="background:${t.color}"></i>${t.name}${t.conf ? " · " + t.conf : ""}`; b.style.borderColor = t.color; b.classList.toggle("low", t.low); b.hidden = false; b.setAttribute("aria-label", b.textContent + ". Show the evidence"); };
+      creek.ready() ? say() : creek.load().then(say, () => {});
+      b.addEventListener("click", () => { const d = $(".cr-t details", pp); if (!d) return; d.open = true; $("summary", d).focus({preventScroll: true}); d.scrollIntoView({block: "start", behavior: "smooth"}); });
+    }
     if (rank) hx.appendChild(make("div", "sh-rank", "Wild score: " + esc(rank.replace(/reaches here$/, "creeks on this map"))));
     const TL = window.troutLabel && info.fid != null ? troutLabel : null, wN = TL ? TL.wild(+info.fid) : "Wild trout", sN = ss !== null && TL ? TL.stocked(+info.fid) : "Stocked trout";
     const scs = make("div", "sh-scs", badge("s", sN, ss, noSS, false));
@@ -3112,6 +3166,13 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     more.append(...$$(".sw-w,.sw-x", pp));      // the water behind the three scores: with the details, below
     const first = [hd, ...kid(":is(.sw,.sw-0,.sh-scs)"), ...kid(".cr-a"), go, acts, ...kid(".sh-warn"), ...kid(".sh-now"), ...kid(".sh-trip"), ...kid(".cr-t")];
     pp.prepend(...first, ...kid(".cr:not(.cr-a,.cr-t,.cr-h)"), ...(more.children.length ? [more] : []), ...kid(".cr-h"));
+    if (mapAct.on) {      // Swim & Explore: falls and pools, access, the way there, the flow; everything about trout in one row
+      $$(".sh-rank", hd).forEach(e => e.remove());
+      const fold = make("details", "sh-sec ex-t", `<summary>Trout details<span class="v">scores, type, history</span></summary><div></div>`);
+      fold.lastChild.append(...kid(":is(.sw,.sw-0,.sh-scs,.sh-now,.cr-t,.cr-h)"), ...[0, 1, 2, 3, 6].map(i => secs[i]).filter(Boolean));
+      const spots = nearFalls(info.lngLat, p.n);
+      pp.prepend(hd, ...(spots ? [spots] : []), ...kid(".cr-a"), go, acts, flowNow(p.g), ...kid(".sh-warn"), ...kid(".sh-trip"), fold);
+    }
     if (prof) prof.remove();
     const noProf = $(":scope > span.dm:last-child", pp);      // "No creek profile here": the actions say it by its absence
     if (noProf) noProf.remove();
@@ -3138,10 +3199,11 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
   function share(p, info) {
     const ll = info.lngLat, z = Math.max(14, Math.round(M.getZoom()) + 1), name = p.n || p.name || "", c = M.getCenter();
     // a creek: the map as it stands, its layers and filters, and the card open. Else a pin at the place
+    // (its layers, filters, and Fish or Swim & Explore)
     const url = `${location.origin}${location.pathname}#` + (info.id === "streams"
       ? `${c.lat.toFixed(5)},${c.lng.toFixed(5)},${+(M.getZoom() + 1).toFixed(2)}` + location.hash.split("&").slice(1).filter(k => !/^(at|q|sel|focus|fork)=/.test(k)).map(k => "&" + k).join("") + atPart(ll, info.fid)
-      : `${ll.lat.toFixed(5)},${ll.lng.toFixed(5)},${z}` + (name ? `,pin,${encodeURIComponent(name)}` : ""));
-    if (navigator.share) navigator.share({title: name || document.title, text: [name || "Unnamed creek", p.fs != null ? wildSp.words(p) : "", window.troutLabel && info.fid != null && p.ss != null ? `${troutLabel.stocked(+info.fid)} · ${Math.round(+p.ss)}` : ""].filter(Boolean).join("\n"), url}).catch(() => {});
+      : `${ll.lat.toFixed(5)},${ll.lng.toFixed(5)},${z}` + (name ? `,pin,${encodeURIComponent(name)}` : "") + mapAct.part());
+    if (navigator.share) navigator.share({title: name || document.title, text: [name || "Unnamed creek", p.fs != null && !mapAct.on ? wildSp.words(p) : "", !mapAct.on && window.troutLabel && info.fid != null && p.ss != null ? `${troutLabel.stocked(+info.fid)} · ${Math.round(+p.ss)}` : ""].filter(Boolean).join("\n"), url}).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast("Link copied"), () => toast(url));
     else toast(url);
   }
@@ -3153,6 +3215,32 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
   const FT = 3.28084, SQ = 0.386102;
   const FALL_COL = {fall: "#1971c2", cascade: "#4dabf7", swim: "#0c8599", likely: "#15aabf", possible: "#0c8599", uncheck: "#1971c2"};
   const hText = (hm, hs) => hm == null ? "" : hs === "l" ? `${Math.round(hm * FT)} ft` : `≈${Math.round(hm * FT)} ft drop`;
+  // the flow at a gauge now (map_gauges.js fills it in) and the high-water warning, stronger while that gauge runs high
+  function flowNow(site, where) {
+    const d = make("div", "ex-b", `<h3>Flow now</h3>` + (site ? `<div class="glc" data-gauge-now="${esc(site)}"></div>${where ? `<div class="dm">${esc(where)}</div>` : ""}` : `<div>Unknown: no stream gauge on this creek is on the map.</div>`) +
+      `<div class="ex-w">High or cloudy water is dangerous at falls and pools, and rain upstream can raise a creek fast. Stay out when it's up. No spot on this map has been checked for swimming or jumping.</div>`);
+    const w = $(".ex-w", d), calm = w.textContent, high = () => {
+      if (!d.isConnected) return document.removeEventListener("popup-grow", high);
+      const c = site && window.gaugeLive && gaugeLive.cur(site), q = c && c.q, up = q && q[0] != null && Date.now() - q[1] < 864e5 && /above normal/.test(c.st || gaugeLive._rel(q[0], c.P));
+      w.classList.toggle("up", !!up); w.textContent = (up ? "The water is above normal for the date at this gauge. " : "") + calm;
+    };
+    setTimeout(() => { high(); if (d.isConnected) document.addEventListener("popup-grow", high); });
+    return d;
+  }
+  // the nearest gauge named for a creek, within 10 miles: [site, "At the ... gauge, 3 mi away"]
+  function gaugeOn(cr, ll) {
+    const g = cr && (((O.D || {}).lbl || {}).gauge_list || []).filter(r => String(r[1]).toLowerCase().startsWith(cr.toLowerCase() + " ")).map(r => [milesTo([r[3], r[2]], ll), r]).sort((a, b) => a[0] - b[0])[0];
+    return g && g[0] <= 10 ? [String(g[1][0]), `At the ${g[1][1]} gauge, ${g[0] < 1 ? "under 1" : Math.round(g[0])} mi away`] : [];
+  }
+  const milesTo = (a, c) => { const r = Math.PI / 180, h = Math.sin((a[1] - c.lat) * r / 2) ** 2 + Math.cos(c.lat * r) * Math.cos(a[1] * r) * Math.sin((a[0] - c.lng) * r / 2) ** 2; return 2 * 3958.8 * Math.asin(Math.sqrt(h)); };
+  // the falls and pools of a creek, for its card: on the creek of that name within 10 miles, or any within a quarter mile
+  function nearFalls(ll, n) {
+    const xs = fItems().map(o => (o.d = milesTo(o.r, ll), o)).filter(o => o.d < 0.25 || n && o.r[6] === n && o.d < 10).sort((a, b) => a.d - b.d);
+    if (!xs.length) return null;
+    const d = make("div", "ex-b", `<h3>Waterfalls and pools</h3>` + xs.slice(0, 5).map(fallRow).join("") + (xs.some(o => UNCHECKED.test(o.r[3])) ? `<p class="fl-say">${CHECK}</p>` : ""));
+    d.addEventListener("click", e => { const r = e.target.closest(".fl-r"); if (r) openFall(r.dataset.l, +r.dataset.i); });
+    return d;
+  }
   function fallCard(el, p, info, pop) {
     const c = $(".maplibregl-popup-content", el), x = $(".maplibregl-popup-close-button", c);
     const old = document.createElement("div");
@@ -3195,6 +3283,8 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     [...c.childNodes].forEach(n => { if (n !== x) n.remove(); });
     c.insertAdjacentHTML("beforeend", html);
     $(".sh-a-share", c).addEventListener("click", () => share({n: name}, info));
+    const own = make("div", "ex-w", "This card doesn't know who owns the land. Much of it here is private. Tap the map beside the spot to see its owner, and ask before you cross private land.");
+    $(".sh-acts", c).after(own, flowNow(...gaugeOn(p.cr, info.lngLat)));
   }
 
   // A drop found in the terrain (the drop layers, map3d.html; the user, 2026-12-02: "bring back all of the different
@@ -3247,7 +3337,33 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
   const shKept = () => { try { return JSON.parse(localStorage.getItem(SH_KEY) || "{}") || {}; } catch (e) { return {}; } };
   const shKeep = c => { try { localStorage.setItem(SH_KEY, JSON.stringify(Object.assign(shKept(), c))); } catch (e) { /* private browsing */ } };
   let flist = null, fsort = ["near", "tall", "swim", "un"].includes(shKept().fsort) ? shKept().fsort : "near";
-  const fallsOn = () => { const c = sw("falls"); return !!(c && c.checked); };
+  // how sure a pool is, in words of its own; the ones only the terrain shows
+  const KIND = {swim: "known swimming hole", likely: "likely pool", possible: "possible pool, not checked", uncheck: "unmapped drop, not checked"}, UNCHECKED = /possible|uncheck/;
+  const CHECK = "Possible pools and unmapped drops come from terrain data. Nobody has checked them.";
+  const fIcons = {};
+  function fallRow(o) {
+    if (window.fallIcon && !fIcons.fall) ["fall", "cascade", "swim", "likely", "possible", "uncheck"].forEach(k => { const cv = document.createElement("canvas");
+      cv.width = cv.height = 44; cv.getContext("2d").putImageData(fallIcon(k), 0, 0); fIcons[k] = cv.toDataURL(); });
+    return `<button type="button" class="fl-r" data-l="${o.layer}" data-i="${o.i}">${fIcons[o.r[3]] ? `<img src="${fIcons[o.r[3]]}" alt="">` : ""}
+        <span><b>${esc(o.r[2])}</b><small>${[hText(o.r[4], o.r[5]), KIND[o.r[3]] || "", {3: "high confidence", 2: "medium confidence", 1: "low confidence"}[o.r[9]] || "", o.r[6] || ""].filter(Boolean).map(esc).join(" · ")}</small></span>
+        <span class="fl-d">${o.d < 10 ? o.d.toFixed(1) : Math.round(o.d)} mi</span></button>`;
+  }
+  // a fall from a list: the map goes there and its card opens
+  function openFall(layer, i) {
+    const o = fItems().find(q => q.layer === layer && q.i === i);
+    fromList = narrow() && !popped;
+    if (narrow()) { home.classList.remove("open"); setSheet(); }
+    M.easeTo({center: [o.r[0], o.r[1]], zoom: Math.max(M.getZoom(), 13.5), duration: 700});
+    // its own record: drawn on the screen, else in the tiles loaded (its card then reads the rest, as a tap's does)
+    M.once("idle", () => {
+      if (!mapAct.on) return;
+      const sl = layer === "unmapped" ? "unmapped" : "falls", ll = new maplibregl.LngLat(o.r[0], o.r[1]);
+      let f = M.getLayer(layer) && M.queryRenderedFeatures({layers: [layer]}).find(q => q.id === i);
+      if (!f && M.getSource("vt")) f = M.querySourceFeatures("vt", {sourceLayer: sl}).find(q => q.id === i);
+      O.open(ll, M.project(ll), layer, f ? f.properties : {name: o.r[2], kind: layer === "unmapped" && o.r[3] === "possible" ? "Unmapped fall" : o.r[2],
+             ic: o.r[3], hm: o.r[4], hs: o.r[5], cr: o.r[6], akm: o.r[7]}, f ? f.id : i);
+    });
+  }
   const fItems = () => { const L = (O.D && O.D.fs_list) || {f: [], u: []};
     return L.f.map((r, i) => ({r, i, layer: "falls"})).concat((L.u || []).map((r, i) => ({r, i, layer: "unmapped"}))); };
   function fallsFrame() {
@@ -3259,18 +3375,15 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
   }
   function fallsList() {
     if (!fItems().length || !home) return;
-    const icons = {};
-    if (window.fallIcon) ["fall", "cascade", "swim", "likely", "possible", "uncheck"].forEach(k => { const cv = document.createElement("canvas");
-      cv.width = cv.height = 44; cv.getContext("2d").putImageData(fallIcon(k), 0, 0); icons[k] = cv.toDataURL(); });
-    flist = make("section", "fl-box", `<div class="fl-hd"><b>Waterfalls &amp; swimming holes</b><span class="fl-n"></span></div>
-      <div class="fl-tabs">${[["near", "Nearest"], ["tall", "Tallest"], ["swim", "Swimming"], ["un", "Unmapped"]].map(([k, t]) => `<span data-s="${k}"${k === fsort ? ' class="on"' : ""}>${t}</span>`).join("")}</div><div class="fl-rows"></div>`);
-    $(".sh-frow", home).after(flist);
+    flist = make("section", "fl-box", `<button type="button" class="fl-top"><span>Waterfalls &amp; swimming holes</span><span class="fl-n"></span></button>
+      <div class="fl-tabs" role="group" aria-label="Which spots">${[["near", "Nearest"], ["tall", "Tallest"], ["swim", "Swimming"], ["un", "Unmapped"]].map(([k, t]) => `<button type="button" data-s="${k}" aria-pressed="${k === fsort}">${t}</button>`).join("")}</div>`);
+    const rows = make("div", "fl-rows");      // in the sheet's scrolling part; the tabs over it stay
+    $(".sh-frow", home).after(flist); $(".sh-body", home).prepend(rows);
+    $(".fl-top", flist).addEventListener("click", () => { if (narrow()) $(`#shell-tabs [data-t=${home.classList.contains("open") ? "map" : "find"}]`).click(); });
     let here = null;
-    M.on("moveend", () => { if (fallsOn()) render(); });
+    M.on("moveend", render);
     const ctl = (M._controls || []).find(c => c instanceof maplibregl.GeolocateControl);
     if (ctl) ctl.on("geolocate", e => { here = {lng: e.coords.longitude, lat: e.coords.latitude}; render(); });
-    const miles = (o, c) => { const r = Math.PI / 180, a = Math.sin((o.r[1] - c.lat) * r / 2) ** 2 + Math.cos(c.lat * r) * Math.cos(o.r[1] * r) * Math.sin((o.r[0] - c.lng) * r / 2) ** 2;
-      return 2 * 3958.8 * Math.asin(Math.sqrt(a)); };
     // Tallest: heights a source gives first, then the terrain's drops (a drop over a step's whole run, larger than a fall)
     const tallKey = o => (o.r[5] === "l" ? 10000 : 0) + (o.r[4] || 0);
     const swimKey = o => ({swim: 3000, likely: 2000, possible: 1000}[o.r[3]] || 0) + (o.r[7] || 0) * SQ;
@@ -3283,31 +3396,17 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       let xs = fItems().filter(o => fsort === "near" || b.contains([o.r[0], o.r[1]]));
       if (fsort === "swim") xs = xs.filter(o => /swim|likely|possible/.test(o.r[3]));
       if (fsort === "un") xs = xs.filter(o => o.layer === "unmapped");
-      xs.forEach(o => { o.d = miles(o, c); });
+      xs.forEach(o => { o.d = milesTo(o.r, c); });
       xs.sort(fsort === "near" ? (p, q) => p.d - q.d : fsort === "tall" ? (p, q) => tallKey(q) - tallKey(p) : fsort === "un" ? (p, q) => ((q.r[9] || 0) - (p.r[9] || 0)) || ((q.r[4] || 0) - (p.r[4] || 0))
         : (p, q) => swimKey(q) - swimKey(p));
       $(".fl-n", flist).textContent = fsort === "near" ? (here ? "from you" : "from the map's middle") : `${xs.length} in view`;
-      $(".fl-rows", flist).innerHTML = xs.slice(0, 40).map(o => `<div class="fl-r" data-l="${o.layer}" data-i="${o.i}">${icons[o.r[3]] ? `<img src="${icons[o.r[3]]}" alt="">` : ""}
-        <div><b>${esc(o.r[2])}</b><small>${[hText(o.r[4], o.r[5]), {swim: "swimming hole", likely: "likely pool", possible: "possible pool", uncheck: "unmapped"}[o.r[3]] || "", {3: "high confidence", 2: "medium confidence", 1: "low confidence"}[o.r[9]] || "", o.r[6] || ""].filter(Boolean).map(esc).join(" · ")}</small></div>
-        <span class="fl-d">${o.d < 10 ? o.d.toFixed(1) : Math.round(o.d)} mi</span></div>`).join("") || `<div class="dm fl-none">None in view: zoom out or move the map.</div>`;
+      rows.innerHTML = `<p class="fl-say">${CHECK} No spot is rated safe, and many are on private land: check before you go.</p>` + (xs.slice(0, 40).map(fallRow).join("") || `<div class="dm fl-none">None in view: zoom out or move the map.</div>`);
     }
     $(".fl-tabs", flist).addEventListener("click", e => { const t = e.target.closest("[data-s]"); if (!t) return;
-      fsort = t.dataset.s; shKeep({fsort}); $$(".fl-tabs span", flist).forEach(x => x.classList.toggle("on", x === t)); render(); });
-    $(".fl-rows", flist).addEventListener("click", e => {
-      const row = e.target.closest(".fl-r"); if (!row) return;
-      const layer = row.dataset.l, i = +row.dataset.i, o = fItems().find(q => q.layer === layer && q.i === i);
-      M.easeTo({center: [o.r[0], o.r[1]], zoom: Math.max(M.getZoom(), 13.5), duration: 700});
-      // its own record: drawn on the screen, else in the tiles loaded (its card then reads the rest, as a tap's does)
-      M.once("idle", () => {
-        const sl = layer === "unmapped" ? "unmapped" : "falls", ll = new maplibregl.LngLat(o.r[0], o.r[1]);
-        let f = M.queryRenderedFeatures({layers: [layer]}).find(q => q.id === i);
-        if (!f && M.getSource("vt")) f = M.querySourceFeatures("vt", {sourceLayer: sl}).find(q => q.id === i);
-        O.open(ll, M.project(ll), layer, f ? f.properties : {name: o.r[2], kind: layer === "unmapped" && o.r[3] === "possible" ? "Unmapped fall" : o.r[2],
-               ic: o.r[3], hm: o.r[4], hs: o.r[5], cr: o.r[6], akm: o.r[7]}, f ? f.id : i);
-      });
-    });
-    const sync = () => { flist.hidden = !fallsOn(); home.classList.toggle("fl-on", !flist.hidden); render(); setSheet(); };
-    $("#layers").addEventListener("change", () => setTimeout(sync));
+      fsort = t.dataset.s; shKeep({fsort}); $$(".fl-tabs button", flist).forEach(x => x.setAttribute("aria-pressed", x === t)); rows.parentNode.scrollTop = 0; render(); });
+    rows.addEventListener("click", e => { const r = e.target.closest(".fl-r"); if (r) openFall(r.dataset.l, +r.dataset.i); });
+    const sync = () => { flist.hidden = rows.hidden = !mapAct.on; render(); setSheet(); };
+    document.addEventListener("map-act", sync);
     sync();
   }
 
@@ -3320,7 +3419,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const el = pop.getElement();
     el.classList.add("sh-pop");
     if (popped && popped !== pop) popped.remove();
-    popped = pop;
+    popped = pop; openInfo = info;
     const x = $(".maplibregl-popup-close-button", el);
     if (x) x.addEventListener("click", cardShut);
     document.body.classList.add("pop-open");
@@ -3356,6 +3455,12 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       homeSheet(openMenu);
       fabs();
       fallsList();
+      // Fish or Swim & Explore changed: a creek's card opens again in the mode's own order; a fall's goes with its icon
+      document.addEventListener("map-act", () => {
+        setSheet();
+        const i = popped && openInfo; if (!i || !i.p) return;
+        if (i.id === "streams") O.open(i.lngLat, null, i.id, i.p, i.fid); else if (!mapAct.on && /^(falls|unmapped)$/.test(i.id)) shutCard(popped, true);
+      });
       const mm = $(".mt-measure");
       if (mm) notes.appendChild(mm);      // with the notes (CSS: .shell .mt-measure)
       foldCredits();
@@ -5160,20 +5265,21 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   // the similar streams, the search and each layer a link names win (a profile's "On map" spot, a shared link, the
   // other map's link). The 3D map keeps its own tilt and turn. "Reset the map" in the menu forgets it (mapState.reset).
   const ST_KEY = "streams.state.v1." + ((D.lbl || {}).area || location.pathname.split("/").slice(-2)[0]);
-  const stRead = () => { try { return JSON.parse(localStorage.getItem(ST_KEY) || "null"); } catch (e) { return null; } };
-  const stWrite = s => { try { localStorage.setItem(ST_KEY, JSON.stringify(s)); } catch (e) { /* private browsing, full */ } };
+  // (Swim & Explore keeps its own beside it: explore.js)
+  const stRead = () => { try { return JSON.parse(localStorage.getItem(mapAct.key(ST_KEY)) || "null"); } catch (e) { return null; } };
+  const stWrite = s => { try { localStorage.setItem(mapAct.key(ST_KEY), JSON.stringify(s)); } catch (e) { /* private browsing, full */ } };
   const splitHash = h => { const [view, ...ps] = String(h || "").replace(/^#/, "").split("&"); return {view, ps: ps.filter(Boolean)}; };
   const partKey = p => p.slice(0, Math.max(0, p.indexOf("=")));
   const partVal = p => { try { return decodeURIComponent(p.slice(p.indexOf("=") + 1).replace(/\+/g, " ")); } catch (e) { return ""; } };
   const setAddress = h => { try { history.replaceState(history.state, "", location.pathname + location.search + (h ? "#" + h : "")); } catch (e) { /* too many */ } };
   window.mapState = {reset: () => {
-    try { localStorage.removeItem(ST_KEY); localStorage.removeItem("streams.shell.v1"); } catch (e) { /* none kept */ }
+    try { localStorage.removeItem(ST_KEY); localStorage.removeItem("streams.shell.v1"); localStorage.removeItem(ST_KEY + ".explore"); mapAct.forget(); } catch (e) { /* none kept */ }
     location.replace(location.pathname + location.search); }};
   (function restoreState() {
     const saved = stRead();
     if (!saved || typeof saved.h !== "string") return;
     const now = splitHash(location.hash), was = splitHash(saved.h);
-    const GROUPS = [["fish", "sqmi", "cfs", "trout", "type"], ["like"], ["q", "sel"], ["mode"], ["when"], ["focus", "fork"]];
+    const GROUPS = [["fish", "sqmi", "cfs", "trout", "type", "sure", "open", "drive"], ["like"], ["q", "sel"], ["mode"], ["when"], ["focus", "fork"]];
     let ps = now.ps.filter(p => !["on", "off", "base"].includes(partKey(p)));
     GROUPS.forEach(ks => { if (!now.ps.some(p => ks.includes(partKey(p)))) ps = ps.concat(was.ps.filter(p => ks.includes(partKey(p)))); });
     // the kept Wild / Stocked / Best, unless the address says which (a "mode" or "fish" with no "score" means wild)
@@ -5221,7 +5327,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   const calW = () => wildSp.pick() ? ["/", ["*", calOf("hm"), wildSp.expr(wildSp.pick())], ["max", 1, wildSp.expr("")]] : calOf("hm");
   const calV = () => scoreK() === "s" ? ["case", ["has", "ss"], ["max", 0, calOf("hs")], -1]
     : scoreK() === "b" ? ["max", 0, calW(), ["case", [">=", window.streamFilter ? streamFilter.stockExpr() : SSV0, 0], calOf("hs"), 0]] : ["max", 0, calW()];
-  const PX = k => ({co: ["to-color", ["at", OC, ["literal", BLUE]]], cf: rampX(SV()), wd: WO, wo: WO, wf: wX(SV()), od: OPO, oo: OPO,
+  const PX = k => ({cx: "#4682a9", wx: WO, ox: OPO, co: ["to-color", ["at", OC, ["literal", BLUE]]], cf: rampX(SV()), wd: WO, wo: WO, wf: wX(SV()), od: OPO, oo: OPO,
                     of: oX(SV()), cm: rampX(calV()), wm: wX(calV()), om: oX(calV()),
                     ct: window.creek ? creek.color() : LOWCOL, wt: WO, ot: OPO})[k] || ["get", k];
   const FALL_KINDS = ["fall", "cascade", "swim", "likely", "possible", "uncheck"];
@@ -5641,6 +5747,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   const roadCoreIds = [], trailLineIds = [];
   const wayIds = [], townIds = [];         // the layers of the "Roads & road names" and "Towns" switches
   let ROAD = {};
+  let layersFrom = () => {};    // the switches as an address says (buildLayerPanel)
   let layerPart = () => "";     // the layers for the 2D map's link (buildLayerPanel sets it, wireInteraction uses it)
   let saveState = () => {}, restored = false;   // keeps the address and the storage up to date (wireInteraction)
   let streamPopup = null;       // the stream popup open now (wireInteraction), which "Similar streams" closes
@@ -5951,10 +6058,12 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     // unmapped fall or a possible pool: "the unmapped ones are critical to include"), bigger for a taller fall; where they crowd the higher rank (rk) shows; names and heights (lb) from zoom 10.5.
     // One switch for both layers. The icons are drawn here (fallIcon), and the sheet's list (map_shell.js) uses them.
     FALL_KINDS.forEach(k => { if (!map.hasImage("fi-" + k)) map.addImage("fi-" + k, fallIcon(k), {pixelRatio: 2}); });
+    // "≈34 ft" as "about 34 ft": the map's own fonts have no ≈, and asked for one that isn't there
+    const LB = ["coalesce", ["get", "lb"], ""], FALL_LB = ["let", "i", ["index-of", "≈", LB], ["case", [">=", ["var", "i"], 0], ["concat", ["slice", LB, 0, ["var", "i"]], "about ", ["slice", LB, ["+", ["var", "i"], 1]]], LB]];
     const fallLayout = {visibility: "none", "icon-image": ["concat", "fi-", ["coalesce", ["get", "ic"], "fall"]],
       "icon-size": ["interpolate", ["linear"], ["zoom"], 7, ["*", 0.8, FALL_SIZE], 13, ["*", 1.2, FALL_SIZE]],
       "symbol-sort-key": ["-", 0, ["coalesce", ["get", "rk"], 0]], "icon-allow-overlap": true,
-      "icon-padding": 1, "text-field": ["step", ["zoom"], "", 10.5, ["coalesce", ["get", "lb"], ""]], "text-size": 11.5,
+      "icon-padding": 1, "text-field": ["step", ["zoom"], "", 10.5, FALL_LB], "text-size": 11.5,
       "text-font": ["Noto Sans Medium"], "text-offset": [0, 1.25], "text-anchor": "top", "text-optional": true,
       "text-max-width": 9, "text-line-height": 1.1};
     const fallPaint = {"text-color": "#0b3d91", "text-halo-color": "#fff", "text-halo-width": 1.6};
@@ -6411,7 +6520,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   }
   function restyle() {
     const cal = mode === "f" && calH !== null && !!window.troutCal;
-    const k = cal ? "m" : {d: "d", o: "o", f: "f", t: "t"}[mode];
+    const k = mapAct.on ? "x" : cal ? "m" : {d: "d", o: "o", f: "f", t: "t"}[mode];
     map.setPaintProperty("streams", "line-color", PX("c" + k));
     map.setPaintProperty("streams", "line-width", zw("w" + k, iso && iso.m ? ["+", HOVER(3), ["case", iso.m, 1.5, 0]] : HOVER(3)));
     map.setPaintProperty("streams", "line-opacity", byZoom(v => ["*", PX("o" + k), focusMul(), likeMul(0.12), isoMul(), v]));
@@ -6660,20 +6769,25 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     document.getElementById("hshade").onchange = e => map.setLayoutProperty("hillshade", "visibility", e.target.checked ? "visible" : "none");
     const baseNow = () => (radios.find(r => r.checked) || {}).value || "";
     const opened = new Map(entries().map(([k, cb]) => [k, cb.checked])), openedBase = baseNow();
-    const came = layerLink.parse(location.hash);
+    // the layers an address asks for; on switching between Fish and Swim & Explore, the ones that mode was left with
+    const isOn = k => mapAct.layer(k, opened.get(k)), keep = {on: [], off: [], base: ""};
+    layersFrom = hash => {
+    const came = layerLink.parse(hash);
     if (came.off.delete("labels")) ["towns", "ways"].forEach(k => { if (!came.on.has(k)) came.off.add(k); });   // an older link: one switch for both
-    const keep = {on: [...came.on].filter(k => !opened.has(k)), off: [...came.off].filter(k => !opened.has(k)),
-                  base: radios.some(r => r.value === came.base) ? "" : came.base};
+    keep.on = [...came.on].filter(k => !opened.has(k)); keep.off = [...came.off].filter(k => !opened.has(k));
     entries().forEach(([k, cb]) => {
-      const on = came.on.has(k) || (!came.off.has(k) && opened.get(k));
-      if (cb.checked !== on) { cb.checked = on; cb.dispatchEvent(new Event("change")); }
+      const on = !mapAct.hides(k) && (came.on.has(k) || (!came.off.has(k) && isOn(k)));
+      if (cb.checked !== on) { cb.checked = on; cb.dispatchEvent(new Event("change", {bubbles: true})); }
     });
+    return came; };
+    const came = layersFrom(location.hash);
+    keep.base = radios.some(r => r.value === came.base) ? "" : came.base;
     const nb = radios.find(r => r.value === came.base);
     if (nb && !nb.checked) { nb.checked = true; nb.dispatchEvent(new Event("change")); }
     radios.forEach(r => r.addEventListener("change", () => { keep.base = ""; }));   // a base map picked here goes back instead
     layerPart = () => {
       const on = new Set(keep.on), off = new Set(keep.off), b = baseNow();
-      entries().forEach(([k, cb]) => { if (cb.checked && !opened.get(k)) on.add(k); else if (!cb.checked && opened.get(k)) off.add(k); });
+      entries().forEach(([k, cb]) => { if (cb.checked && !isOn(k)) on.add(k); else if (!cb.checked && isOn(k)) off.add(k); });
       return layerLink.part(on, off, b !== openedBase ? b : keep.base);
     };
     const ex = document.getElementById("exag");
@@ -6745,8 +6859,8 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
                       "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors || {}).flatMap((_, i) => ["drop" + i, "drop" + i + "-pool", "drop" + i + "-link"]), "prop-f", "land", "land-p", "parcels-pb", "bedrock"]
       .filter(id => map.getLayer(id));
     const tipHtml = (id, p, i) => {
-      if (id === "streams") return `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)}<br>${wildSp.words(p)}` +
-        (p.ss != null ? `<br>${window.troutLabel ? troutLabel.stocked(i) : "Stocked trout"} · ${p.ss}` : "");
+      if (id === "streams") return `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)}` + (mapAct.on ? "" : `<br>${wildSp.words(p)}`) +
+        (p.ss != null && !mapAct.on ? `<br>${window.troutLabel ? troutLabel.stocked(i) : "Stocked trout"} · ${p.ss}` : "");
       if (/^drop\d+-pool$/.test(id)) return `Pool or base of: ${esc(p.lb || p.s)}<br><span class="dm">${esc(p.s)} · tap for its card</span>`;
       if (id.startsWith("drop")) return `${esc(p.lb || FEET(p.h) + " drop")}<br><span class="dm">${esc(p.s)}</span>`;
       if (id === "falls") return `${esc(p.name)} (${esc(p.src)})` + (p.note ? `<br><span class="dm">${esc(p.note)}</span>` : "");
@@ -7140,11 +7254,29 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     // the search (map_search.js), the colours, the half-month and the focus (restoreState)
     const shown = () => layerPart() + (window.streamFilter ? streamFilter.part() : "") +
       (window.streamSpecs ? streamSpecs.part() : "") + (window.streamSearch ? streamSearch.part() : "") +
-      "&mode=" + {d: "drainage", o: "order", f: "fish", t: "type"}[mode] + (calH !== null ? "&when=" + calH : "") +
+      mapAct.part() + (mapAct.on ? "" : "&mode=" + {d: "drainage", o: "order", f: "fish", t: "type"}[mode] + (calH !== null ? "&when=" + calH : "")) +
       (focus ? "&focus=" + layerLink.enc(focus) + (fork ? "&fork=" + layerLink.enc(fork) : "") : "") + (window.mapShell && mapShell.at ? mapShell.at() : "");
     const viewNow = () => { const c = map.getCenter();
       return `${c.lat.toFixed(5)},${c.lng.toFixed(5)},${+(map.getZoom() + 1).toFixed(2)}`; };
     let saveT = 0;
+    // Fish or Swim & Explore (explore.js): one's layers, filters, colors and drainage are kept, the other's taken; the
+    // view, the base map, the search and the open card stay
+    const keepNow = () => { const old = stRead() || {}; stWrite(Object.assign(old, {h: viewNow() + shown(), t: Date.now()})); };
+    mapAct.page = {
+      leave() {
+        clearTimeout(saveT);
+        ["ft", "bt"].forEach(id => { const e = document.getElementById(id); if (e && !e.hidden) e.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape"})); });
+        keepNow();
+      },
+      enter() {
+        const h = "#" + ((stRead() || {}).h || ""), ps = Object.fromEntries(splitHash(h).ps.map(p => [partKey(p), partVal(p)]));
+        layersFrom(h);
+        mode = {order: "o", type: "t", drainage: "d"}[ps.mode] || "f"; calH = /^\d+$/.test(ps.when || "") && +ps.when < 24 ? +ps.when : null;
+        focus = D.drains.some(d => d.name === ps.focus && d.b) ? ps.focus : null; fork = focus && ps.fork || null;
+        if (window.streamSpecs) { const l = streamSpecs.parse(h); l ? streamSpecs.start(l.ref, l.use, l.wide) : streamSpecs.clear(); }
+        if (window.streamFilter) streamFilter.update(streamFilter.parse(h));
+        restyle(); sync();
+      }};
     saveState = () => {
       if (!restored || (window.findTrout && findTrout.on)) return;   // a private spot stays out of the address
       clearTimeout(saveT);
