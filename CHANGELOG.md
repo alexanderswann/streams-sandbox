@@ -2,6 +2,11 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/land.pmtiles). Alexander okayed it, Andrew says. Not visual
+
+- 2026-12-27: private owners' names are out of land.pmtiles (320,454 parcel entries across the tiles, and 47 land labels that named a person, family, business or private group). Names that clearly read as a public body stay. Every shape and every other field is as it was, checked tile by tile. The map never drew these parcel names; a tap still looks up one parcel's owner from the official source. The file goes from 20.7 to 15.4 MB
+- For the pipeline: a rebuild of the land tiles puts the names back unless it leaves out "nm" and "n" on private parcels, and their labels. Older versions in this repository's history still hold them
+
 Lexington only (docs/lexington_va/creek_facts.js.gz and docs/lib/streams/creek.js, which only the Lexington maps use). Alexander okayed it, Andrew says. Phone: changelog/2026-12-27-stream-type-evidence.jpg
 
 - 2026-12-27: stream types worked out again, stretch by stretch, from measured water temperature, measured spring flow, dissolved lime, dams, the rock and what the state agencies say. 6,180 of 71,336 stretches change type. Spring creeks go from 49 to 107 stretches, tailwaters from 262 to 75, unclassified from 9,101 to 5,995. The rivers below the Bath County, Claytor, Bluestone, Smith Mountain and Leesville dams are no longer called tailwaters: gauges don't show the dams steadying their temperature
