@@ -242,7 +242,7 @@
   .shell :is(button,a,summary,label,select){touch-action:manipulation}
   .shell :is(.maplibregl-ctrl-zoom-in,.maplibregl-ctrl-zoom-out,.maplibregl-ctrl-fullscreen){display:none!important}
   .shell .maplibregl-ctrl-group:has(.maplibregl-ctrl-fullscreen){display:none}
-  .shell .rk-m{padding:7px}.shell .sft button{pointer-events:none}.shell .ssx{width:44px}.shell #shell-search .ssb input{height:44px}
+  .shell .rk-m{padding:11.5px}.shell .sft button{pointer-events:none}.shell .ssx{width:44px}.shell #shell-search .ssb input{height:44px}
   .shell .prop-b.sm{min-height:44px;font-size:var(--t2);padding:6px 14px}.shell .prop-ask summary{min-height:44px;display:flex;align-items:center}
   .shell .sh-pop :is(.gfav,.lkb,.rts){min-height:44px}.shell .maplibregl-ctrl-attrib-button{width:44px;height:44px;background-position:center;background-repeat:no-repeat;top:0;right:0}
   .shell .maplibregl-ctrl-attrib.maplibregl-compact{min-height:44px;min-width:44px;box-sizing:border-box;background-color:transparent}.shell .maplibregl-ctrl-attrib.maplibregl-compact-show{background:#fff;padding-right:46px;max-width:min(420px,calc(100vw - 30px));max-height:40vh;overflow:auto}

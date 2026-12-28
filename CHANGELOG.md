@@ -2,6 +2,11 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map*.html, phone.js, results.js). Smaller numbers on the map. Phone: changelog/2026-12-28-small-numbers-375.jpg
+
+- 2026-12-28: the numbered pins are smaller: 21 px on the map (they were 30), 26 px in the list (they were 32). The tap area on a phone stays 44 px. The open creek's pin is 34 px, so it stands out. The first-visit "Tap any creek" note no longer covers pins in Fish
+- Test: node simpler-build/test.js
+
 Lexington only (docs/lexington_va/results.js, explore.js, stream_map*.html, docs/lib/streams/creek.js and labels.js). The Fish filters are buttons in the left panel again. Pictures: changelog/2026-12-28-panel-1108.jpg, -panel-card.jpg, -panel-375.jpg
 
 - 2026-12-28: the Fish filters are on/off buttons above the list, not menus over the map: trout, creeks (All, Proven, Stocked, Hidden), stream type, Public access, the Drive time menu and More filters. One click on, one off; the count, list, pins and lines follow at once. "Clear all" is beside the count. results.js mountBar(), sync(); still one shared state (map_state.js)
