@@ -5651,6 +5651,27 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   // streams-lo has no watershed size: order 5+ stands for 50+ sq mi (below zoom 8, where the big rivers have no line of their own)
   // shortcut: some order 5 rivers are 15-50 sq mi, until the low-zoom tiles carry the size
   const loX = () => filterOn() ? ["boolean", false] : ["any", [">=", ["get", "o"], 5], ...(focus ? [["==", ["get", "d"], focus]] : [])];
+  // Zoomed out, the tiles come from map_lo.pmtiles: map.pmtiles' own without the creeks CREEK_ZOOM hides there, a tenth
+  // to half the size (low-zoom-build/build.js: rebuild it with map.pmtiles or CREEK_ZOOM). Once anything asks for small
+  // creeks zoomed out (bigX's list, the best remote water), or that file fails, map.pmtiles serves every zoom again.
+  // shortcut: tilted, creeks far off keep the light tiles already loaded, until they need to show the small ones
+  const LO_Z = 10;
+  let whole = false;
+  StreamsTiles.archive("map_lo.pmtiles", [5, LO_Z, 8e4]);
+  map.setTransformRequest((url, kind) => {
+    const t = !whole && /\/map\.pmtiles\/(\d+)\/\d+\/\d+$/.exec(url);
+    return {url: kind === "Glyphs" ? fontDir(url) : t && +t[1] <= LO_Z && map.getZoom() < +t[1] + 1 ? url.replace("/map.pmtiles/", "/map_lo.pmtiles/") : url};
+  });
+  const fullTiles = failed => {
+    if (whole || !failed && !(filterOn() || iso || sel || focus || (window.streamSpecs && streamSpecs.expr()) ||
+        (map.getLayer("best") && map.getLayoutProperty("best", "visibility") !== "none"))) return;
+    whole = true;
+    const again = () => { if (map.getZoom() >= LO_Z + 1) return; map.off("zoom", again);
+      // (after the frame that draws the new filter: MapLibre drops a new download asked for together with a restyle)
+      map.once("render", () => { const v = map.getSource("vt"); if (v) v.setUrl(v.url); }); map.triggerRepaint(); };
+    map.on("zoom", again); again();
+  };
+  map.on("error", e => { if (e.sourceId === "vt" && !(e.error && e.error.name === "AbortError") && map.getZoom() < LO_Z + 1) fullTiles(true); });
   // a creek faded out can't be tapped, hovered or found under a finger: every query of the drawn map leaves it out
   const queryAll = map.queryRenderedFeatures.bind(map);
   map.queryRenderedFeatures = (...a) => {
@@ -6764,6 +6785,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     // the stream filters (map_filter.js) not at all, nor their names
     let lakesShown = false;
     const lakeFilter = lakesOn => {
+      fullTiles();
       lakesShown = lakesOn;
       const k = ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], window.streamFilter ? streamFilter.expr() : ["all"]];
       const set = (id, f) => { if (map.getLayer(id)) only(id, f); };
@@ -6800,6 +6822,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     const show = cb => {
       const o = ov.find(x => x[0] === cb.dataset.o);
       o[3].forEach(l => map.setLayoutProperty(l, "visibility", cb.checked ? "visible" : "none"));
+      if (o[0] === "best") fullTiles();
       if (o[0] === "streams") ["creek-names", "section-names", "creek-name-open"].forEach(l => map.setLayoutProperty(l, "visibility", cb.checked ? "visible" : "none"));
       if (o[0] === "lakes") lakeFilter(cb.checked);
       if (o[5]) o[5](cb.checked);

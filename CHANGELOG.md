@@ -2,6 +2,11 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus one new file, docs/lexington_va/map_lo.pmtiles (9 MB, in offline.json; read in parts); map.pmtiles is unchanged
+
+- 2026-12-27: the zoomed-out map loads faster: up to zoom 10 its tiles come from map_lo.pmtiles, which leaves out the creeks the map hides there. A phone's first screen needs about 0.3 MB of creek tiles, not 2.3 MB. The creeks drawn are the same, and a filter, search, focus or open card brings the full tiles back (page script fullTiles)
+- For the pipeline: rebuild map_lo.pmtiles after every change to map.pmtiles or CREEK_ZOOM, or the zoomed-out map keeps the old scores: low-zoom-build/README.md
+
 Lexington only (docs/lexington_va/stream_map*.html, explore.js, one new file map_state.js). Simpler map, step 2 of 7: no new look
 
 - 2026-12-27: one shared state for what is open, chosen and filtered (map_state.js, mapUI). It sits on the filter that was there (streamFilter), which is still the only thing that turns the choices into a map filter. Older links open as before (test: node simpler-build/test.js)
