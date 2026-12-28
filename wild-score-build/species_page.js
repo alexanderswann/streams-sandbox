@@ -40,7 +40,7 @@ const E=[
 ['st.cfsmax || st.sp || st.ty || st.cf);','st.cfsmax || st.sp || st.ty || st.cf || st.pa || st.dr);'],
 ['const CF = {c: ["c"], l: ["c", "l"]}, CFN = {c: "wild trout confirmed", l: "wild trout confirmed or likely"};','const CF = {c: ["c"], l: ["c", "l"]}, CFN = {c: "confirmed only", l: "likely or better"};\n  // brook, brown and rainbow on the wild or best score: the choice changes the score shown, and hides nothing by itself\n  const own = () => !!wildSp.pick();'],
 ['(fishKey() === "" ? +p.fs >= st.fish :','(fishKey() === "" ? (wildSp.val(p) || 0) >= st.fish :'],
-['(!st.sp || (st.rec ? recSel(p) : hasSel(p))) && (!st.ty || !p.ty || p.ty === st.ty) && (!st.cf || CF[st.cf].includes(p.wl));','(!st.sp || (own() ? !st.rec || wildSp.sure(p, "c") : st.rec || SPLIT() ? recSel(p) : hasSel(p))) && (!st.ty || !p.ty || p.ty === st.ty) && (!st.cf || wildSp.sure(p, st.cf)) && (!st.pa || p.pa === 1) && (!st.dr || p.dr <= st.dr);\n  // the stocked score with a species: only water the state stocks with it\n  const SPLIT = () => st.score === "s" && !!LK();'],
+['(!st.sp || (st.rec ? recSel(p) : hasSel(p))) && (!st.ty || !p.ty || p.ty === st.ty) && (!st.cf || CF[st.cf].includes(p.wl));','(!st.sp || (own() ? !st.rec || wildSp.sure(p, "c") : st.rec || SPLIT() ? recSel(p) : hasSel(p))) && (!st.ty || !p.ty || p.ty === st.ty) && (!st.cf || wildSp.sure(p, st.cf)) && (!st.pa || p.pa === 1) && (!st.dr || p.dm <= st.dr);\n  // the stocked score with a species: only water the state stocks with it\n  const SPLIT = () => st.score === "s" && !!LK();'],
 ['st.ty ? creek.name(st.ty).toLowerCase() : "", st.cf ? CFN[st.cf] : ""]','st.ty ? creek.name(st.ty).toLowerCase() : "", st.cf ? CFN[st.cf] : "", st.pa ? "some public access" : "", st.dr ? `${st.dr} min drive or less` : ""]'],
 ['      else if (k === "sure") { if (CF[v]) r.cf = v; }','      else if (k === "sure") { if (CF[v]) r.cf = v; }\n      else if (k === "open") r.pa = v === "1" ? 1 : 0;\n      else if (k === "drive") { if ([30, 60, 90, 120].includes(+v)) r.dr = +v; }'],
 ['st.score, st.ty, st.cf].join("|");','st.score, st.ty, st.cf, st.pa, st.dr].join("|");'],
@@ -50,7 +50,7 @@ const E=[
 ['lakeExpr: () => st.sp ? spExpr() : null,','lakeExpr: () => st.sp && !own() ? spExpr() : null,'],
 ['lakePass: p => !st.sp ||','lakePass: p => !st.sp || own() ||'],
 ['(st.cf ? "&sure=" + st.cf : ""),','(st.cf ? "&sure=" + st.cf : "") + (st.pa ? "&open=1" : "") + (st.dr ? "&drive=" + st.dr : ""),'],
-['...(st.cf ? [["in", ["coalesce", ["get", "wl"], ""], ["literal", CF[st.cf]]]] : [])],','...(st.cf ? [wildSp.sureExpr(st.cf)] : []), ...(st.pa ? [["==", ["to-number", ["get", "pa"], 0], 1]] : []), ...(st.dr ? [["<=", ["to-number", ["get", "dr"], 999], st.dr]] : [])],'],
+['...(st.cf ? [["in", ["coalesce", ["get", "wl"], ""], ["literal", CF[st.cf]]]] : [])],','...(st.cf ? [wildSp.sureExpr(st.cf)] : []), ...(st.pa ? [["==", ["to-number", ["get", "pa"], 0], 1]] : []), ...(st.dr ? [["<=", ["to-number", ["get", "dm"], 999], st.dr]] : [])],'],
 ['off: {cf: ""}} : null].filter(Boolean),','off: {cf: ""}} : null,\n                         st.pa ? {t: "Public access", off: {pa: 0}} : null, st.dr ? {t: `${st.dr} min drive or less`, off: {dr: 0}} : null].filter(Boolean),'],
 ['<button type="button" data-c="l">Confirmed or likely</button></div></div>`','<button type="button" data-c="l">Likely or better</button></div></div>`'],
 // the colours

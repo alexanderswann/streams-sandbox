@@ -19,6 +19,7 @@ Lexington only (docs/lexington_va map pages, tiles and data files, wild-score-bu
 - 2026-12-27: a new label, "Mixed or origin unknown", where the state stocks the same species or nothing proves the fish hatched there. Where a record says only "trout" the card says the species is unknown. Where there is too little to go on it says "Not enough data" with no number
 - 2026-12-27: the card has a row for each species, best supported first; tap one for why. Big brown and what is stocked, by species, are listed under them, apart from the wild scores
 - 2026-12-27: Brook, Brown and Rainbow switch the colors, pins, list and legend to that species' score. New quick filters: Confirmed only, Likely or better, Public access, drive time. The map opens on the highest wild score; Wild, Stocked and Best are still in the key
+- 2026-12-27: fixed the same day: the card's "Drains" line had shown the drive minutes in place of the share of the watershed on limestone
 - 2026-12-27: stockings the map had tied to a stretch far from Virginia DWR's own mapped line no longer count as stocked in the wild scores (the Rt. 623 stocking of the Jackson River had landed on its tailwater)
 
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus one shared file, docs/lib/streams/map_tiles.js; Central Vermont saves what it did. Alexander okayed it, Andrew says

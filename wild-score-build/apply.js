@@ -7,10 +7,10 @@ const {CODE,KEY,LABEL}=W;
 const rdT=(f)=>z.gunzipSync(fs.readFileSync(src+f)).toString(),js=s=>JSON.parse(s.slice(s.search(/[{[]/),s.length).replace(/;\s*$/,""));
 
 // ---- each stretch's new fields. In the tiles and the index: sB sN sR the three scores, w3 their labels in that order, fs the highest,
-// wl its label, dr the drive in minutes, pa 1 where some bank or a site is public. In the detail record: the words (words.js)
+// wl its label, dm the drive in minutes ("dr" is taken: the limestone share), pa 1 where some bank or a site is public. In the detail record: the words (words.js)
 const SX=["brook","brown","rainbow"],js1=(f,k)=>{const w={};new Function("window",z.gunzipSync(fs.readFileSync(__dirname+"/../docs/lexington_va/"+f)).toString())(w);return w[k]};
 const CF=js1("creek_facts.js.gz","CREEK_FACTS"),BIG=new Map(js1("big_trout_data.js.gz","BIG").rows.map(o=>[o.id,o.s[0]]));
-const T3=R.map((r,i)=>{const o={wl:CODE[r.lab],w3:SX.map(s=>CODE[r.S[s].lab]).join("")};for(const s of SX)if(r.S[s].ws!=null)o["s"+KEY[s]]=r.S[s].ws;const d=/Drive (\d+) min/.exec(r.acc||"");if(d)o.dr=+d[1];if(CF.acc.charCodeAt(i*3)-48>0||CF.near[i])o.pa=1;return o});
+const T3=R.map((r,i)=>{const o={wl:CODE[r.lab],w3:SX.map(s=>CODE[r.S[s].lab]).join("")};for(const s of SX)if(r.S[s].ws!=null)o["s"+KEY[s]]=r.S[s].ws;const d=/Drive (\d+) min/.exec(r.acc||"");if(d)o.dm=+d[1];if(CF.acc.charCodeAt(i*3)-48>0||CF.near[i])o.pa=1;return o});
 const N=R.map((r,i)=>{const o=W(r,R,K);if(BIG.get(i)>0)o.bb=BIG.get(i);return o});
 const put=(p,i,full)=>{const r=R[i];if(full&&typeof p.ht==="string")p.ht=p.ht.replace(/ · fish score × [\d.]+/g,"");if(r.ws==null)delete p.fs;else p.fs=r.ws;Object.assign(p,T3[i]);if(full){for(const k of["rk","wb","wy"])delete p[k];Object.assign(p,N[i])}return p};
 
@@ -46,14 +46,14 @@ const u64=(b,n)=>Number(b.readBigUInt64LE(n)),zxy=id=>{let Z=0,t=0;for(;;Z++){co
 function pmtiles(f,fn){const b=fs.readFileSync(src+f);A(u64(b,48)===0,"leaf directories");const root=z.gunzipSync(b.subarray(u64(b,8),u64(b,8)+u64(b,16))),p={i:0},n=rv(root,p),rd=()=>Array.from({length:n},()=>rv(root,p));const di=rd(),rl=rd(),ln=rd(),of=rd();A(rl.every(x=>x===1));
  const T=u64(b,56);let id=0,o=0;const body=[],nl=[];for(let i=0;i<n;i++){id+=di[i];const s=of[i]===0?o:of[i]-1;o=s+ln[i];const t=gz(fn(z.gunzipSync(b.subarray(T+s,T+o)),...zxy(id)));body.push(t);nl.push(t.length)}
  const dir=gz(pk([n,...di,...rl,...nl,...nl.map((_,i)=>i?0:1)]));A(dir.length<16257,"root directory too big");let meta=b.subarray(u64(b,24),u64(b,24)+u64(b,32));
- if(f==="map.pmtiles"){const m=JSON.parse(z.gunzipSync(meta));(m.vector_layers||[]).forEach(l=>{if(/^streams/.test(l.id))Object.assign(l.fields,{wl:"String",w3:"String",sB:"Number",sN:"Number",sR:"Number",dr:"Number",pa:"Number"})});meta=gz(JSON.stringify(m))}
+ if(f==="map.pmtiles"){const m=JSON.parse(z.gunzipSync(meta));(m.vector_layers||[]).forEach(l=>{if(/^streams/.test(l.id))Object.assign(l.fields,{wl:"String",w3:"String",sB:"Number",sN:"Number",sR:"Number",dm:"Number",pa:"Number"})});meta=gz(JSON.stringify(m))}
  const h=Buffer.from(b.subarray(0,127)),w=(v,at)=>h.writeBigUInt64LE(BigInt(v),at),data=Buffer.concat(body);w(127,8);w(dir.length,16);w(127+dir.length,24);w(meta.length,32);w(127+dir.length+meta.length,40);w(0,48);w(127+dir.length+meta.length,56);w(data.length,64);
  fs.writeFileSync(out+f,Buffer.concat([h,dir,meta,data]));console.log(f,b.length,"->",data.length)}
 const only=(process.argv[5]||"map,detail,rest").split(",");
 if(only.includes("map")){pmtiles("map.pmtiles",tile);console.log("streams in tiles",seen.size,"low-zoom lines",lo,"not matched",loMiss);A(seen.size>R.length*.99&&loMiss<lo*.01)}
 if(only.includes("detail"))pmtiles("detail.pmtiles",b=>{const j=JSON.parse(b);for(const i in j.s)if(R[i])put(j.s[i],+i,true);return Buffer.from(JSON.stringify(j))});
 if(only.includes("rest")){
- {const s=rdT("index.js.gz"),o=js(s);A(o.fs.every((v,i)=>v===R[i].fs));o.fs=R.map(r=>r.ws);for(const k of["wl","w3","sB","sN","sR","dr","pa"])o[k]=T3.map(t=>t[k]??null);fs.writeFileSync(out+"index.js.gz",gz(s.slice(0,s.indexOf("{"))+JSON.stringify(o)+";\n"))}
+ {const s=rdT("index.js.gz"),o=js(s);A(o.fs.every((v,i)=>v===R[i].fs));o.fs=R.map(r=>r.ws);for(const k of["wl","w3","sB","sN","sR","dm","pa"])o[k]=T3.map(t=>t[k]??null);fs.writeFileSync(out+"index.js.gz",gz(s.slice(0,s.indexOf("{"))+JSON.stringify(o)+";\n"))}
  // ---- names: each creek at its best stretch, with its label and its best evidence
  {const s=rdT("names.js.gz"),o=js(s),mv={};let bad=0,moved=0,stk=0;const SS=js(rdT("index.js.gz")).ss;
   for(const e of o.e){if(e[0]!=="s")continue;const mi=+/([\d.]+) mi/.exec(e[2])[1],nm=R[e[6]].n,bx=e[5],L=new Set([e[6]]),q=[e[6]];

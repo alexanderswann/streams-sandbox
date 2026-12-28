@@ -1,6 +1,6 @@
 // Wild brook, brown and rainbow trout, each with its own score and label (wild-score-build/ makes them).
 //   A reach carries sB sN sR (0 to 100, none: not enough data), w3 (their labels, one letter each in that order),
-//   fs and wl (the highest of the three and its label), dr (drive, minutes) and pa (1: some public bank or access site).
+//   fs and wl (the highest of the three and its label), dm (drive, minutes) and pa (1: some public bank or access site).
 //   wildSp.pick()        the species chosen in the filter ("B", "N", "R"), "" for none or on the stocked score
 //   wildSp.val / lab     a reach's score and label letter, for the chosen species or the highest
 //   wildSp.words(p)      "Wild brook · 82 (Confirmed)"
