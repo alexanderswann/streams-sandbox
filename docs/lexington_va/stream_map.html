@@ -2674,7 +2674,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     if ((key.parentNode === body) !== inList) inList ? keys.before(key) : home.insertBefore(key, $(".sh-kb", home));
     $(".sh-kb", home).hidden = !keys.children.length;
     if (homeS && narrow() && !inList) home.style.height = homeS.heights().peek + "px";
-    const h = narrow() ? (popped ? 0 : innerHeight - home.getBoundingClientRect().top) : 0;
+    const h = narrow() && !phoneMap.side() ? (popped ? 0 : innerHeight - home.getBoundingClientRect().top) : 0;
     if (narrow() && !home.classList.contains("drag") && !!shKept().open !== home.classList.contains("open")) shKeep({open: home.classList.contains("open")});
     tabSync();
     document.body.style.setProperty("--sheet", Math.round(h) + "px");
@@ -2803,9 +2803,9 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const sync = () => {
       const rest = F.active().filter(x => !("dr" in x.off) && !Q.some(q => isOn(q) && Object.keys(q[1])[0] in x.off));
       bar.innerHTML = Q.map((q, i) => `<button type="button" class="sh-chip${isOn(q) ? " on" : ""}" data-q="${i}" aria-pressed="${isOn(q)}">${q[0]}</button>`).join("") +
-        `<select class="sh-chip${fst.dr ? " on" : ""}" aria-label="Drive time from Lexington"><option value="0">Any drive</option>${[30, 60, 90, 120].map(m => `<option value="${m}"${fst.dr === m ? " selected" : ""}>${m < 60 ? m + " min" : m / 60 + " hr"} or less</option>`).join("")}</select>` +
+        `<select class="sh-chip${fst.dr ? " on" : ""}" aria-label="Drive time from Lexington"><option value="0">Any drive</option>${[30, 45, 60, 90, 120].map(m => `<option value="${m}"${fst.dr === m ? " selected" : ""}>${m < 60 ? m + " min" : m / 60 + " hr"} or less</option>`).join("")}</select>` +
         rest.map((x, i) => `<span class="sh-fp">${esc(x.t)}<button type="button" data-i="${i}" aria-label="Take off ${esc(x.t)}">${ic("x")}</button></span>`).join("") +
-        `<button type="button" class="sh-chip sh-fbtn">${ic("filter")}More filters</button>` +
+        `<button type="button" class="sh-chip sh-fbtn">${ic("filter")}More filters${F.active().length ? ` (${F.active().length})` : ""}</button>` +
         (F.active().length > 1 ? `<button type="button" class="sh-fclr">Clear all</button>` : "");
       bar.onchange = e => { if (e.target.matches("select")) { F.update({dr: +e.target.value}); $("select", bar).focus(); } };
       bar.onclick = e => {
@@ -2931,7 +2931,9 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       else if (r) {
         const ll = new maplibregl.LngLat(...list[+r.dataset.i].ll);
         if (narrow()) { home.classList.remove("open"); setSheet(); }
-        M.easeTo({center: ll, zoom: Math.max(M.getZoom(), 14), duration: 700});
+        // with no connection, at the zoom it was saved at: that much of the map may still be on the phone
+        const z = list[+r.dataset.i].z;
+        M.easeTo({center: ll, zoom: navigator.onLine === false && z ? z : Math.max(M.getZoom(), 14), duration: 700});
         openSpot(ll);
       }
     };
@@ -2955,10 +2957,11 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     lay.addEventListener("click", () => { if (panel.classList.contains("min")) tg.click(); });
     f.appendChild(lay);
     // satellite/topo and the chat link: here on a phone, under the zoom buttons on a wider screen
-    const geo = $(".maplibregl-ctrl-geolocate"), own = $$(".bsw").concat(geo || []).map(b => b.closest(".maplibregl-ctrl-group"));
+    // (MapLibre draws the location button a moment after its box: the box moves)
+    const geo = (M._controls || []).find(c => c instanceof maplibregl.GeolocateControl), own = $$(".bsw").map(b => b.closest(".maplibregl-ctrl-group")).concat(geo ? geo._container : []);
     const put = () => { const to = narrow() ? f : $(".maplibregl-ctrl-top-left"); if (own[0].parentNode !== to) to === f ? lay.after(...own) : to.append(...own); };
     document.body.appendChild(f);
-    f.appendChild(own[0]); put(); addEventListener("resize", put);
+    put(); addEventListener("resize", put);
   }
 
   // ---- the map's credits on a phone: folded to their ⓘ ----
@@ -3107,11 +3110,10 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     secs.filter(Boolean).forEach(s => pp.insertBefore(s, prof || null));
     // the order a person needs (Andrew, 2026-12-27): the name, the scores, the access, the way there or "Check access
     // first", now, the stream type, then the rest, folded
-    const kid = s => $$(":scope > " + s, pp), wy = kid(".sh-wy")[0], words = wy && make("details", "sh-sec", `<summary>The score in words</summary><div></div>`);
-    scs.classList.add("two"); $(`.sh-sc[data-s=${useS ? "s" : "w"}]`, scs).classList.add("best");
-    if (words) words.lastChild.appendChild(wy);
+    const kid = s => $$(":scope > " + s, pp), more = make("div", "sw");
+    more.append(...$$(".sw-w,.sw-x", pp));      // the water behind the three scores: with the details, below
     const first = [hd, ...kid(":is(.sw,.sw-0,.sh-scs)"), ...kid(".cr-a"), go, acts, ...kid(".sh-warn"), ...kid(".sh-now"), ...kid(".sh-trip"), ...kid(".cr-t")];
-    pp.prepend(...first, ...kid(".cr:not(.cr-a,.cr-t,.cr-h)"), ...kid(".cr-h"), ...(words ? [words] : []));
+    pp.prepend(...first, ...kid(".cr:not(.cr-a,.cr-t,.cr-h)"), ...(more.children.length ? [more] : []), ...kid(".cr-h"));
     if (prof) prof.remove();
     const noProf = $(":scope > span.dm:last-child", pp);      // "No creek profile here": the actions say it by its absence
     if (noProf) noProf.remove();
@@ -3126,7 +3128,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     };
     document.addEventListener("route-ready", onRoute);
     $(".sh-a-share", el).addEventListener("click", () => share(p, info));
-    const save = $(".sh-a-save", el), me = {n: p.n || (p.pu ? "Unnamed creek, " + p.pu : "Unnamed creek"), d: p.d || "", ll: [info.lngLat.lng, info.lngLat.lat]};
+    const save = $(".sh-a-save", el), me = {n: p.n || (p.pu ? "Unnamed creek, " + p.pu : "Unnamed creek"), d: p.d || "", ll: [info.lngLat.lng, info.lngLat.lat], z: +M.getZoom().toFixed(1)};
     const has = () => svAll().some(x => svKey(x) === svKey(me));
     const saveV = () => { const on = has(); save.innerHTML = ic("star") + (on ? "Saved" : "Save"); save.classList.toggle("on", on); save.setAttribute("aria-pressed", on); };
     save.addEventListener("click", () => { const l = svAll(); if (svSet(has() ? l.filter(x => svKey(x) !== svKey(me)) : [me, ...l])) saveV(); });
@@ -3732,7 +3734,7 @@ window.streamFilter = (function () {
       else if (k === "type") { if (window.creek && /^[SFTL]$/.test(v)) r.ty = v; }
       else if (k === "sure") { if (CF[v]) r.cf = v; }
       else if (k === "open") r.pa = v === "1" ? 1 : 0;
-      else if (k === "drive") { if ([30, 60, 90, 120].includes(+v)) r.dr = +v; }
+      else if (k === "drive") { if ([30, 45, 60, 90, 120].includes(+v)) r.dr = +v; }
       else if (k === "fish") {
         const f = parseFloat(v);
         if (f > 0) r.fish = Math.min(FISH[1], Math.floor(f / FISH[2]) * FISH[2]);

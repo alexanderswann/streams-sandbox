@@ -2,6 +2,17 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map*.html, find_trout.js, big_trout.js, one new file phone.js, and docs/lib/streams/creek.js and property.js, which only the Lexington maps use). Central Vermont was left out on purpose. Phone: changelog/2026-12-27-phone-layout.jpg
+
+- 2026-12-27: on a phone every card and list is a sheet with three heights, peek, half and full, dragged by its handle only. A phone held sideways gets a column at the left with the map beside it. The rules are in phone.js
+- 2026-12-27: Back closes what is open (a card, filters, the menu, a list) before it leaves the page. A card closes once the map has moved well away from its creek
+- 2026-12-27: the card's order, desktop too: name, scores, access, Directions or "Check access first", actions, now, stream type, then the rest, folded
+- 2026-12-27: Find has its filters in one row that swipes, the creeks first and the color key under them. More filters and Layers take the whole screen, with "Show results" and "Clear all"
+- 2026-12-27: a tap that could mean a creek, a pin or the land asks which. Two fingers turn the flat map, and an N button turns it back
+- 2026-12-27: the location button says why when location is off, slow or rough, and tracking stops while the page is out of sight
+- 2026-12-27: a creek's link opens the same view, layers, filters and card (a new "at=" part in the address; old links still work)
+- 2026-12-27: "Loading the map" shows at once, a creek list that fails has a Try again button, and a newer version of the page is offered on return
+
 Lexington only (docs/lexington_va map pages, tiles and data files, wild-score-build), plus one new file, docs/lib/streams/species.js (6 KB). Phone: changelog/2026-12-27-species-scores.jpg
 
 - 2026-12-27: the single wild score is now three: wild brook, wild brown and wild rainbow, each with its own score, label, evidence with source and year, limiting factor and confidence. One species' record never counts for another. Limits and sources are in wild-score-build/config.json

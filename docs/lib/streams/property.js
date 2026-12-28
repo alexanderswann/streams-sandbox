@@ -278,7 +278,9 @@
     btn.disabled = true; el.innerHTML = `<div class="dm" role="status">Reading the property lines…</div>`;
     const fail = t => { btn.disabled = false; btn.hidden = false; btn.textContent = "Try again"; el.innerHTML = `<div class="warn" role="status">${t}</div>`; };
     try {
-      if (M.getZoom() < PZ) { M.easeTo({zoom: PZ + .2, duration: 600}); await new Promise(ok => { const t = setTimeout(ok, 8000); M.once("idle", () => { clearTimeout(t); ok(); }); }); }
+      if (M.getZoom() < PZ) {
+        // in on the creek itself: the middle of the map may be under the phone's sheet, or miles off
+        const l = stretch(id), mid = l.length && l[l.length >> 1]; M.easeTo({zoom: PZ + .2, duration: 600, ...(mid ? {around: mid} : {})}); await new Promise(ok => { const t = setTimeout(ok, 8000); M.once("idle", () => { clearTimeout(t); ok(); }); }); }
       const line = stretch(id);
       if (!line.length) return fail("This stretch isn't on the screen. Move the map to it and try again.");
       const xs = line.map(p => p[0]), ys = line.map(p => p[1]), pad = .0012;

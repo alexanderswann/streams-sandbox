@@ -17,7 +17,8 @@
   let M = null, O = {};
 
   // ---- the part of the map in sight ----
-  const barFoot = () => { const b = $("#shell-top"); return b && phone.matches ? b.getBoundingClientRect().bottom : 0; };
+  // (--strip on <body>: the height of a row that stands under the search bar)
+  const barFoot = () => { const b = $("#shell-top"); return b && phone.matches ? b.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(document.body).getPropertyValue("--strip")) || 0) : 0; };
   const tabsH = () => { const t = $("#shell-tabs"); return t && phone.matches ? t.offsetHeight : 0; };
   function clear(h) {
     const b = $("#shell-top"), W = innerWidth, H = innerHeight;
@@ -29,7 +30,7 @@
   // ---- a sheet with three heights ----
   // o: {head: what drags it, size(px), peek(): px, most(): px, natural(): px or 0, close(), at: the first height, on(at)}
   const sheets = new Set();
-  const half = () => Math.round((innerHeight - tabsH()) * (side.matches ? 0.62 : 0.5));
+  const half = () => Math.round((innerHeight - tabsH()) * (side.matches ? 0.75 : 0.5));
   function sheet(el, o) {
     const s = {at: o.at || "half", el,
       heights() {
@@ -54,8 +55,9 @@
       y0 = null; el.classList.remove("dragging");
       if (!moved) return;
       // where it would come to rest: a flick counts as another 0.15 s of its speed
-      const [t1, y1] = last[0], [t2, y2] = last[last.length - 1], end = e.type === "pointercancel" ? h : h - (t2 > t1 ? (y2 - y1) / (t2 - t1) * 150 : 0), H = s.heights();
-      if (o.close && end < H.peek * 0.5) return o.close();
+      const [t1, y1] = last[0], [, y2] = last[last.length - 1], t2 = e.timeStamp, end = e.type === "pointercancel" ? h : h - (t2 > t1 ? (y2 - y1) / (t2 - t1) * 150 : 0), H = s.heights();
+      // swept off the screen from its lowest height it closes; from higher up it stops there first
+      if (o.close && (h0 < H.peek + 20 ? end : h) < H.peek * 0.5) return o.close();
       s.set(["peek", "half", "full"].sort((a, b) => Math.abs(H[a] - end) - Math.abs(H[b] - end))[0]);
     };
     el.addEventListener("pointerup", drop); el.addEventListener("pointercancel", drop);
@@ -77,7 +79,7 @@
     const foot = e => e.getBoundingClientRect().bottom - c.getBoundingClientRect().top + c.scrollTop;
     const s = cardSheet = sheet(el, {head: ".sh-grab,.sh-hd,.pp > b", box: c, close, at: "half",
       size: h => h ? el.style.setProperty("--pop-h", Math.round(h) + "px") : el.style.removeProperty("--pop-h"),
-      most: () => innerHeight - tabsH() - ($("#shell-top") || c).getBoundingClientRect().top + 4,
+      most: () => innerHeight - tabsH() - (side.matches ? barFoot() + 4 : barFoot() + 8),
       natural: () => foot(c.lastElementChild) + 18,
       // peek: the name, the best score with its label, and the access; another card: its head and first lines
       peek: () => { const was = el.dataset.at; el.dataset.at = "peek"; const a = $(".cr-a summary", c) || $(".cr-a", c), h = a ? foot(a) + 4 : Math.min(half() * 0.6, foot(c.lastElementChild) + 18); el.dataset.at = was; return h; }});
@@ -127,9 +129,9 @@
   document.addEventListener("click", () => setTimeout(arm, 60)); document.addEventListener("shell-popup", () => setTimeout(arm, 60)); document.addEventListener("focusin", () => setTimeout(arm, 60));
 
   // ---- my location: every answer the phone can give, and no tracking while the page is out of sight ----
-  function where() {
+  function where(n = 0) {
     const ctl = (M._controls || []).find(c => c instanceof maplibregl.GeolocateControl), b = $(".maplibregl-ctrl-geolocate"), say = t => O.toast(t, 6000);
-    if (!ctl || !b) return;
+    if (!ctl || !b) return void (ctl && n < 40 && setTimeout(where, 250, n + 1));      // (it is drawn once the browser has said whether it can)
     const NO = "Location is off for this site. Turn it on in your browser's settings for this page, then tap again.";
     let denied = false;
     // MapLibre turns the button off once location is denied, with no word: it stays live here and says why
@@ -212,7 +214,8 @@
     M.on("moveend", e => {
       const p = O.popped(); if (!p || !e.originalEvent || !(phone.matches || finger.matches)) return;
       const q = M.project(p.getLngLat()), c = M.getContainer();
-      if (q.x < -40 || q.y < -40 || q.x > c.clientWidth + 40 || q.y > c.clientHeight + 40) O.shut(true);
+      const X = c.clientWidth * .4, Y = c.clientHeight * .4;
+      if (q.x < -X || q.y < -Y || q.x > c.clientWidth + X || q.y > c.clientHeight + Y) O.shut(true);
     });
   }
 
@@ -224,7 +227,7 @@
 .shell .sh-sc>span{flex:1;min-width:0}.shell .sh-sc>b{flex:none;white-space:nowrap}.shell .sh-sc.none{min-height:44px}.shell .sh-sc.top{margin:2px 0;box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #10231f}
 .shell .sh-card .sh-chk{display:flex;align-items:center;justify-content:center;width:100%;height:50px;margin-top:10px;border:2px solid var(--spruce);border-radius:12px;background:var(--gold);color:var(--ink);font-size:17px;font-weight:700;cursor:pointer}
 .shell .cr{margin:0}.shell .cr-a{margin-top:8px}.shell .cr :is(.cr-ask,.cr-ok){display:flex;align-items:center;justify-content:center;width:22px;height:22px;color:#fff;font:800 15px/1 system-ui,sans-serif;font-style:normal}
-.cr-ask::before{content:"!"}.cr-ok{background:#1f7a34}.cr-ok::before{content:"✓"}.shell .sh-wy{margin-top:0}
+.cr-ask::before{content:"!"}.cr-ok{background:#1f7a34}.cr-ok::before{content:"✓"}
 .sh-frow{display:contents}.sh-ffoot,.sh-kb{display:none}
 .shell .rk-again{margin:10px 0;min-height:44px}
 #new-note{display:flex;align-items:center;gap:8px}#new-note span{flex:1}#new-note button{min-height:44px;border:0;border-radius:22px;background:var(--river);color:#fff;font-weight:600;font-size:16px;padding:0 16px}
@@ -242,7 +245,7 @@
   .shell .maplibregl-ctrl-group:has(.maplibregl-ctrl-fullscreen){display:none}
   .shell .rk-m{padding:7px}.shell .sft button{pointer-events:none}.shell .ssx{width:44px}.shell #shell-search .ssb input{height:44px}
   .shell .prop-b.sm{min-height:44px;font-size:16px;padding:6px 14px}.shell .prop-ask summary{min-height:44px;display:flex;align-items:center}
-  .shell .sh-pop :is(.gfav,.lkb,.rts){min-height:44px}.shell .maplibregl-ctrl-attrib-button{width:44px;height:44px;background-position:center;top:0;right:0}
+  .shell .sh-pop :is(.gfav,.lkb,.rts){min-height:44px}.shell .maplibregl-ctrl-attrib-button{width:44px;height:44px;background-position:center;background-repeat:no-repeat;top:0;right:0}
   .shell .maplibregl-ctrl-attrib.maplibregl-compact{min-height:44px;min-width:44px;box-sizing:border-box;background-color:transparent}.shell .maplibregl-ctrl-attrib.maplibregl-compact-show{background:#fff;padding-right:46px;max-width:min(420px,calc(100vw - 30px));max-height:40vh;overflow:auto}
 }
 .shell .maplibregl-ctrl-scale{font-size:13px;font-weight:600;color:var(--ink)}.shell .maplibregl-ctrl-attrib-inner{font-size:13px}.shell .bsw{font-size:13px!important}
@@ -253,19 +256,26 @@
   .shell #map{position:fixed;inset:0;height:auto;width:auto}
   .shell #shell-side,.shell #shell-menu{overscroll-behavior:contain}
   .shell #shell-top{left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right))}
-  .shell #shell-fabs{right:calc(10px + env(safe-area-inset-right));top:calc(var(--top) + 62px)}
+  .shell #shell-fabs{right:calc(10px + env(safe-area-inset-right));top:calc(var(--top) + 62px + var(--strip,0px))}.shell #shell-notes{top:calc(var(--top) + 58px + var(--strip,0px));right:76px}
+  .shell #shell-toast{width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;font-size:16px;top:calc(var(--top) + 60px + var(--strip,0px));box-shadow:0 2px 12px rgba(0,0,0,.4)}
   .shell #shell-fabs :is(.sh-fab,.maplibregl-ctrl-group){width:52px;height:52px;border-radius:26px!important}.shell #shell-fabs :is(.maplibregl-ctrl-group button,.bsw){width:52px;height:52px}
   .shell #shell-fabs .maplibregl-ctrl-group:has(.bsw){width:64px;margin-right:-6px!important;border-radius:16px!important}.shell #shell-fabs .bsw{width:64px}.shell #shell-fabs .maplibregl-ctrl-group:has(.chatl){display:none}.shell .sh-north{background:#fff;color:var(--ink)}
   .shell #shell-tabs{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
-  .shell #net-note{bottom:auto;top:calc(var(--top) + 62px)}
+  .shell #net-note{bottom:auto;top:calc(var(--top) + 62px + var(--strip,0px))}
   .shell .sh-grab{height:26px;touch-action:none}.shell .sh-grab::before{width:44px;background:#8a979d}
   .shell :is(.sh-hd,.sh-pop .pp > b,#ft .h,#bt .h){touch-action:none}
+  /* what is filtered, in two lines; not over a card's map */
+  .shell .sfnote .sfnt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.shell .sfnote .sfnt br{display:none}.shell .sfnote .sfx{width:44px;height:44px}.shell:has(.sh-pop) .sfnote{display:none}
+  .shell #net-note{left:10px;transform:none;max-width:calc(100% - 92px);flex-wrap:wrap;gap:6px}.shell #net-note span{flex:1 1 150px}
+  .prop-letter .prop-row{position:sticky;bottom:0;background:#fff;padding:8px 0}
+  /* the whole screen's sheet: nothing floats over it */
+  .shell:has(.sh-pop[data-at=full],#shell-home.full) #shell-fabs,.shell:has(.sh-pop) #zoom-label{display:none}
   /* the sheet: filters in one row that swipes, then the list, then the key */
   .shell #shell-home{max-height:none;padding-bottom:0}.shell #shell-home.open{height:auto}
   .shell #shell-home .sh-frow{display:flex;flex:none;align-items:center;gap:8px;margin:0 -14px;padding:3px 14px 7px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x}
   .sh-frow::-webkit-scrollbar{display:none}.shell .sh-frow>*{flex:none}
-  .shell #shell-home .sh-frow .sh-quick,.shell #shell-home:not(.open):not(.drag) .sh-frow .sh-quick{display:contents}.shell .sh-quick>*{order:3}.shell .sh-quick .sh-fbtn{order:1}.shell .sh-quick .sh-fclr{order:6}
-  .shell .sh-frow .sh-seg{order:2}.shell .sh-frow .sh-seg button{min-width:48px;padding:3px 12px 0}
+  .shell #shell-home .sh-frow .sh-quick,.shell #shell-home:not(.open):not(.drag) .sh-frow .sh-quick{display:contents}.shell .sh-quick>*{order:3}.shell .sh-quick .sh-fbtn{order:1}.shell .sh-quick :is(.sh-fp,.sh-fclr){order:2}.shell .sh-quick select.sh-chip{font-size:16px}
+  .shell .sh-frow .sh-seg{order:4}.shell .sh-frow .sh-seg button{min-width:48px;padding:3px 12px 0}
   .shell #shell-home .sh-frow #ft-open,.shell #shell-home:not(.open) .sh-frow #ft-open{display:block;order:0;width:auto;min-height:44px;margin:0;font-size:16px}
   .shell #shell-home .sh-frow #bt-open,.shell #shell-home:not(.open) .sh-frow #bt-open{display:block;order:5;width:auto;margin:0}
   .shell.sh-saved .sh-frow{display:none!important}
@@ -280,7 +290,7 @@
   .shell .sh-pop .maplibregl-popup-content{max-height:none!important;height:var(--pop-h,50vh);overscroll-behavior:contain;padding-bottom:18px}
   .shell .sh-pop .sh-grab{z-index:1}.shell .sh-pop .maplibregl-popup-close-button{z-index:3;margin:6px -6px 0 4px}
   .shell .sh-card .sh-name{padding-right:0}
-  .shell .sh-pop[data-at=peek] :is(.sh-hd .dw,.sh-rank,.sh-scs.two .sh-sc:not(.best),.sw>.sw-r~.sw-r,.sw>.sw-0~.sw-0){display:none}
+  .shell .sh-pop[data-at=peek] :is(.sh-hd .dw,.sh-rank,.sh-sc.none,.sw>.sw-r~.sw-r,.sw~.sw){display:none}
   .shell .sh-pop[data-at=peek] .maplibregl-popup-content{overflow:hidden}
   /* Layers, and the filters alone: the whole screen, a switch each */
   .shell #layers:not(.min){inset:0;height:auto;max-height:none;border-radius:0;z-index:13;padding:calc(var(--top) - 4px) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left))}
@@ -301,6 +311,9 @@
   .shell :is(#ft,#ft.tall,.ft-log #ft,#bt){bottom:var(--tabs);height:50vh;max-height:none}.shell.ft-log #ft{bottom:var(--tabs)}
   .shell:is(.ft-on,.bt-on) #shell-tabs{visibility:visible!important}.shell :is(#ft,#bt) .h{position:relative;padding-top:20px}
   .shell :is(#ft,#bt) .h::before{content:"";position:absolute;left:50%;top:8px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#8a979d}.shell :is(#ft,#bt) .b{flex:1;overscroll-behavior:contain;padding-bottom:16px}
+}
+@media (max-width:640px) and (max-height:620px){
+  .shell #shell-fabs{top:calc(var(--top) + 56px + var(--strip,0px));gap:5px}.shell #shell-fabs :is(.sh-fab,.maplibregl-ctrl-group,.maplibregl-ctrl-group button,.bsw){height:46px}
 }
 /* a phone held sideways: the search, the sheet and the tabs in a column at the left, the map and its buttons beside it */
 @media ${SIDE}{
