@@ -2,6 +2,16 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map*.html, explore.js, results.js, big_trout.js, find_trout.js, phone.js, docs/lib/streams/creek.js). "Where should I go for a big brown?", phase 1 of 5: bugs. Pictures: changelog/2026-12-28-phase1-1108.jpg, -phase1-390.jpg
+
+- 2026-12-28: the filters stay the same through any order of tabs. Access & land kept older filters of its own, and Fish took them over. Both read one set now; each still has its own layers. explore.js share(), the page's stRead and stWrite
+- 2026-12-28: with "Biggest browns" on, the map's colors, the key and the creek page go by the Big Trout score too. Creeks it doesn't cover are thin pale lines, "Not rated". results.js bigNow()
+- 2026-12-28: Hidden, "Best match" sorts by hidden score x fish score, so a quiet creek with poor fish can't lead. No score changed. Okayed by Alexander (talk topic 14)
+- 2026-12-28: the Big trout part of the creek page gives the same water temperature as the top of the page. It always said "unknown". find_trout.js water()
+- 2026-12-28: yellow means hidden only. The state's stocked and special regulation water has a dashed dark edge instead of a yellow one (2D). Pins: circle proven, square stocked, teardrop hidden, flat pill for the rest. Each stream type has its own gray icon, in color only while the creeks are colored by type. creek.js icon()
+- 2026-12-28: a link followed while the map is open is applied whole: tab, layers, filters, sort and open creek. It only moved the map before. The page's followLink(). The link to the other map also carries the sort from the start
+- Test: node simpler-build/test.js
+
 Lexington only (docs/lexington_va/good_today.js, results.js and three lines of stream_map*.html; good-today-build/). "Good today?". Okayed by Alexander, topic 13. Phone: changelog/2026-12-28-good-today.jpg
 
 - 2026-12-28: a creek's card says whether today's flow and water temperature suit trout, from the live gauge on that stretch, with the reading, its time and the reason. It warns when the water is too warm to fish responsibly (above 68°F) and when it is high. It is not a trout score and never calls a creek safe. The limits are linked on the card (Virginia DWR, Maryland DNR, Michigan DNR, USGS)

@@ -30,6 +30,8 @@
   const letterAt = s => { const id = ["to-number", ["id"], 0], at = ["%", id, 64], cut = [...(s.match(/.{1,64}/gs) || []), ""]; return ["slice", ["at", ["min", ["floor", ["/", id, 64]], cut.length - 1], ["literal", cut]], at, ["+", at, 1]]; };
   const letter = () => letterAt(F ? F.type : "");
   const color = () => F ? ["match", letter(), ...TYPES.slice(0, 4).flatMap(t => [t[0], t[2]]), TYPES[4][2]] : TYPES[4][2];
+  // a type's icon: a shape of its own, gray, and in the type's color only while the creeks are (the page's "ty-on")
+  const icon = k => `<i class="ty-i ty-${k}" style="--c:${T[k][2]}"></i>`;
   const expr = k => F ? ["==", letter(), k] : ["all"];
 
   function evidence(id, p) {
@@ -119,15 +121,15 @@
     if (F) fill(); else load().then(fill, () => { A.innerHTML = `<div class="dm">Access: the land record didn't load. Treat it as private until you can check.</div>`; Y.innerHTML = `<div class="dm">The stream type didn't load.</div>`; });
     return d;
   }
-  const key = () => `<div class="cr-k">${TYPES.map(t => `<div><i style="background:${t[2]}"></i>${t[1]}</div>`).join("")}</div><div class="dm">Tap a creek for its evidence and confidence. Most creeks are sorted by rock, springs, slope and dams, not by a field visit.</div>`;
+  const key = () => `<div class="cr-k">${TYPES.map(t => `<div>${icon(t[0])}${t[1]}</div>`).join("")}</div><div class="dm">Tap a creek for its evidence and confidence. Most creeks are sorted by rock, springs, slope and dams, not by a field visit.</div>`;
   const css = document.createElement("style");
   css.textContent = `.cr{margin:8px 0}.cr-d{border-top:1px solid #dde3e6}.cr-h .cr-d{border-bottom:1px solid #dde3e6}.cr-d>summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:600;list-style:none}
 .cr-d>summary::-webkit-details-marker{display:none}.cr-d>summary::after{content:"›";margin-left:auto;font-size:var(--t3);line-height:1;color:#40524d}.cr-d[open]>summary::after{transform:rotate(90deg)}
 .cr i{flex:none;width:14px;height:14px;border-radius:50%}.cr-ask{background:#c92a2a}.cr-ok{background:#2f9e44}.cr-hi{background:#0b4f6c}.cr svg{display:block;width:100%;height:auto;margin:2px 0}.cr svg text{font-size:var(--t1);fill:#33454c}.cr-dot{display:inline-block;width:8px;height:8px;border-radius:50%}.cr ul{margin:0 0 6px;padding-left:20px}.cr p{margin:0 0 8px}
 .cr-l h4{margin:8px 0 2px;font-size:var(--t1)}.cr-l button.cr-p{display:flex;width:100%;min-height:44px;gap:8px;align-items:center;justify-content:space-between;text-align:left;border:0;border-top:1px solid #eef1f3;background:none;font:inherit;color:inherit;cursor:pointer;padding:4px 0}
-.cr-l button.cr-p[aria-pressed=true]{background:#fff3bf}.cr-k{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:4px 0}.cr-k div{display:flex;gap:6px;align-items:center}.cr-k i{flex:none;width:22px;height:6px;border-radius:3px}`;
+.cr-l button.cr-p[aria-pressed=true]{background:#fff3bf}.cr-k{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:4px 0}.cr-k div{display:flex;gap:6px;align-items:center}`;
   document.head.appendChild(css);
   // the card's badge: the type in color and words, and how sure ("low": a dashed border)
-  const badge = id => { const k = type(id) || "U", c = F ? F.conf[id] : ""; return {name: title(id), color: T[k][2], conf: k === "U" ? "the evidence is mixed or thin" : CONF[c] || "", low: k === "U" || c === "l"}; };
-  window.creek = {letterAt, load, box, access, badge, title, type, color, expr, key, TYPES, ready: () => !!F, name: k => (T[k] || T.U)[1]};
+  const badge = id => { const k = type(id) || "U", c = F ? F.conf[id] : ""; return {name: title(id), k, color: T[k][2], conf: k === "U" ? "the evidence is mixed or thin" : CONF[c] || "", low: k === "U" || c === "l"}; };
+  window.creek = {letterAt, icon, load, box, access, badge, title, type, color, expr, key, TYPES, ready: () => !!F, name: k => (T[k] || T.U)[1]};
 })();

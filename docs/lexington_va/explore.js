@@ -5,6 +5,7 @@
 //   mapAct.part()           "&act=fish", "explore" or "land" for the address ("mode" there is the line coloring)
 //   mapAct.layer(id, was)   is a layer on when nothing says otherwise; mapAct.hides(id): never on in this mode
 //   mapAct.late(id)         a layer the mode itself turns on waits for this zoom; one turned on by hand does not
+//   mapAct.set(to, link)    the other mode, as it was left or as a link says
 //   mapAct.mount(after)     puts the switch on the page; mapAct.page = {leave(), enter()}: the page keeps one mode's
 //                           state and takes the other's. "map-act" on document: the mode changed
 (function () {
@@ -22,25 +23,27 @@
     return said ? known(said[1]) : h ? "fish" : known(kept);
   }
   const clean = hash => { const h = String(hash || ""); return h && "#" + h.replace(/^#/, "").split("&").filter(p => !FISHY.test(p)).join("&"); };
-  if (typeof document === "undefined") { module.exports = {first, clean, ON, OFF}; return; }
+  // a mode's address with the list's part (its filters, sort and colors) of another: Fish and Access & land share one list
+  const share = (h, from) => { const [view, ...ps] = String(h || "").split("&"), theirs = String(from || "").split("&").slice(1); return [view, ...ps.filter(p => !FISHY.test(p)), ...theirs.filter(p => FISHY.test(p))].join("&"); };
+  if (typeof document === "undefined") { module.exports = {first, clean, share, ON, OFF}; return; }
 
   let kept = "", box = null;
   try { kept = localStorage.getItem(KEY) || ""; } catch (e) { /* private browsing */ }
   let act = first(location.hash, kept);
   if (act === "explore" && clean(location.hash) !== location.hash) try { history.replaceState(history.state, "", location.pathname + location.search + clean(location.hash)); } catch (e) { /* it stays */ }
   const mark = () => { document.body.classList.toggle("act-x", act === "explore"); document.body.dataset.act = act; if (box) box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.act === act)); };
-  function set(to) {
+  function set(to, link) {
     if (to === act || !api.page) return;
     api.page.leave();
     const was = act;
     act = to;
     try { localStorage.setItem(KEY, act); } catch (e) { /* private browsing */ }
     mark();
-    api.page.enter(was !== "explore" && act !== "explore");      // (Fish and Access & land share the list and its filters)
+    api.page.enter(was !== "explore" && act !== "explore", link);      // (Fish and Access & land share the list and its filters)
     document.dispatchEvent(new Event("map-act"));
   }
   const api = window.mapAct = {
-    get on() { return act === "explore"; }, get mode() { return act; }, set,
+    get on() { return act === "explore"; }, get mode() { return act; }, set, first, clean, share,
     key: k => k + (act === "fish" ? "" : "." + act), part: () => "&act=" + act,
     layer: (id, was) => ON[act].includes(id) || was && !OFF[act].includes(id), late: id => act === "fish" && LATE[id] || 0, hides: id => act === "explore" && FISH.includes(id),
     forget() { try { localStorage.removeItem(KEY); } catch (e) { /* none kept */ } },
@@ -59,9 +62,10 @@
 #shell-act button[aria-pressed=true]{background:var(--spruce);color:#fff}
 #shell-act button:focus-visible,.shell :is(.ty-b,.fl-tabs button,.fl-r,.fl-top):focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* stream type: the row on a phone, the key while the creeks are in its colors, the badge and the list's tag */
-.ty-b i,.ty-t i,#ty-key i{flex:none;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1.5px #fff}
+.ty-i{flex:none;display:inline-block;width:11px;height:11px;background:#5b6b67}.ty-on .ty-i{background:var(--c)}
+.ty-S{border-radius:50%;-webkit-mask:radial-gradient(circle,#0000 32%,#000 36%);mask:radial-gradient(circle,#0000 32%,#000 36%)}.ty-L{clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%)}.ty-F{clip-path:polygon(50% 4%,100% 96%,0 96%)}.ty-T{clip-path:polygon(0 8%,100% 8%,100% 38%,0 38%,0 62%,100% 62%,100% 92%,0 92%)}.ty-U{clip-path:polygon(0 38%,100% 38%,100% 62%,0 62%)}
 #shell-notes>#ty-key{display:flex;flex-wrap:wrap;gap:2px 10px;padding:6px 10px;border-radius:var(--r1);background:#fff;box-shadow:var(--shadow);font-size:var(--t1);font-weight:600;line-height:1.35}#shell-notes>#ty-key[hidden]{display:none}#ty-key span{display:flex;align-items:center;gap:5px}
-.shell .ty-b{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:5px 0 2px;padding:5px 14px 3px;border:2px solid;border-radius:var(--r3);background:#fff;color:var(--ink);font:600 var(--t2)/1.2 Overpass,system-ui,sans-serif;text-align:left;cursor:pointer}.shell .ty-b.low{border-style:dashed}.ty-b i{width:14px;height:14px}
+.shell .ty-b{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:5px 0 2px;padding:5px 14px 3px;border:2px solid #5b6b67;border-radius:var(--r3);background:#fff;color:var(--ink);font:600 var(--t2)/1.2 Overpass,system-ui,sans-serif;text-align:left;cursor:pointer}.shell.ty-on .ty-b{border-color:var(--c)}.shell .ty-b.low{border-style:dashed}.ty-b i{width:14px;height:14px}
 .shell .rk .rk-r b{display:inline;margin-right:9px}.rk-r .ty-t{font-weight:600}.rk-r .ty-t i{display:inline-block;width:9px;height:9px;margin-right:4px}
 /* Swim & Explore: no trout controls, the falls and pools fill the panel */
 .fl-flt{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}

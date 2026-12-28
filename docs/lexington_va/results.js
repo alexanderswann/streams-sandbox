@@ -55,12 +55,14 @@
     }));
     return out;
   }
+  // a checked stretch's Big Trout score for the trout chosen, or null: that score covers browns and rainbows only
+  const bigVal = (b, sp) => sp === "brook" ? null : sp === "brown" ? b.s[0] : sp === "rainbow" ? (b.g[1] === "Fail" ? 0 : b.s[1]) : Math.max(...b.s);
   // a stretch against the filters s, or null: {v: the score shown, w: which one, l: its label}
   // t: {pass(p), stock(p), hidden(f)}, the page's filter and stocked score, and Find my trout's Hidden score
   function fit(c, s, sort, t) {
     const p = c.p, j = FISH[s.sp], big = sort === "big", b = c.b;
     let v = 0, w = "w", l = j == null ? p.wl || "n" : (p.w3 || "nnn")[j];
-    if (big) { v = !b || s.sp === "brook" ? 0 : s.sp === "brown" ? b.s[0] : s.sp === "rainbow" ? (b.g[1] === "Fail" ? 0 : b.s[1]) : Math.max(...b.s); w = "g"; }
+    if (big) { v = b && bigVal(b, s.sp) || 0; w = "g"; }
     else {
       const wild = "cmlp".includes(l) ? (j == null ? p.fs : p["s" + "BNR"[j]]) || 0 : 0, st = t.stock(p) || 0, k = s.kind === "stocked" ? "s" : s.kind ? "" : s.score;
       if (k === "s" || k === "b" && st > wild) { v = st; w = "s"; } else v = wild;
@@ -85,7 +87,7 @@
         if (today ? !c.g : c.only) return;
         const x = fit(c, s, sort, t); if (!x) return;
         if (today) x.a = t.today(c.g);
-        x.o = (s.kind === "hidden" ? x.h : x.v) - (c.f && no.length ? t.penalty(c.f, no) : 0);
+        x.o = (s.kind === "hidden" ? x.h * x.v / 100 : x.v) - (c.f && no.length ? t.penalty(c.f, no) : 0);
         if (!top || order(x, top) < 0) top = x;
       });
       if (top) out.push(top);
@@ -136,6 +138,17 @@
     return rows;
   }
   const shown = () => { const l = now(); return l.slice(0, count); };
+  // while the list goes by the Big Trout score: {m: stretch -> score, x: the same for the map's lines, -1 not rated}; else null
+  let bigs = null;
+  function bigNow() {
+    if (sort !== "big" || !window.BIG) return null;
+    const sp = three(st());
+    if (!bigs || bigs.sp !== sp) {
+      const m = new Map(); BIG.rows.forEach(b => { const v = bigVal(b, sp); if (v != null) m.set(b.id, Math.max(v, m.get(b.id) || 0)); });
+      bigs = {sp, m, x: m.size ? ["match", ["to-number", ["id"], -1], ...[...m].flat(), -1] : ["to-number", -1]};
+    }
+    return bigs;
+  }
   const pinOf = (x, s) => !OPEN.has(x.c.a) ? "rk-any shut" : x.w === "s" ? "rk-blue" : s.kind === "hidden" ? "rk-gold" : x.w === "w" && x.l === "c" ? "rk-red" : "rk-any";
   const name = x => x.k.i < 0 ? x.k.n : riverSection.name(x.c.id, x.k.n);
   // with nothing left, the one filter that gives the most back when it goes
@@ -156,7 +169,7 @@
     box.innerHTML = `<div class="rk-hd"><div class="rk-h"><h2 role="status">${esc(n ? heading(n, s) : "No creek fits every filter")}</h2>${F().active().length ? `<button type="button" class="rk-t" data-do="clear">Clear all</button>` : ""}</div>` +
       `<div class="rk-so"><label for="rk-sort">Sort</label><select id="rk-sort">${[["best", "Best match"], ["big", `Biggest ${bigs}`], ["close", "Closest"], ["today", "Good today"]].map(([k, t]) => `<option value="${k}"${k === sort ? " selected" : ""}>${t}</option>`).join("")}</select>` +
       (sort === "big" ? `<button type="button" class="rk-t" data-do="best">Turn off</button>` : "") + (area ? `<button type="button" class="rk-t" data-do="whole">Whole map</button>` : "") + `<button type="button" class="rk-t" data-do="here"${moved ? "" : " hidden"}>Search this area</button></div>` +
-      (n ? `<p>${xs.some(x => plain(x, s)) ? `Red pin: wild ${f ? f + "s" : "trout"} confirmed. ` : ""}Score: ${esc(scoreName(s))}. Check access before you go.</p>` : "") + (sort === "today" ? `<p>By the flow and water temperature now, not by score. Only creeks with their own live gauge are listed. For every other creek, today is unknown.</p>` : "") + (w ? `<p class="rk-w">${esc(w)}</p>` : "") +
+      (n ? `<p>${xs.some(x => plain(x, s)) ? `Red pin: wild ${f ? f + "s" : "trout"} confirmed. ` : ""}Score: ${esc(scoreName(s))}. ${s.kind === "hidden" && sort !== "close" && sort !== "today" ? "Order: hidden score × this score. " : ""}Check access before you go.</p>` : "") + (sort === "today" ? `<p>By the flow and water temperature now, not by score. Only creeks with their own live gauge are listed. For every other creek, today is unknown.</p>` : "") + (w ? `<p class="rk-w">${esc(w)}</p>` : "") +
       (no ? `<p>Changed by ${no} “Not for me” ${no === 1 ? "answer" : "answers"}. <button type="button" class="rk-t" data-do="yes">Clear</button></p>` : "") + `</div>` +
       (n ? xs.map((x, i) => row(x, i, s)).join("") : `<div class="rk-none">${l ? `<button type="button" class="sh-chip on" data-do="loosen">${esc(l.t)}: ${l.n.toLocaleString("en-US")} ${l.n === 1 ? "creek" : "creeks"}</button>` : sort === "big" && f === "brook" ? "The Big Trout score covers browns and rainbows only." : "No one filter opens it up. Clear a few."}</div>`) +
       (n > xs.length ? `<button type="button" class="sh-chip rk-more" data-do="more">Show ${Math.min(MORE, n - xs.length)} more</button>` : "");
@@ -164,7 +177,7 @@
     if (at) document.getElementById("rk-sort").focus({preventScroll: true});
     pin(xs, s); mark();
   }
-  const typeTag = id => { const k = creek.ready() ? creek.type(id) : "", t = k && creek.TYPES.find(x => x[0] === k); return t ? ` · <span class="ty-t"><i style="background:${t[2]}"></i>${t[1].replace("-influenced", "")}</span>` : ""; };      // short, as in the filter; the card has the full words
+  const typeTag = id => { const k = creek.ready() ? creek.type(id) : "", t = k && creek.TYPES.find(x => x[0] === k); return t ? ` · <span class="ty-t">${creek.icon(k)}${t[1].replace("-influenced", "")}</span>` : ""; };      // short, as in the filter; the card has the full words
   // the card's sentence: the fish asked for (else its best one), who may fish it, the drive
   const WILD = {c: f => `Proven wild ${f}`, m: f => `Wild ${f}, origin unknown`, l: f => `Wild ${f} likely, not confirmed`, p: f => `Wild ${f} possible, not confirmed`, u: f => `Wild ${f} unlikely`, k: () => "In a lake, so not scored"};
   const WHO = {public: "Public access", part: "Partly public", permit: "Permit required", point: "Public only at the access point", private: "Private", unknown: "Access unknown"};
@@ -178,7 +191,7 @@
   // under it, three facts, each with its name: the score the list shows, the drive, who may fish. n: its number in the list
   function facts(id, p) {
     const s = st(), i = now().findIndex(x => x.c.id === id), x = rows[i], f = three(s), l = f ? (p.w3 || "nnn")[FISH[f]] : p.wl || "n", d = p.dm ?? (all.length && I[id] ? I[id].properties.dm : null);
-    const v = x ? x.v : "cmlp".includes(l) ? Math.round((f ? p["s" + "BNR"[FISH[f]]] : p.fs) || 0) : 0, w = x ? x.w : "w";
+    const B = bigNow(), v = B ? B.m.get(id) ?? "Not rated" : x ? x.v : "cmlp".includes(l) ? Math.round((f ? p["s" + "BNR"[FISH[f]]] : p.fs) || 0) : 0, w = B ? "g" : x ? x.w : "w";
     return {n: i >= 0 && i < count ? i + 1 : 0, pin: x ? pinOf(x, s) : "", list: [[v || "None", w === "g" ? "Big trout score" : w === "s" ? "Stocked score" : `Wild ${f || "trout"} score`], [d == null ? "Unknown" : mins(d), "Drive"], [who(id, p) === "unknown" ? "Unknown" : ACC[who(id, p)], "Access"]]};
   }
   const row = (x, i, s) => `<button type="button" class="rk-r" data-i="${i}" data-id="${x.c.id}"><span class="rk-pin ${pinOf(x, s)}">${i + 1}</span><span><b>${esc(name(x))}</b>` +
@@ -242,7 +255,7 @@
   function mountBar() {
     bar = document.createElement("div"); bar.id = "fb"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Filters and map layers");
     const row = k => `<div class="fb-r${k === "fish" ? "" : " fb-j"} fb-${k}" role="group" aria-label="${LABEL[k]}">${ROWS[k].map(([v, t, dot, say]) => `<button type="button" data-k="${k}" data-v="${v}"${say ? ` aria-label="${say}" title="${say}"` : ""}>` +
-      (dot ? `<i class="${dot}"></i>` : k === "stream" && v ? `<i style="background:${creek.TYPES.find(x => x[0] === v)[2]}"></i>` : "") + `${t}</button>`).join("")}</div>`;
+      (dot ? `<i class="${dot}"></i>` : k === "stream" && v ? creek.icon(v) : "") + `${t}</button>`).join("")}</div>`;
     bar.innerHTML = row("fish") + row("type") +
       `<div class="fb-s">${row("stream")}<button type="button" class="fb-col" data-do="color" aria-label="Color creeks by stream type" title="Color creeks by stream type">${["S", "L", "F", "T"].map(v => `<i style="background:${creek.TYPES.find(x => x[0] === v)[2]}"></i>`).join("")}</button></div>` +
       `<div class="fb-r fb-a"><button type="button" data-do="access" title="Lists only creeks with some public access">Public access</button><select aria-label="Longest drive from Lexington"><option value="0">Any drive</option>${DRIVES.map(m => `<option value="${m}">${mins(m)} or less</option>`).join("")}</select><button type="button" data-do="more">More filters</button></div>` +
@@ -295,7 +308,7 @@
 #fb button{display:inline-flex;align-items:center;justify-content:center;gap:5px}#fb button[hidden]{display:none}
 #fb :is([aria-pressed=true],.on){background:var(--spruce);border-color:var(--spruce);color:#fff}
 #fb .fb-j{gap:0}#fb .fb-j button{border-radius:0;margin-left:-1px}#fb .fb-j button:first-child{border-radius:var(--r1) 0 0 var(--r1);margin-left:0}#fb .fb-j button:last-child{border-radius:0 var(--r1) var(--r1) 0}#fb button:focus-visible{position:relative;z-index:1}
-#fb i{flex:none;box-sizing:border-box;width:9px;height:9px;margin-top:-2px;border-radius:50%;box-shadow:0 0 0 1px #fff}#fb .fb-type i{width:14px;height:14px;border-width:2px}#fb .fb-stream button{padding:2px 2px 0;gap:3px}#fb .fb-stream i{width:8px;height:8px}
+#fb i{flex:none;box-sizing:border-box;width:9px;height:9px;margin-top:-2px;border-radius:50%;box-shadow:0 0 0 1px #fff}#fb .fb-type i{width:14px;height:14px;border-width:2px}#fb i.rk-blue{border-radius:2px}#fb i.rk-gold{border-radius:50% 50% 50% 1px}#fb .fb-stream button{padding:2px 2px 0;gap:3px}#fb .fb-stream i{width:9px;height:9px;box-shadow:none}#fb [aria-pressed=true] .ty-i{background:#fff}
 #fb .fb-col{flex:none;width:34px;padding:0;display:grid;grid-template-columns:9px 9px;gap:3px;place-content:center}#fb .fb-col i{margin:0}
 .fb-m{display:flex;align-items:center;gap:8px;padding-top:6px;border-top:1px solid #d5dcc6}.fb-m>span{flex:none;width:52px;font-size:var(--t1);line-height:1.1;color:var(--soft)}.fb-m .fb-r{flex:1;min-width:0}
 .shell.act-x #shell-home #fb,body:not([data-act=fish]) .fb-m{display:none}
@@ -316,8 +329,8 @@
 @media (min-width:641px) and (max-width:1000px){.fb-m{flex-wrap:wrap;gap:2px 8px}.fb-m>span,.fb-m .fb-r{flex:1 0 100%}#fb .fb-stream button{flex-direction:column;justify-content:center;gap:2px;padding:0 3px;height:38px}#fb .fb-stream i{margin:0}#fb .fb-col{height:38px}}`;
 
   window.fishList = {
-    ids: () => mapAct.on || !all.length ? [] : (F().listed() ? now() : shown()).map(x => x.c.id),
-    verdict, facts, access: who, way, light, redraw: () => { memo = ""; draw(); if (O.restyle) O.restyle(); }, find: id => { for (const k of all) for (const c of k.c) if (c.id === id && (c.f || c.b)) return c; return null; },
+    ids: () => mapAct.on || !all.length ? [] : (F().listed() || sort === "big" ? now() : shown()).map(x => x.c.id),
+    verdict, facts, big: bigNow, access: who, way, light, redraw: () => { memo = ""; draw(); if (O.restyle) O.restyle(); }, find: id => { for (const k of all) for (const c of k.c) if (c.id === id && (c.f || c.b)) return c; return null; },
     // the stretches closest to this one (find_trout.js like): opened as a list row is
     show: id => { for (const k of all) for (const c of k.c) if (c.id === id) return go({c, k, v: 0}); },
     init(o) {

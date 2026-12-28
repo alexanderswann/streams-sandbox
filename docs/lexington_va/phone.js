@@ -221,7 +221,7 @@
 
   const CSS_ = `
 /* wild, stocked and hidden differ in shape as well as in color */
-.rk-pin.rk-blue{border-radius:var(--r1)}.rk-pin.rk-gold{border-radius:50% 50% 50% 2px}
+.rk-pin.rk-blue{border-radius:4px}.rk-pin.rk-any{border-radius:99px;width:30px;height:20px;margin:3px -2px;padding-top:2px}.rk-m .rk-pin.rk-any{width:27px;height:18px;margin:1.5px -3px}.sh-name .rk-pin.rk-any{margin:0 8px 0 0}.rk-pin.rk-gold{border-radius:50% 50% 50% 2px}
 /* the scores: a row each, the name, the label and the number never side by side with another score's */
 .shell .sh-scs{flex-direction:column;gap:6px}.shell .sh-sc,.shell .sh-sc:has(em){flex:none;width:100%;height:auto;min-height:48px;padding:6px 14px}
 .shell .sh-sc>span{flex:1;min-width:0}.shell .sh-sc>b{flex:none;white-space:nowrap}.shell .sh-sc.none{min-height:44px}.shell .sh-sc.top{margin:2px 0;box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #10231f}

@@ -1976,8 +1976,8 @@ window.streamSearch = (function () {
     return {start, clear};
   }
   // what the link carried: the text in the box (folded), and the result chosen shown again where the view already is
-  function start() {
-    const c = parse(location.hash);
+  function start(link) {
+    const c = parse(link || location.hash);
     if (!c.q) return;
     st.q = c.q;
     inp.value = c.q;
@@ -2338,7 +2338,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
 .rk-red{background:var(--red);border:3px solid #fff1dc;box-shadow:0 0 0 1.5px var(--red);color:#fff}
 .rk-blue{background:var(--river);border:3px solid #fff;box-shadow:0 0 0 1.5px var(--river);color:#fff}
 .rk-gold{background:var(--gold);border:3px solid var(--spruce);color:var(--spruce)}
-.rk-any{background:var(--spruce);border:2px solid #fff;box-shadow:0 0 0 1px var(--spruce);color:#fff}
+.rk-any{background:var(--spruce);border:2px solid #fff;box-shadow:0 0 0 1px var(--spruce);color:#fff}.sh-kn{white-space:nowrap;color:#495057;font-weight:400}.sh-kn i{display:inline-block;width:18px;height:2px;margin:0 5px 4px 0;background:#b9c0c4}
 .shell .sh-chip{border:1.5px solid var(--spruce);border-radius:var(--r3);color:var(--spruce);font-weight:600;font-size:var(--t2);padding:3px 14px 0;white-space:nowrap}
 .shell .sh-chip.on{background:var(--river);border-color:var(--river);color:#fff}
 .shell #shell-home .sh-more{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;color:var(--river);font-size:var(--t2);font-weight:600;padding:3px 0 0}
@@ -2698,11 +2698,11 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
   function shortKey() {
     const m = ($("#modes button.on") || {dataset: {}}).dataset.m, k = window.streamFilter ? streamFilter.score() : "";
     const w = $("#key .calwhen select"), when = w && w.value ? ", " + w.selectedOptions[0].textContent.replace(" (now)", "") : "";
-    const wsn = window.wildSp && wildSp.NAME[wildSp.pick()], t = m === "f" ? {"": wsn ? `Wild ${wsn} trout score` : "Highest wild score: brook, brown or rainbow", s: "Stocked trout score", b: wsn ? `Best of wild and stocked ${wsn} trout` : "Best of the wild and stocked trout scores"}[k] + when
+    const wsn = window.wildSp && wildSp.NAME[wildSp.pick()], big = m === "f" && fishList.big(), t = big ? `Big Trout score${big.sp ? " for " + big.sp + "s" : ""}` : m === "f" ? {"": wsn ? `Wild ${wsn} trout score` : "Highest wild score: brook, brown or rainbow", s: "Stocked trout score", b: wsn ? `Best of wild and stocked ${wsn} trout` : "Best of the wild and stocked trout scores"}[k] + when
       : m === "t" ? "Colors show stream type" : m === "o" ? "Colors show stream order" : "Colors show drainages";
     const b = $(".sh-more", home), orange = sw("best") && sw("best").checked;
     b.innerHTML = `<span>${esc(t)} ›</span>` + (m === "f" ? `<span class="sh-rp">Low<i style="background:${LOWCOL}"></i>${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}High</span>` : "") +
-      (orange ? `<span class="sh-kl">Orange line: best remote water, wild score 55 or more</span>` : "");
+      (big ? `<span class="sh-kn"><i></i>Not rated</span>` : "") + (orange ? `<span class="sh-kl">Orange line: best remote water, wild score 55 or more</span>` : "");
     b.setAttribute("aria-label", t + (m === "f" ? ", gray is low, purple is high" : "") + ". Change the creek colors");
     setSheet();
   }
@@ -2807,9 +2807,9 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
   // the key to the creeks' colors while they show the stream type
   function typeKey() {
     if (!window.creek) return;
-    const key = make("div"), sync = () => { key.hidden = ($("#modes button.on") || {dataset: {}}).dataset.m !== "t"; };
+    const key = make("div"), sync = () => { const on = ($("#modes button.on") || {dataset: {}}).dataset.m === "t"; key.hidden = !on; document.body.classList.toggle("ty-on", on); };
     key.id = "ty-key"; key.setAttribute("role", "note"); key.setAttribute("aria-label", "Creek colors: stream type");
-    key.innerHTML = creek.TYPES.map(t => `<span><i style="background:${t[2]}"></i>${t[1]}</span>`).join(""); notes.appendChild(key);
+    key.innerHTML = creek.TYPES.map(t => `<span>${creek.icon(t[0])}${t[1]}</span>`).join(""); notes.appendChild(key);
     document.addEventListener("mapkey", sync); sync();
   }
 
@@ -2935,7 +2935,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     if (where) hx.appendChild(where);
     if (window.creek && info.fid != null && !mapAct.on) {      // its type, in color and words; a tap opens the evidence
       const b = make("button", "ty-b"); b.type = "button"; b.hidden = true; name ? name.after(b) : hx.prepend(b);
-      const say = () => { const t = creek.badge(+info.fid); b.innerHTML = `<i style="background:${t.color}"></i>${t.name}${t.conf ? " · " + t.conf : ""}`; b.style.borderColor = t.color; b.classList.toggle("low", t.low); b.hidden = false; b.setAttribute("aria-label", b.textContent + ". Show the evidence"); };
+      const say = () => { const t = creek.badge(+info.fid); b.innerHTML = `${creek.icon(t.k)}${t.name}${t.conf ? " · " + t.conf : ""}`; b.style.setProperty("--c", t.color); b.classList.toggle("low", t.low); b.hidden = false; b.setAttribute("aria-label", b.textContent + ". Show the evidence"); };
       creek.ready() ? say() : creek.load().then(say, () => {});
       b.addEventListener("click", () => { const d = $(".cr-t details", pp); if (!d) return; d.open = true; $("summary", d).focus({preventScroll: true}); d.scrollIntoView({block: "start", behavior: "smooth"}); });
     }
@@ -3077,7 +3077,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     // what was checked by hand here: the water now, where to start, parking and rules; what a big trout would need
     const checked = () => {
       const h = !mapAct.on && el.isConnected && fishList.find(+info.fid); if (!h || $(".ft-c", pp)) return;
-      const [now, spot] = h.f ? findTrout.spot(h.f, {shut: () => popped && shutCard(popped)}) : [], big = h.b && bigTrout.about(h.b, mapUI.state.sort === "big");
+      const [now, spot] = h.f ? findTrout.spot(h.f, {shut: () => popped && shutCard(popped)}) : [], big = h.b && bigTrout.about(h.b, mapUI.state.sort === "big", h.f, h.f && h.f.g || goodToday.site(p));
       if (now) now0.replaceWith(now);
       why1.after(...(mapUI.state.sort === "big" ? [big, spot] : [spot, big]).filter(Boolean));
     };
@@ -3383,13 +3383,15 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       setSheet(); panelSync();
       this.on = true;
       // the creek a link carries, its card open again; the map moves only where it would be out of sight
-      const at = /[#&]at=(-?[\d.]+),(-?[\d.]+)(?:,(\d+))?/.exec(o.link || "");
+      this.card = link => { const at = /[#&]at=(-?[\d.]+),(-?[\d.]+)(?:,(\d+))?/.exec(link || "");
+      if (!at && popped) shutCard(popped, true);
       if (at && Math.abs(at[1]) <= 90 && Math.abs(at[2]) <= 180) {
         const ll = new maplibregl.LngLat(+at[2], +at[1]), q = M.project(ll), c = narrow() ? phoneMap.clear(phoneMap.half()) : {l: 0, t: 0, r: M.getContainer().clientWidth, b: M.getContainer().clientHeight};
         if (narrow()) { home.classList.remove("open"); setSheet(); }
         if (q.x < c.l || q.x > c.r || q.y < c.t || q.y > c.b) M.jumpTo({center: ll});
         openSpot(ll, at[3] ? +at[3] : undefined);
-      }
+      } };
+      this.card(o.link);
     },
     popup,
     // the open creek, for the page's address (never while the log is open or the list shows hidden spots: those are private)
@@ -5199,8 +5201,10 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   // other map's link). The 3D map keeps its own tilt and turn. "Reset the map" in the menu forgets it (mapState.reset).
   const ST_KEY = "streams.state.v1." + ((D.lbl || {}).area || location.pathname.split("/").slice(-2)[0]);
   // (Swim & Explore keeps its own beside it: explore.js)
-  const stRead = () => { try { return JSON.parse(localStorage.getItem(mapAct.key(ST_KEY)) || "null"); } catch (e) { return null; } };
-  const stWrite = s => { try { localStorage.setItem(mapAct.key(ST_KEY), JSON.stringify(s)); } catch (e) { /* private browsing, full */ } };
+  // (Access & land keeps its own layers; the list's filters are Fish's, so no order of tabs loses or swaps them)
+  const stGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }, stPut = (k, s) => { try { localStorage.setItem(k, JSON.stringify(s)); } catch (e) { /* private browsing, full */ } };
+  const stRead = () => { const s = stGet(mapAct.key(ST_KEY)), f = mapAct.mode === "land" && stGet(ST_KEY); return f ? Object.assign({}, s, {h: mapAct.share(s ? s.h : String(f.h || "").split("&")[0], f.h)}) : s; };
+  const stWrite = s => { stPut(mapAct.key(ST_KEY), s); if (mapAct.mode === "land") { const f = stGet(ST_KEY) || {}; stPut(ST_KEY, Object.assign(f, {h: mapAct.share(f.h || s.h.split("&")[0], s.h)})); } };
   const splitHash = h => { const [view, ...ps] = String(h || "").replace(/^#/, "").split("&"); return {view, ps: ps.filter(Boolean)}; };
   const partKey = p => p.slice(0, Math.max(0, p.indexOf("=")));
   const partVal = p => { try { return decodeURIComponent(p.slice(p.indexOf("=") + 1).replace(/\+/g, " ")); } catch (e) { return ""; } };
@@ -5214,6 +5218,13 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     if (!saved && !location.hash && !mapAct.on) return setAddress("&trout=brown&open=1");
     if (!saved || typeof saved.h !== "string") return;
     const now = splitHash(location.hash), was = splitHash(saved.h);
+    let view = now.view;
+    if (!/^-?[\d.]+,-?[\d.]+/.test(view)) view = was.view || "";
+    if (!FLAT && saved.p != null && /^-?[\d.]+,-?[\d.]+,[\d.]+$/.test(view)) view += "," + saved.p + "," + saved.b;
+    setAddress(view + fillIn(now, was));
+  })();
+  // what an address doesn't say, from what was there: a group of settings at a time
+  function fillIn(now, was) {
     const GROUPS = [["fish", "sqmi", "cfs", "trout", "type", "sure", "open", "drive", "kind", "walk", "county", "spot", "conf"], ["sort"], ["like"], ["q", "sel"], ["mode"], ["when"], ["focus", "fork"]];
     let ps = now.ps.filter(p => !["on", "off", "base"].includes(partKey(p)));
     GROUPS.forEach(ks => { if (!now.ps.some(p => ks.includes(partKey(p)))) ps = ps.concat(was.ps.filter(p => ks.includes(partKey(p)))); });
@@ -5223,12 +5234,8 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     const a = layerLink.parse("#&" + now.ps.join("&")), b = layerLink.parse("#&" + was.ps.join("&"));
     b.on.forEach(k => { if (!a.off.has(k)) a.on.add(k); });
     b.off.forEach(k => { if (!a.on.has(k)) a.off.add(k); });
-    let view = now.view;
-    const linked = /^-?[\d.]+,-?[\d.]+/.test(view);
-    if (!linked) view = was.view || "";
-    if (!FLAT && saved.p != null && /^-?[\d.]+,-?[\d.]+,[\d.]+$/.test(view)) view += "," + saved.p + "," + saved.b;
-    setAddress(view + layerLink.part(a.on, a.off, a.base || b.base) + ps.map(p => "&" + p).join(""));
-  })();
+    return layerLink.part(a.on, a.off, a.base || b.base) + ps.map(p => "&" + p).join("");
+  }
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   // imperial units for everything shown (units.py; the data stay metric: drainage in km², elevation and drops in m)
   const SQMI = km2 => { if (km2 == null) return "?"; const v = km2 * 0.386102;
@@ -5256,13 +5263,15 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   // none: gray, as under LOW) or the better of the two; for "When" the half-month's of each (hm, hs: tiles.py)
   const scoreK = () => window.streamFilter ? streamFilter.score() : "";
   const SSV0 = ["to-number", ["get", "ss"], -1];
-  const SV = () => window.streamFilter ? streamFilter.scoreExpr() : wildSp.expr("");
+  // (or the Big Trout score, while the list goes by it: results.js. A creek it doesn't rate is a thin line, paler than a low score)
+  const BIGS = () => window.fishList && !mapAct.on ? fishList.big() : null, UNRATED = "#b9c0c4", ifBig = (v, none, x) => BIGS() ? ["case", ["<", v, 0], none, x] : x;
+  const SV = () => BIGS() ? BIGS().x : window.streamFilter ? streamFilter.scoreExpr() : wildSp.expr("");
   const calOf = key => ["index-of", ["slice", ["coalesce", ["get", key], ""], calH, calH + 1], D.tiles.alpha];
   // the half-month letters carry the highest species' score: a chosen species takes its share of it
   const calW = () => wildSp.pick() ? ["/", ["*", calOf("hm"), wildSp.expr(wildSp.pick())], ["max", 1, wildSp.expr("")]] : calOf("hm");
   const calV = () => scoreK() === "s" ? ["case", ["has", "ss"], ["max", 0, calOf("hs")], -1]
     : scoreK() === "b" ? ["max", 0, calW(), ["case", [">=", window.streamFilter ? streamFilter.stockExpr() : SSV0, 0], calOf("hs"), 0]] : ["max", 0, calW()];
-  const PX = k => ({cx: "#4682a9", wx: WO, ox: OPO, co: ["to-color", ["at", OC, ["literal", BLUE]]], cf: rampX(SV()), wd: WO, wo: WO, wf: wX(SV()), od: OPO, oo: OPO,
+  const PX = k => ({cx: "#4682a9", wx: WO, ox: OPO, co: ["to-color", ["at", OC, ["literal", BLUE]]], cf: ifBig(SV(), UNRATED, rampX(SV())), wd: WO, wo: WO, wf: ifBig(SV(), 0.7, wX(SV())), od: OPO, oo: OPO,
                     of: oX(SV()), cm: rampX(calV()), wm: wX(calV()), om: oX(calV()),
                     ct: window.creek ? creek.color() : LOWCOL, wt: WO, ot: OPO})[k] || ["get", k];
   const FALL_KINDS = ["fall", "cascade", "swim", "likely", "possible", "uncheck"];
@@ -5702,6 +5711,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   const roadCoreIds = [], trailLineIds = [];
   const wayIds = [], townIds = [];         // the layers of the "Roads & road names" and "Towns" switches
   let ROAD = {};
+  let followLink = () => go();  // a link followed while the map is open (wireInteraction)
   let layersFrom = () => {};    // the switches as an address says (buildLayerPanel)
   let layerPart = () => "";     // the layers for the 2D map's link (buildLayerPanel sets it, wireInteraction uses it)
   let saveState = () => {}, restored = false;   // keeps the address and the storage up to date (wireInteraction)
@@ -6484,7 +6494,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   const paint = (id, p, v) => { if (changed(id + "|" + p, v)) map.setPaintProperty(id, p, v, {validate: false}); };
   const only = (id, f) => { if (changed(id, f)) map.setFilter(id, f, {validate: false}); };
   function restyle() {
-    const cal = mode === "f" && calH !== null && !!window.troutCal;
+    const cal = mode === "f" && calH !== null && !!window.troutCal && !BIGS();
     const k = mapAct.on ? "x" : cal ? "m" : {d: "d", o: "o", f: "f", t: "t"}[mode];
     paint("streams", "line-color", PX("c" + k));
     paint("streams", "line-width", zw("w" + k, iso && iso.m ? ["+", HOVER(3), ["case", iso.m, 1.5, 0]] : HOVER(3)));
@@ -6529,7 +6539,11 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   function renderKey() {
     document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === mode));
     const key = document.getElementById("key");
-    if (mode === "f") {
+    if (mode === "f" && BIGS()) {
+      key.innerHTML = focusBar() + `<div class="ramp"><i style="background:${LOWCOL};flex:.9"></i>${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}</div>
+        <div class="rl"><span>Low (0)</span><span>Big Trout score${BIGS().sp ? " for " + BIGS().sp + "s" : ""}</span><span>High (100)</span></div>
+        <div class="dm">Water that could hold a big trout, not proof of one. Thin pale line = not rated, which is not the same as low.</div>`;
+    } else if (mode === "f") {
       const tc = window.troutCal && troutCal.ready() ? troutCal : null, sk = scoreK();
       const sp = wildSp.pick() && wildSp.NAME[wildSp.pick()], SN = {"": sp ? `wild ${sp} trout score` : "highest wild score: brook, brown or rainbow", s: "stocked trout score", b: sp ? `best of wild and stocked ${sp}` : "best of wild and stocked"};
       // Wild / Stocked / Best of the two (map_filter.js keeps the choice: the slider and the link follow it)
@@ -6760,7 +6774,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       const g = e.target.dataset.g; (g ? members(e.target) : [e.target]).forEach(cb => { if (!cb.dataset.o) return; const k = keyOf(cb.dataset.o); cb.checked ? byHand.add(k) : byHand.delete(k); });
       zooms(); });
     const isOn = k => mapAct.layer(k, opened.get(k)), keep = {on: [], off: [], base: ""};
-    layersFrom = hash => {
+    layersFrom = (hash, link) => {
     const came = layerLink.parse(hash);
     if (came.off.delete("labels")) ["towns", "ways"].forEach(k => { if (!came.on.has(k)) came.off.add(k); });   // an older link: one switch for both
     keep.on = [...came.on].filter(k => !opened.has(k)); keep.off = [...came.off].filter(k => !opened.has(k));
@@ -6769,6 +6783,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       if (cb.checked !== on) { cb.checked = on; cb.dispatchEvent(new Event("change", {bubbles: true})); }
     });
     byHand.clear(); came.on.forEach(k => byHand.add(k)); zooms();
+    if (link) { const r = radios.find(r => r.value === (came.base || openedBase)); if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event("change")); } }
     return came; };
     const came = layersFrom(location.hash);
     keep.base = radios.some(r => r.value === came.base) ? "" : came.base;
@@ -7258,17 +7273,32 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
         findTrout.close();
         keepNow();
       },
-      enter(same) {
-        const h = "#" + ((stRead() || {}).h || "");
-        layersFrom(h);
+      enter(same, link) {
+        const h = link || "#" + ((stRead() || {}).h || "");
+        layersFrom(h, link);
+        same = same && !link;
         if (same) { restyle(); sync(); return; }
         const ps = Object.fromEntries(splitHash(h).ps.map(p => [partKey(p), partVal(p)]));
         mode = {order: "o", type: "t", drainage: "d"}[ps.mode] || "f"; calH = /^\d+$/.test(ps.when || "") && +ps.when < 24 ? +ps.when : null;
         focus = D.drains.some(d => d.name === ps.focus && d.b) ? ps.focus : null; fork = focus && ps.fork || null;
         if (window.streamSpecs) { const l = streamSpecs.parse(h); l ? streamSpecs.start(l.ref, l.use, l.wide) : streamSpecs.clear(); }
+        if (link && !mapAct.on) mapUI.setState({sort: ["big", "close", "today"].includes(ps.sort) ? ps.sort : "best"});
         if (window.streamFilter) streamFilter.update(streamFilter.parse(h));
         restyle(); sync();
       }};
+    // a link of this map (it has "act") says all there is; an older one, what it names. One with only a place moves the map.
+    // The address is then kept by replaceState, which never comes back here
+    followLink = () => {
+      const now = splitHash(location.hash), ks = now.ps.map(partKey), full = ks.includes("act");
+      if (!ks.some(k => k && k !== "at")) return go();
+      let h = full ? location.hash : "#" + now.view + fillIn(now, splitHash(viewNow() + shown())) + (ks.includes("at") ? "&" + now.ps[ks.indexOf("at")] : "");
+      const to = mapAct.first(h);
+      if (to === "explore") h = mapAct.clean(h);
+      clearTimeout(saveT);
+      to === mapAct.mode ? mapAct.page.enter(false, h) : mapAct.set(to, h);
+      go(); mapShell.card(h);
+      if (window.streamSearch && ks.includes("q")) streamSearch.start(h);
+    };
     saveState = () => {
       if (!restored || (window.mapShell && mapShell.on && mapShell.hush())) return;   // a private spot stays out of the address
       clearTimeout(saveT);
@@ -7285,6 +7315,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     map.on("moveend", sync); sync();
     document.getElementById("layers").addEventListener("change", sync);
     document.addEventListener("streamfilter", sync);
+    document.addEventListener("ui-state", sync);      // (the sort)
     document.addEventListener("streamlike", sync);
     document.addEventListener("streamsearch", sync);
     to2d.addEventListener("click", sync);
@@ -7309,7 +7340,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     if (pinned) showPin({seq: "hash" + location.hash, kind: "hover", lat: h[0], lon: h[1],
                          text: parts[4] ? decodeURIComponent(parts.slice(4).join(",")) : "Profile spot"});
   }
-  window.addEventListener("hashchange", () => { if (!phoneMap.quiet()) go(); });
+  window.addEventListener("hashchange", () => { if (!phoneMap.quiet()) followLink(); });
 });
 </script>
 <script>// The trout calendar in the stream popups: when in the year a reach fishes best, by half-month, under the fish score

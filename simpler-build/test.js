@@ -41,7 +41,7 @@ const big = list({}, "big"); assert(big.length > 100);
 big.forEach((x, i) => { assert(x.c.b && x.v === x.c.b.s[0] && x.w === "g"); assert(!i || big[i - 1].v >= x.v); });
 assert.equal(new Set(big.map(x => x.k)).size, big.length);      // one row a creek
 assert(list({pa: 1}, "big").every(x => R.OPEN.has(x.c.a)) && list({pa: 1}, "big").length < big.length);      // Public access never lets private or unknown land in
-const h = list({kind: "hidden"}); assert(h.length && h.every((x, i) => x.h >= 60 && !"un".includes(x.c.f.wl) && R.OPEN.has(x.c.a) && x.w === "w" && (!i || h[i - 1].h >= x.h)));
+const h = list({kind: "hidden"}); assert(h.length && h.every((x, i) => x.h >= 60 && !"un".includes(x.c.f.wl) && R.OPEN.has(x.c.a) && x.w === "w" && (!i || h[i - 1].h * h[i - 1].v >= x.h * x.v)));
 assert(list({kind: "hidden"}, "big").every(x => x.v >= 70));
 assert(list({kind: "proven"}, "big").every(x => x.l === "c"));
 const near = list({kind: "hidden", wk: 30, dr: 60}, "close"); assert(near.length && near.every((x, i) => x.walk <= 30 && x.d <= 60 && (!i || near[i - 1].d <= x.d)));
@@ -64,3 +64,11 @@ const run = (x, id) => { if (!Array.isArray(x)) return x; if (x[0] === "literal"
 const str = Array.from({length: 200}, (_, i) => String.fromCharCode(48 + i % 70)).join("");
 [0, 1, 63, 64, 127, 128, 199, 200, 5000].forEach(i => assert.equal(run(letterAt(str), i), str[i] || "")); assert.equal(run(letterAt(""), 3), "");
 console.log("letters ok");
+// Fish and Access & land share the list's filters, each with its own layers (explore.js)
+const {share} = require("../docs/lexington_va/explore.js");
+assert.equal(share("37,-79,8&on=land&trout=rainbow&act=land", "38,-80,9&on=falls&trout=brown&open=1&sort=big&act=fish"), "37,-79,8&on=land&act=land&trout=brown&open=1&sort=big");
+assert.equal(share("37,-79,8&trout=brown", "38,-80,9"), "37,-79,8");
+// Hidden, "Best match": hidden score x fish score, so a quiet creek with poor fish never leads (Alexander's okay, 2026-12-28)
+{ const c = (id, fs) => ({id, ll: [0, 0], a: "public", f: {wl: "l", w: 9, h: id}, p: {wl: "l", w3: "nnn", fs, dm: 9}}), k = x => ({n: String(x.id), i: 1, c: [x]});
+  const t = {pass: () => true, stock: () => 0, hidden: f => f.h, penalty: () => 0};
+  assert.deepEqual(R.rank([k(c(100, 20)), k(c(97, 85)), k(c(70, 93))], {sp: "", kind: "hidden"}, "best", t, []).map(x => x.c.id), [97, 70, 100]); }

@@ -139,6 +139,8 @@
       return v.at(-1)[1] / old[1] - 1;
     } catch (e) { return null; } finally { clearTimeout(t); }
   }
+  // the water temperature in words, the same wherever the card says it. w: the gauge's [°F, time], T: the usual by half-month
+  const water = (w, T) => w ? `${Math.round(w[0])}°F. <span class="dm">Read ${clock(w[1])}.</span>` : T ? `about ${T[half(new Date())]}°F is usual for now. <span class="dm">Estimated from the season, not read today.</span>` : "unknown.";
   let nowRead = null;      // the open spot's own-gauge reading, for the log
   async function live(my, r, h, d) {
     nowRead = null; const id = r.g || (r.pg && r.pg[0]), G = window.gaugeLive, own = !!r.g; let c = null, up = null;
@@ -154,7 +156,7 @@
     if (up != null && up >= .2) out.push(`<p class="w${high ? "" : " r"}"><b>Rising.</b> Up about ${Math.round(up * 100)}% in 6 hours, by ${from}. ${high ? "" : "Don't wade, and keep a way out. "}Rising water is often stained, which can get big trout feeding. Nobody measures the stain here. Fish only from a safe bank, or wait for it to drop.</p>`);
     out.push(q ? `<p><b>Flow:</b> ${own ? `${q[0] < 10 ? +q[0].toFixed(1) : num(q[0])} cfs, ` : ""}${esc(st || "no history to compare with")}${/normal/.test(st || "") ? " for the date" : ""}${up == null ? "" : up >= .2 ? ", rising" : up <= -.15 ? ", dropping" : ", steady"}. <span class="dm">By ${from}, read ${clock(q[1])}.</span></p>`
       : `<p><b>Flow:</b> unknown.${id ? " No fresh gauge reading." : ""} Look before you wade.</p>`);
-    out.push(`<p><b>Water:</b> ${w ? `${Math.round(w[0])}°F. <span class="dm">Read ${clock(w[1])}.</span>` : `about ${r.T[h]}°F is usual for now. <span class="dm">Estimated from the season, not read today.</span>`}</p>`);
+    out.push(`<p><b>Water:</b> ${water(w, r.T)}</p>`);
     d.querySelector(".now").innerHTML = out.join("");
   }
 
@@ -214,7 +216,7 @@ ${l.map((x, i) => `<div class="lg"><div><b>${esc(x.place)}</b><br>${day(x.date)}
   let tab = null;
   // the Log tab stands beside Map, Find and Saved; those three close it
   function tabSync() { if (!tab) return; const on = !!P && !P.hidden; tab.setAttribute("aria-current", on); if (on) tab.parentNode.querySelectorAll("button").forEach(b => b !== tab && b.setAttribute("aria-current", "false")); else if (mapShell.tabSync) mapShell.tabSync(); }
-  window.findTrout = {
+  window.findTrout = {water,
     init() {
       const nav = document.getElementById("shell-tabs"), st = document.createElement("style"); st.textContent = phoneMap.media(CSS); document.head.appendChild(st);
       if (!nav) return;
