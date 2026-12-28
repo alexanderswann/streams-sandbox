@@ -1,23 +1,28 @@
-// Fish or Swim & Explore: the switch under the search bar (Andrew, 2026-12-27), on the Lexington 2D and 3D maps. Loaded
+// Fish, Swim & Explore or Access & land: the switch under the search bar (Andrew, 2026-12-27), on the Lexington 2D and 3D maps. Loaded
 // before the shell script, which asks it what to show:
 //   mapAct.on               true in Swim & Explore
 //   mapAct.key(k)           where this browser keeps the current mode's layers and filters (k: Fish's own place)
-//   mapAct.part()           "&act=fish" or "&act=explore" for the address ("mode" there is the line coloring)
+//   mapAct.part()           "&act=fish", "explore" or "land" for the address ("mode" there is the line coloring)
 //   mapAct.layer(id, was)   is a layer on when nothing says otherwise; mapAct.hides(id): never on in this mode
+//   mapAct.late(id)         a layer the mode itself turns on waits for this zoom; one turned on by hand does not
 //   mapAct.mount(after)     puts the switch on the page; mapAct.page = {leave(), enter()}: the page keeps one mode's
 //                           state and takes the other's. "map-act" on document: the mode changed
 (function () {
   "use strict";
-  const KEY = "streams.act.v1", ON = ["falls", "trails", "poi-th", "land"], FISH = ["best", "wild_trout_waters", "trout", "barriers", "critical_habitat"];
+  const KEY = "streams.act.v1", MODES = ["fish", "explore", "land"];
+  const ON = {fish: ["gauges", "poi-pk", "poi-ac"], explore: ["falls", "trails", "poi-th", "land"], land: ["land", "poi-pk", "poi-ac", "poi-th"]};
+  const OFF = {fish: ["basins", "pct"], explore: [], land: ["basins", "pct"]}, LATE = {gauges: 12, "poi-pk": 12, "poi-ac": 12};
+  const FISH = ["best", "wild_trout_waters", "trout", "barriers", "critical_habitat"];
   // what a link can carry that only Fish has a control for: left out of Swim & Explore, where nothing could take it off
   const FISHY = /^(fish|sqmi|cfs|trout|type|sure|open|drive|kind|walk|county|spot|conf|sort|score|like|mode|when|focus|fork)=/;
   // a link always wins, and one with no "act" is an older link: Fish. With no link, the mode last chosen here
   function first(hash, kept) {
     const h = String(hash || "").replace(/^#/, ""), said = /(?:^|&)act=(\w+)/.exec(h);
-    return said ? (said[1] === "explore" ? "explore" : "fish") : h ? "fish" : kept === "explore" ? "explore" : "fish";
+    const known = m => MODES.includes(m) ? m : "fish";
+    return said ? known(said[1]) : h ? "fish" : known(kept);
   }
   const clean = hash => { const h = String(hash || ""); return h && "#" + h.replace(/^#/, "").split("&").filter(p => !FISHY.test(p)).join("&"); };
-  if (typeof document === "undefined") { module.exports = {first, clean}; return; }
+  if (typeof document === "undefined") { module.exports = {first, clean, ON, OFF}; return; }
 
   let kept = "", box = null;
   try { kept = localStorage.getItem(KEY) || ""; } catch (e) { /* private browsing */ }
@@ -27,29 +32,30 @@
   function set(to) {
     if (to === act || !api.page) return;
     api.page.leave();
+    const was = act;
     act = to;
     try { localStorage.setItem(KEY, act); } catch (e) { /* private browsing */ }
     mark();
-    api.page.enter();
+    api.page.enter(was !== "explore" && act !== "explore");      // (Fish and Access & land share the list and its filters)
     document.dispatchEvent(new Event("map-act"));
   }
   const api = window.mapAct = {
     get on() { return act === "explore"; }, get mode() { return act; }, set,
-    key: k => k + (act === "explore" ? ".explore" : ""), part: () => "&act=" + act,
-    layer: (id, was) => act === "explore" ? ON.includes(id) || was : was, hides: id => act === "explore" && FISH.includes(id),
+    key: k => k + (act === "fish" ? "" : "." + act), part: () => "&act=" + act,
+    layer: (id, was) => ON[act].includes(id) || was && !OFF[act].includes(id), late: id => act === "fish" && LATE[id] || 0, hides: id => act === "explore" && FISH.includes(id),
     forget() { try { localStorage.removeItem(KEY); } catch (e) { /* none kept */ } },
     mount(after) {
       const s = document.createElement("style"); s.textContent = window.phoneMap ? phoneMap.media(CSS) : CSS; document.head.appendChild(s);
       box = document.createElement("div"); box.id = "shell-act"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "What the map is for");
-      box.innerHTML = `<button type="button" data-act="fish">Fish</button><button type="button" data-act="explore">Swim &amp; Explore</button>`;
+      box.innerHTML = `<button type="button" data-act="fish">Fish</button><button type="button" data-act="explore">Swim &amp; Explore</button><button type="button" data-act="land">Access &amp; land</button>`;
       box.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { set(b.dataset.act); b.focus({preventScroll: true}); } });
       after.after(box); mark();
     },
     page: null};
 
   const CSS = `
-#shell-act{display:flex;gap:4px;padding:3px;border-radius:26px;background:var(--land);box-sizing:border-box;flex:none}
-#shell-act button{flex:1;min-height:44px;border:0;border-radius:22px;background:none;color:var(--spruce);font:700 16px/1.1 Overpass,system-ui,sans-serif;padding:3px 8px 0;cursor:pointer}
+#shell-act{display:flex;gap:2px;padding:3px;border-radius:26px;background:var(--land);box-sizing:border-box;flex:none}
+#shell-act button{flex:auto;white-space:nowrap;min-height:44px;border:0;border-radius:22px;background:none;color:var(--spruce);font:700 15px/1.1 Overpass,system-ui,sans-serif;padding:3px 8px 0;cursor:pointer}
 #shell-act button[aria-pressed=true]{background:var(--spruce);color:#fff}
 #shell-act button:focus-visible,.shell :is(.sh-ty button,.ty-b,.fl-tabs button,.fl-r,.fl-top):focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* stream type: the row on a phone, the key while the creeks are in its colors, the badge and the list's tag */

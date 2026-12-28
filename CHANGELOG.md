@@ -2,6 +2,15 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map*.html, explore.js, explore-build/test.js). Simpler map, step 4 of 7: what the map draws. Phone: changelog/2026-12-28-modes.jpg
+
+- 2026-12-28: a third mode beside Fish and Swim & Explore: Access & land (act=land). It keeps Fish's list and filters and turns on who owns the land, parking, access points and trailheads. Each mode remembers its own layers, and a layer changed by hand beats the mode
+- 2026-12-28: Fish is quiet until you zoom in. No gauges, waterfalls or drops zoomed out; gauges, parking and access points come at zoom 12, or at every zoom if you turn them on by hand. Drainage outlines and the Appalachian Trail start off in Fish and are still in Layers. River names stay, in one color. Roads are fainter zoomed out
+- 2026-12-28: creeks that match the filters now show on the opening view too, with a light outline on every one and wider lines for higher scores. Creeks that don't match are thin and pale, and still open when tapped. The map uses the list's rule: where the chosen trout are unlikely, or not known, a creek doesn't match
+- 2026-12-28: river section names (Upper Jackson, Jackson River Tailwater) come in at zoom 9, not 11
+- 2026-12-28: gauges, parking, access points and trailheads are smaller. A hover label is a name and one fact, with nothing said twice
+- Test: node explore-build/test.js
+
 Lexington only (docs/lexington_va/stream_map*.html, find_trout.js, big_trout.js, phone.js, explore.js, one new file results.js). Simpler map, step 3 of 7: the new layout. Phone: changelog/2026-12-28-results.jpg
 
 - 2026-12-28: one Results list takes the place of the ranked list, Find my trout and Big Trout (results.js). One row a creek, at its best stretch that passes the filters: name and score, drive time and access, and one reason. One Sort menu: Best match, Biggest browns, Closest. The scores are never mixed, and the list always says which one it shows. No score changed
