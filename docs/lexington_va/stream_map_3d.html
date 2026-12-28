@@ -2338,7 +2338,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
 .rk-red{background:var(--red);border:3px solid #fff1dc;box-shadow:0 0 0 1.5px var(--red);color:#fff}
 .rk-blue{background:var(--river);border:3px solid #fff;box-shadow:0 0 0 1.5px var(--river);color:#fff}
 .rk-gold{background:var(--gold);border:3px solid var(--spruce);color:var(--spruce)}
-.rk-any{background:var(--spruce);border:2px solid #fff;box-shadow:0 0 0 1px var(--spruce);color:#fff}.sh-kn{white-space:nowrap;color:#495057;font-weight:400}.sh-kn i{display:inline-block;width:18px;height:2px;margin:0 5px 4px 0;background:#b9c0c4}
+.rk-any{background:var(--spruce);border:2px solid #fff;box-shadow:0 0 0 1px var(--spruce);color:#fff}.sh-kn{white-space:nowrap;color:#495057;font-weight:400}.sh-kn i{display:inline-block;width:18px;height:3px;margin:0 5px 3px 0;background:#6b6b6b}.sh-ko>span:last-child{display:none}@media (max-width:640px){.sh-ko>span:first-child{display:none}.sh-ko>span:last-child{display:inline}.shell #shell-home:not(.open) .sh-more:has(.sh-ko){flex-wrap:wrap!important}.sh-ko{flex:0 0 100%}}.sh-ko{display:block;margin-top:4px;color:#33454c;font-weight:400;line-height:1.3}.sh-ko::before,.acc-k i{content:"";display:inline-block;flex:none;width:18px;height:4px;margin:0 6px 2px 0;background:#2a6fc0;border:solid #12a150;border-width:2px 0}.acc-k{display:flex;align-items:center;gap:6px}
 .shell .sh-chip{border:1.5px solid var(--spruce);border-radius:var(--r3);color:var(--spruce);font-weight:600;font-size:var(--t2);padding:3px 14px 0;white-space:nowrap}
 .shell .sh-chip.on{background:var(--river);border-color:var(--river);color:#fff}
 .shell #shell-home .sh-more{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;color:var(--river);font-size:var(--t2);font-weight:600;padding:3px 0 0}
@@ -2701,9 +2701,9 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const wsn = window.wildSp && wildSp.NAME[wildSp.pick()], big = m === "f" && fishList.big(), t = big ? `Big Trout score${big.sp ? " for " + big.sp + "s" : ""}` : m === "f" ? {"": wsn ? `Wild ${wsn} trout score` : "Highest wild score: brook, brown or rainbow", s: "Stocked trout score", b: wsn ? `Best of wild and stocked ${wsn} trout` : "Best of the wild and stocked trout scores"}[k] + when
       : m === "t" ? "Colors show stream type" : m === "o" ? "Colors show stream order" : "Colors show drainages";
     const b = $(".sh-more", home), orange = sw("best") && sw("best").checked;
-    b.innerHTML = `<span>${esc(t)} ›</span>` + (m === "f" ? `<span class="sh-rp">Low<i style="background:${LOWCOL}"></i>${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}High</span>` : "") +
-      (big ? `<span class="sh-kn"><i></i>Not rated</span>` : "") + (orange ? `<span class="sh-kl">Orange line: best remote water, wild score 55 or more</span>` : "");
-    b.setAttribute("aria-label", t + (m === "f" ? ", gray is low, purple is high" : "") + ". Change the creek colors");
+    b.innerHTML = `<span>${esc(t)} ›</span>` + (m === "f" ? `<span class="sh-rp">Low${big ? "" : `<i style="background:${LOWCOL}"></i>`}${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}High</span>` : "") +
+      (big ? `<span class="sh-kn"><i></i>Not rated</span>` : "") + (window.streamFilter && streamFilter.state().pa ? `<span class="sh-ko"><span>Green outline: public access. Dashed: only part is open, a permit is needed, or records disagree. No outline: private or unknown, so ask first.</span><span>Green outline: public. Dashed: partly. None: ask first.</span></span>` : "") + (orange ? `<span class="sh-kl">Orange line: best remote water, wild score 55 or more</span>` : "");
+    b.setAttribute("aria-label", t + (m === "f" ? (big ? ", green is low, purple is high, gray is not rated" : ", gray is low, purple is high") : "") + ". Change the creek colors");
     setSheet();
   }
   function homeSheet(openMenu) {
@@ -5258,22 +5258,22 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   const OC = ["max", 1, ["min", 7, ["to-number", ["get", "o"], 1]]];
   const WO = ["at", OC, ["literal", W]], OPO = ["at", OC, ["literal", OP]];
   const rampX = v => ["step", v, LOWCOL, ...RAMP.flatMap((c, i) => [LOW + (100 - LOW) * i / RAMP.length, c])];
-  const wX = v => ["case", ["<", v, LOW], WO, ["max", WO, ["+", 1.6, ["/", ["*", 2.4, ["-", v, LOW]], 100 - LOW]]]];
-  const oX = v => ["case", ["<", v, LOW], ["*", OPO, 0.6], OPO];
+  const wX = v => ["case", ["<", v, LOW], filterOn() ? ["max", 1.4, WO] : WO, ["max", WO, ["+", 1.6, ["/", ["*", 2.4, ["-", v, LOW]], 100 - LOW]]]];
+  const oX = v => filterOn() ? 1 : ["case", ["<", v, LOW], ["*", OPO, 0.6], OPO];
   // the score the fish colours show (the key's Wild / Stocked / Best toggle, kept by map_filter.js: the user,
   // 2026-12-01): the fish score fs (the wild-trout score), the stocked-trout score ss (stocked.py; -1 where a reach has
   // none: gray, as under LOW) or the better of the two; for "When" the half-month's of each (hm, hs: tiles.py)
   const scoreK = () => window.streamFilter ? streamFilter.score() : "";
   const SSV0 = ["to-number", ["get", "ss"], -1];
   // (or the Big Trout score, while the list goes by it: results.js. A creek it doesn't rate is a thin line, paler than a low score)
-  const BIGS = () => window.fishList && !mapAct.on ? fishList.big() : null, UNRATED = "#b9c0c4", ifBig = (v, none, x) => BIGS() ? ["case", ["<", v, 0], none, x] : x;
+  const BIGS = () => window.fishList && !mapAct.on ? fishList.big() : null, UNRATED = "#6b6b6b", ifBig = (v, none, x) => BIGS() ? ["case", ["<", v, 0], none, x] : x;
   const SV = () => BIGS() ? BIGS().x : window.streamFilter ? streamFilter.scoreExpr() : wildSp.expr("");
   const calOf = key => ["index-of", ["slice", ["coalesce", ["get", key], ""], calH, calH + 1], D.tiles.alpha];
   // the half-month letters carry the highest species' score: a chosen species takes its share of it
   const calW = () => wildSp.pick() ? ["/", ["*", calOf("hm"), wildSp.expr(wildSp.pick())], ["max", 1, wildSp.expr("")]] : calOf("hm");
   const calV = () => scoreK() === "s" ? ["case", ["has", "ss"], ["max", 0, calOf("hs")], -1]
     : scoreK() === "b" ? ["max", 0, calW(), ["case", [">=", window.streamFilter ? streamFilter.stockExpr() : SSV0, 0], calOf("hs"), 0]] : ["max", 0, calW()];
-  const PX = k => ({cx: "#4682a9", wx: WO, ox: OPO, co: ["to-color", ["at", OC, ["literal", BLUE]]], cf: ifBig(SV(), UNRATED, rampX(SV())), wd: WO, wo: WO, wf: ifBig(SV(), 0.7, wX(SV())), od: OPO, oo: OPO,
+  const PX = k => ({cx: "#4682a9", wx: WO, ox: OPO, co: ["to-color", ["at", OC, ["literal", BLUE]]], cf: ifBig(SV(), UNRATED, rampX(SV())), wd: WO, wo: WO, wf: ifBig(SV(), ["max", 1.6, WO], wX(SV())), od: OPO, oo: OPO,
                     of: oX(SV()), cm: rampX(calV()), wm: wX(calV()), om: oX(calV()),
                     ct: window.creek ? creek.color() : LOWCOL, wt: WO, ot: OPO})[k] || ["get", k];
   const FALL_KINDS = ["fall", "cascade", "swim", "likely", "possible", "uncheck"];
@@ -5546,7 +5546,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   const CREEK_ZOOM = [[0, 50, "Big rivers"], [9, 15, "Big rivers"], [10.5, 5, "Main creeks"], [11.5, 1, "Main creeks"], [13, 0, "Every creek"]];
   const PALE = "#86a3b1";
   const CREEK_FADE = 0.4, KM2 = 2.58999;   // KM2: in a square mile
-  const filterOn = () => !!window.streamFilter && streamFilter.expr().length > 1;
+  const filterOn = () => !!window.streamFilter && (streamFilter.expr().length > 1 || !!BIGS());
   let sel = null;      // the creek whose card is open: {n, d, id}
   const selX = () => sel.n ? ["all", ["==", ["get", "n"], sel.n], ["==", ["get", "d"], sel.d]] : ["==", ["id"], sel.id];
   // drawn at every zoom: the filters' creeks, the search's (or a pick's), the open card's, the similar ones, a chosen drainage's
@@ -5815,6 +5815,10 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     // (it has no record or number, so a filter on one of those shows its creeks from zoom 8)
     if (map.getLayer("streams-lo")) map.addLayer({id: "match-lo", type: "line", source: "vt", "source-layer": "streams-lo", maxzoom: 8, filter: ["boolean", false],
         layout: {"line-cap": "round", "line-join": "round"}, paint: {"line-color": PX("cd"), "line-width": 1.6}});
+    // the same for Biggest browns: its rated stretches, with the lines big_trout_data.js has of them
+    map.addSource("big-lo", {type: "geojson", data: {type: "FeatureCollection", features: []}});
+    map.addLayer({id: "big-lo", type: "line", source: "big-lo", maxzoom: 8, filter: ["boolean", false], layout: {"line-cap": "round", "line-join": "round"}, paint: {"line-color": PALE, "line-width": 2.4}});
+    document.addEventListener("results-data", () => window.BIG && map.getSource("big-lo").setData({type: "FeatureCollection", features: BIG.rows.map(r => ({type: "Feature", id: r.id, properties: {}, geometry: {type: "MultiLineString", coordinates: r.l}}))}));
     // the best remote trout water (fish score 55+), a wide orange band under the streams, as the 2D map had it
     map.addLayer({id: "best", type: "line", source: "streams", layout: {visibility: "none", "line-cap": "round", "line-join": "round"},
       filter: ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]]],
@@ -5824,6 +5828,10 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     // the creeks the filters leave out, thin and pale: they say where the water is and don't compete (lakeFilter)
     map.addLayer({id: "pale", type: "line", source: "streams", filter: ["boolean", false], layout: {"line-cap": "round", "line-join": "round"},
       paint: {"line-color": PALE, "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.5, 12, 1, 16, 1.8], "line-opacity": 0.8}});
+    // who may fish, while Public access is on: a green outline under the creek's white edge, so the score's color stays as it is.
+    // Solid: public all along. Dashed: partly, by permit, at an access point, or the records differ (results.js edges)
+    [["acc", {}], ["acc-part", {"line-dasharray": [1.1, 0.7]}]].forEach(([id, dash]) => map.addLayer({id, type: "line", source: "streams", filter: ["boolean", false],
+      layout: {"line-cap": "butt", "line-join": "round"}, paint: {"line-color": "#12a150", "line-width": zw("wd", 6.5), ...dash}}));
     map.addLayer({id: "halo", type: "line", source: "streams", filter: [">=", ["get", "o"], 3],
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
       paint: {"line-color": "#ffffff", "line-width": zw("wd", 2.6), "line-opacity": 0.85}});
@@ -5841,7 +5849,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     map.addLayer({id: "streams", type: "line", source: "streams",
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
       paint: {"line-color": ["get", "cd"], "line-width": zw("wd", HOVER(3)), "line-opacity": PX("od")}});
-    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#0b5068'>━</span>", ["streams-lo", "match-lo", "pale", "halo", "like-glow", "iso-glow", "kept", "streams"], true],
+    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#0b5068'>━</span>", ["streams-lo", "match-lo", "big-lo", "pale", "acc", "acc-part", "halo", "like-glow", "iso-glow", "kept", "streams"], true],
                ["basins", "Drainage outlines &amp; names", "<span style='color:#3d4651'>▭</span>",
                 ["fork-fill", "fork-line", "divide", "dlab", "flab"], true]);
 
@@ -6511,6 +6519,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     only("creek-name-open", open);
     lakePaint();
     paint("halo", "line-width", zw("w" + k, 2.6));
+    ["acc", "acc-part"].forEach(id => paint(id, "line-width", zw("w" + k, 6.5)));
     if (map.getLayer("streams-lo")) {
       paint("streams-lo", "line-color", filterOn() ? PALE : PX("c" + k));
       paint("match-lo", "line-color", PX("c" + k));
@@ -6538,13 +6547,14 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     saveState();
   }
   const focusBar = () => focus ? `<div class="fbar">Showing <b>${esc(fork || focus)}</b>${fork ? ` in ${esc(focus)}` : ""} · <a href="#" class="clr">show all</a></div>` : "";
+  const ACC_SAY = "Green outline: public access. Dashed: only part is open, a permit is needed, or records disagree. No outline: private or unknown, so ask first.";
   function renderKey() {
     document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === mode));
     const key = document.getElementById("key");
     if (mode === "f" && BIGS()) {
       key.innerHTML = focusBar() + `<div class="ramp"><i style="background:${LOWCOL};flex:.9"></i>${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}</div>
         <div class="rl"><span>Low (0)</span><span>Big Trout score${BIGS().sp ? " for " + BIGS().sp + "s" : ""}</span><span>High (100)</span></div>
-        <div class="dm">Water that could hold a big trout, not proof of one. Thin pale line = not rated, which is not the same as low.</div>`;
+        <div class="dm">Water that could hold a big trout, not proof of one. Solid gray = the rest of the same creek, not rated, which is not the same as low.</div>`;
     } else if (mode === "f") {
       const tc = window.troutCal && troutCal.ready() ? troutCal : null, sk = scoreK();
       const sp = wildSp.pick() && wildSp.NAME[wildSp.pick()], SN = {"": sp ? `wild ${sp} trout score` : "highest wild score: brook, brown or rainbow", s: "stocked trout score", b: sp ? `best of wild and stocked ${sp}` : "best of wild and stocked"};
@@ -6612,6 +6622,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
         setTimeout(() => map.once("idle", () => { if (fork) fitTo(forkBounds(fork) || d.b, 9.05); }), 50);
       });
     }
+    if (window.streamFilter && streamFilter.state().pa && !mapAct.on) key.insertAdjacentHTML("beforeend", `<div class="dm acc-k"><i></i><span>${ACC_SAY}</span></div>`);
     const clr = key.querySelector(".clr");
     if (clr) clr.onclick = e => { e.preventDefault(); focus = fork = null; restyle(); };
     document.dispatchEvent(new Event("mapkey"));      // map_shell.js: the short key on a phone's folded sheet
@@ -6693,15 +6704,28 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     // and the same labels as the list: a creek where the chosen trout are unlikely, or not known, is one that doesn't match
     const labelled = () => { const s = streamFilter.state(), at = {B: 0, N: 1, R: 2}[wildSp.pick()], w = ["coalesce", ["get", "w3"], ""];
       return s.score || s.kind === "stocked" || s.sp && at == null ? true : ["in", at == null ? ["coalesce", ["get", "wl"], ""] : ["slice", w, at, at + 1], ["literal", ["c", "m", "l", "p"]]]; };
-    const drawn = x => { if (streamFilter.on()) x = ["all", labelled(), x]; const ids = window.fishList ? fishList.ids() : []; return ids.length && streamFilter.on() ? ["any", x, ["in", ["id"], ["literal", ids]]] : x; };
+    // a creek that matches anywhere is drawn whole (results.js water); an unnamed one only where it matches. part: without that, for the tiles with no names
+    const drawn = (x, part) => {
+      if (streamFilter.on()) x = ["all", labelled(), x];
+      const W = !part && window.fishList && fishList.water(), ids = window.fishList ? fishList.ids() : [], mine = ids.length ? [["in", ["id"], ["literal", ids]]] : [];
+      if (W) return ["any", ["boolean", false], ...(W.keys.length ? [["match", ["concat", ["coalesce", ["get", "n"], ""], "|", ["coalesce", ["get", "d"], ""]], W.keys, true, false]] : []), ...(W.only ? [] : [["all", ["!", ["has", "n"]], x]]), ...mine];
+      if (BIGS()) return ["any", ["boolean", false], ...mine];
+      return mine.length && streamFilter.on() ? ["any", x, ...mine] : x;
+    };
     const lakeFilter = lakesOn => {
       fullTiles();
       lakesShown = lakesOn;
-      const k = ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], window.streamFilter ? drawn(streamFilter.expr()) : ["all"]];
+      const k = ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], window.streamFilter ? drawn(streamFilter.expr()) : ["all"]], pub = window.streamFilter && streamFilter.state().pa && !mapAct.on;
       const set = (id, f) => { if (map.getLayer(id)) only(id, f); };
       set("streams", k);
       set("streams-lo", loX());
-      set("match-lo", filterOn() ? k : ["boolean", false]);
+      set("match-lo", filterOn() && !BIGS() ? ["all", ["!", ["has", "lk"]], drawn(streamFilter.expr(), true)] : ["boolean", false]);      // shortcut: these tiles carry no names, so below zoom 8 a small creek shows only where it matches
+      if (BIGS()) paint("big-lo", "line-color", rampX(BIGS().x));
+      set("big-lo", BIGS() ? ["in", ["id"], ["literal", fishList.ids()]] : ["boolean", false]);
+      const sat = (document.querySelector("input[name=base]:checked") || {}).value === "sat";
+      ["acc", "acc-part"].forEach(id => paint(id, "line-color", sat ? "#3dff8a" : "#12a150"));
+      set("acc", pub ? ["all", k, fishList.edges("f")] : ["boolean", false]);
+      set("acc-part", pub ? ["all", k, fishList.edges("p")] : ["boolean", false]);
       set("pale", filterOn() ? ["all", ["!", k], ["!", ["has", "lk"]], ["step", ["zoom"], ...CREEK_ZOOM.flatMap(([z, mi], i) => [...(i ? [z] : []), [">=", ["get", "a"], mi * KM2]])]] : ["boolean", false]);
       set("halo", ["all", filterOn() ? ["all"] : ["any", [">=", ["get", "o"], 3], [">=", ["to-number", ["get", "fs"], 0], LOW]], k]);
       const le = window.streamSpecs && streamSpecs.expr();

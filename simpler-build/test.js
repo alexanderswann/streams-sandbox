@@ -91,3 +91,12 @@ assert.equal(share("37,-79,8&trout=brown", "38,-80,9"), "37,-79,8");
   assert.equal(R.answer(1, 1, null, null, null).warn, true);      // before the land record is in, nothing is called public
   assert.equal(R.way("part", {walk: false, clash: true}), "ask");
   console.log("access ok:", n, "stretches,", clash, "disagree,", walk, "with a private walk in"); }
+// a whole creek is its name and its drainage: every listed stretch belongs to one, and two creeks of one name stay apart
+{ (0, eval)(zlib.gunzipSync(fs.readFileSync(`${MAP}/creek_reaches.js.gz`)).toString());
+  const m = R.reachKeys(CREEK_REACHES), n = CREEK_REACHES.reduce((a, x) => a + x.length - 1, 0), where = {};
+  assert.equal(m.size, n, "a stretch in two creeks"); assert.equal(new Set(CREEK_REACHES.map(x => x[0])).size, CREEK_REACHES.length);
+  CREEK_REACHES.forEach(x => (where[x[0].split("|")[0]] ??= new Set()).add(x[0]));
+  assert(Object.values(where).filter(s => s.size > 1).length > 400);
+  const buf = [63044].map(i => m.get(i))[0]; assert.equal(buf.split("|")[0], "Buffalo Creek"); assert(where["Buffalo Creek"].size > 1);
+  assert.deepEqual(R.reachKeys([["A|X", 3, 2], ["A|Y", 4, 9]]), new Map([[3, "A|X"], [5, "A|X"], [4, "A|Y"], [13, "A|Y"]]));
+  console.log("whole creeks ok:", CREEK_REACHES.length, "creeks,", n, "stretches"); }

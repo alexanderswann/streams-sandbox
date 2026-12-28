@@ -2,6 +2,14 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map*.html, results.js; creek_reaches.js.gz is new, built by creek-reaches-build/build.js). "Big, hidden wild browns", phase 2 of 4: whole rivers and the Biggest browns map. Pictures: changelog/2026-12-28-rivers-1108.jpg, -rivers-375.jpg
+
+- 2026-12-28: a creek that matches anywhere is drawn whole. A creek is its name and its drainage together, so two of one name don't light up together; an unnamed one shows only where it matches. The list, its count and the filters return the same creeks as before. results.js water(), reachKeys(). Limit: the far-out tiles (below zoom 8) carry no names, so out there a small creek shows only where it matches
+- 2026-12-28: in Biggest browns the stretches with no Big Trout score are a solid gray line, thicker than the creeks that don't match, and gray no longer appears in that score's color scale. The rated stretches also show far out
+- 2026-12-28: the dashed dark edge (state stocked or special regulation list) shows from zoom 10.5 in, not as specks far out
+- 2026-12-28: with Public access on, a green outline: solid where the whole stretch is recorded public; dashed where only part is, a permit is needed, there is only an access point, or the records differ; none where private or unknown. It follows the same one answer as the list. results.js edges()
+- 2026-12-28: numbered pins stand beside the creek with a thin line to the exact spot, on the emptier side. A pin keeps its side while the map pans and chooses again after a zoom or a turn. results.js lay()
+
 Lexington only (docs/lexington_va/stream_map*.html, results.js, good_today.js, find_trout.js, big_trout.js, docs/lib/streams/creek.js). "Big, hidden wild browns", phase 1 of 4: access and safety. Pictures: changelog/2026-12-28-access-1108.jpg, -access-375.jpg
 
 - 2026-12-28: one answer to who may fish a stretch, for the list, the filter, the creek page, "Where to start", the Big trout part and Directions. Where the hand-checked record and the land records disagree, both are told and neither is picked ("records differ"). Public banks with a private walk in say so. results.js answer()

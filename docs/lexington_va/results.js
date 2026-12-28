@@ -5,6 +5,7 @@
 //   fishList.init(o)      o: {M, home, side, narrow, setSheet, ic, toast, col(v), openFilters, openSpot(ll, id), popped()}
 //   fishList.verdict(id, p)   the card's sentence
 //   fishList.access(id, p)    who may fish a stretch, the one answer every part of the page uses: see answer() below
+//   fishList.water()      which creeks the map draws whole, because one of their stretches matches; edges(k) their public access, for the outline
 //   fishList.ids()        the creeks in the list now, by number: the map never hides one of them
 (function () {
   "use strict";
@@ -115,7 +116,9 @@
   // does a card give Directions? "go", "ask" (they wait inside the access, under its warning) or "no": private, unknown, or
   // no land record. a: its answer(); pk: the parking checked by hand
   const way = (who, a, pk) => !a || !OPEN.has(who) ? "no" : pk || who !== "point" && !a.walk && !a.clash ? "go" : "ask";
-  if (typeof document === "undefined") { module.exports = {access, answer, creeks, fit, rank, way, OPEN}; return; }
+  // creek_reaches.js as stretch number -> "name|drainage"; a creek is the two together, since 427 names occur in more than one drainage
+  const reachKeys = l => { const m = new Map(); l.forEach(([k, ...s]) => s.reduce((v, d) => (m.set(v + d, k), v + d), 0)); return m; };
+  if (typeof document === "undefined") { module.exports = {access, answer, creeks, fit, rank, way, OPEN, reachKeys}; return; }
 
   // ---- words
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -158,6 +161,37 @@
   }
   const shown = () => { const l = now(); return l.slice(0, count); };
   // while the list goes by the Big Trout score: {m: stretch -> score, x: the same for the map's lines, -1 not rated}; else null
+  // the creeks to draw whole: {keys: "name|drainage" of each with a stretch that matches (creek_reaches.js: names repeat), ids: the list's own
+  // stretches, only: true when the list alone decides (Biggest browns, Hidden and the like)}. null: no filter, or not loaded yet.
+  // From the whole index, never from the tiles on screen, so a creek is the same at every zoom and place
+  let keyOf = null, wet = {};
+  const matching = () => !mapAct.on && (sort === "big" || F().on()) && all.length > 0;
+  function water() {
+    if (!matching() || !window.CREEK_REACHES || !full) return null;
+    if (!keyOf) keyOf = reachKeys(CREEK_REACHES);
+    const only = sort === "big" || F().listed(), ids = now().map(x => x.c.id), s = st(), memo_ = memo + only; if (wet.memo === memo_) return wet;
+    const keys = new Set(ids.map(i => keyOf.get(i)).filter(Boolean));
+    if (!only) {
+      const j = FISH[s.sp], any = s.score || s.kind === "stocked" || s.sp && j == null, ed = edges_(), ty = window.CREEK_FACTS && CREEK_FACTS.type;
+      F().trial({pa: 0, ty: ""}, () => keyOf.forEach((k, id) => {
+        if (keys.has(k) || !I[id]) return; const p = I[id].properties;
+        if (F().pass(p) && (any || "cmlp".includes((j == null ? p.wl : (p.w3 || "nnn")[j]) || "n")) && (!s.pa || (ed[id] || "-") !== "-") && (!s.ty || (ty && ty[id]) === s.ty) && (s.kind !== "proven" || wildSp.sure(p, "c")) && (s.kind !== "stocked" || F().stock(p) >= STOCKED)) keys.add(k);
+      }));
+    }
+    return wet = {memo: memo_, only, keys: [...keys], ids};
+  }
+  // each stretch's outline, a letter at its number: f all public, p partly, by permit, at an access point, or the records differ, - private or unknown
+  let edge = null;
+  function edges_() {
+    const C = window.CREEK_FACTS; if (!C) return "";
+    if (!edge || edge.full !== full) {
+      const at = i => C.acc.charCodeAt(i) - 48, l = Array.from({length: C.acc.length / 3 | 0}, (_, i) => { const o = at(i * 3); return o >= 20 && !(at(i * 3 + 2) & 1) ? "f" : o || C.near[i] ? "p" : "-"; });
+      all.forEach(k => k.c.forEach(c => { if (c.f || c.b) { const a = c.say(); l[c.id] = !OPEN.has(a.a) ? "-" : a.warn ? "p" : "f"; } }));
+      edge = {full, s: l.join("")}; edge.x = creek.letterAt(edge.s);
+    }
+    return edge.s;
+  }
+  const edges = k => edges_() ? ["==", edge.x, k] : ["boolean", false];
   let bigs = null;
   function bigNow() {
     if (sort !== "big" || !window.BIG) return null;
@@ -223,18 +257,51 @@
     pins = xs.map((x, i) => {
       const el = document.createElement("button");
       el.type = "button"; el.className = "rk-m"; el.tabIndex = -1; el.title = name(x); el.setAttribute("aria-label", `${name(x)}, number ${i + 1}`);      // the list is the keyboard's way in
-      el.innerHTML = `<span class="rk-pin ${pinOf(x, s)}">${i + 1}</span>`;
+      el.innerHTML = `<i class="rk-l"></i><span class="rk-pin ${pinOf(x, s)}">${i + 1}</span>`;
       el.addEventListener("click", e => { e.stopPropagation(); go(x); });
       el.addEventListener("mouseenter", () => light(x.c.id)); el.addEventListener("mouseleave", () => light(null));
-      return {el, id: x.c.id, ll: x.c.ll, m: new maplibregl.Marker({element: el}).setLngLat(x.c.ll).addTo(M)};
+      return {el, id: x.c.id, ll: x.c.ll, wide: /rk-any/.test(pinOf(x, s)), m: new maplibregl.Marker({element: el}).setLngLat(x.c.ll).addTo(M)};
+    });
+    lay();
+  }
+  // a pin stands 8 to 10 px clear of its creek, on the emptier side, with a thin line to the exact spot. Only where it is drawn
+  // moves, never its place. A side is kept while the map pans; it is chosen again once a zoom or a turn has ended
+  const beside = new Map(); let turned = false;
+  const half = p => { const k = p.el.classList.contains("on") ? 1.6 : 1; return p.wide ? [13.5 * k, 9 * k] : [10.5 * k, 10.5 * k]; };
+  const reach_ = (p, n) => { const [w, h] = half(p); return p.wide ? Math.abs(n[0]) * w + Math.abs(n[1]) * h : w; };
+  function stand(p) {
+    const b = beside.get(p.id) || {n: [0, -1], more: 0}, d = reach_(p, b.n) + 11 + b.more, l = p.el.firstChild; p.off = [b.n[0] * d, b.n[1] * d];
+    p.m.setOffset(p.off); l.style.width = d + "px"; l.style.transform = `rotate(${Math.atan2(-b.n[1], -b.n[0])}rad)`;
+  }
+  function lay() {
+    const c = M.getContainer(), W = c.clientWidth, H = c.clientHeight, todo = pins.filter(p => { const q = p.q = M.project(p.ll); return !beside.has(p.id) && q.x > -40 && q.y > -40 && q.x < W + 40 && q.y < H + 40; }), lines = new Map(), done = [];
+    if (todo.length && M.getSource("vt")) M.querySourceFeatures("vt", {sourceLayer: "streams", filter: ["in", ["id"], ["literal", todo.map(p => p.id)]]}).forEach(f => {
+      const g = f.geometry; (g.type === "LineString" ? [g.coordinates] : g.coordinates).forEach(l => { if (!lines.has(f.id)) lines.set(f.id, []); lines.get(f.id).push(l.map(x => M.project(x))); }); });
+    pins.forEach(p => {
+      const ls = lines.get(p.id), q = p.q;
+      if (ls && !beside.has(p.id)) {
+        let best = null; ls.forEach(l => l.forEach((a, i) => { const d = Math.hypot(a.x - q.x, a.y - q.y); if (!best || d < best.d) best = {d, l, i}; }));
+        // the creek's direction over about 14 px each way, so one small bend doesn't decide it
+        const go = s => { let i = best.i; while (best.l[i + s] && Math.hypot(best.l[i].x - q.x, best.l[i].y - q.y) < 14) i += s; return best.l[i]; }, a = go(-1), b = go(1), t = Math.hypot(b.x - a.x, b.y - a.y) || 1, n = b === a ? [0, -1] : [(a.y - b.y) / t, (b.x - a.x) / t];
+        const clear = (x, y) => { let m = 1e9; ls.forEach(l => l.forEach((e, i) => { if (i) { const o = l[i - 1], dx = e.x - o.x, dy = e.y - o.y, k = Math.max(0, Math.min(1, ((x - o.x) * dx + (y - o.y) * dy) / (dx * dx + dy * dy || 1))); m = Math.min(m, Math.hypot(o.x + k * dx - x, o.y + k * dy - y)); } })); return m; };
+        const was = p.was || (p.was = last.get(p.id)); let top = null;
+        [1, -1].forEach(s => [0, 10, 20].forEach(more => {
+          const m = [n[0] * s, n[1] * s], r = reach_(p, m), d = r + 11 + more, x = q.x + m[0] * d, y = q.y + m[1] * d, box = [[x - 16, y - 12], [x + 16, y + 12]];
+          const cost = (clear(x, y) < r + 7 ? 6 : 0) + done.filter(o => Math.hypot(o[0] - x, o[1] - y) < 32).length * 4 + Math.min(3, new Set(M.queryRenderedFeatures(box, {layers: ["streams"]}).map(f => f.id)).size) + more / 12 - (was && was[0] * m[0] + was[1] * m[1] > 0 ? .6 : 0) + (m[1] > 0 ? .2 : 0);
+          if (!top || cost < top.cost) top = {cost, n: m, more};
+        }));
+        beside.set(p.id, {n: top.n, more: top.more}); last.set(p.id, top.n);
+      }
+      stand(p); done.push([q.x + p.off[0], q.y + p.off[1]]);
     });
     apart();
   }
+  const last = new Map();
   function apart() {
     const at = [], gap = phoneMap.finger() ? 46 : 30;
-    pins.forEach(p => { const q = M.project(p.ll), hit = at.some(o => Math.hypot(o.x - q.x, o.y - q.y) < gap); p.el.hidden = hit; if (!hit) at.push(q); });
+    pins.forEach(p => { const c = M.project(p.ll), x = c.x + p.off[0], y = c.y + p.off[1], on = p.el.classList.contains("on") ? 8 : 0, hit = at.some(o => Math.hypot(o.x - x, o.y - y) < gap + on + o.on); p.el.hidden = hit; if (!hit) at.push({x, y, on}); });
   }
-  const mark = () => { const id = mapUI.state.selected; box.querySelectorAll(".rk-r").forEach(r => r.classList.toggle("on", +r.dataset.id === id)); pins.forEach(p => p.el.classList.toggle("on", p.id === id)); };
+  const mark = () => { const id = mapUI.state.selected; box.querySelectorAll(".rk-r").forEach(r => r.classList.toggle("on", +r.dataset.id === id)); pins.forEach(p => { p.el.classList.toggle("on", p.id === id); stand(p); }); };
   // a row, its pin and its line light up together
   function light(id, fromMap) {
     if (lit === id) return;
@@ -314,7 +381,7 @@
     try { [E, I] = await Promise.all([streamSearch.names(), streamSearch.names().catch(() => {}).then(() => StreamsTiles.index()), creek.load().catch(e => console.warn("creek facts", e))]); }
     catch (e) { console.error(e); failed = true; return draw(); }
     build();
-    const more = await Promise.allSettled([get("find_data.js"), get("big_trout_data.js")]);
+    const more = await Promise.allSettled([get("find_data.js"), get("big_trout_data.js"), get("creek_reaches.js")]);
     more.forEach(r => r.status === "rejected" && console.warn("results", r.reason));
     full = true; build(); document.dispatchEvent(new Event("results-data"));
   }
@@ -335,7 +402,7 @@
 .rk-hd h2{margin:0;font-size:var(--t3);font-weight:600;line-height:1.25;color:var(--ink)}.rk-hd p{margin:4px 0 0;font-size:var(--t1);line-height:1.35}.rk-so{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:var(--t1)}
 .shell .rk-so select{height:32px;border:1px solid #9fb0a8;border-radius:var(--r1);background:#fff;color:var(--ink);font:600 var(--t1) Overpass,system-ui,sans-serif;padding:0 6px}
 .shell .rk-t{border:0;background:none;padding:4px 2px;color:var(--river);font:600 var(--t1) Overpass,system-ui,sans-serif;text-decoration:underline;cursor:pointer}.shell .rk-hd .rk-w{padding:6px 10px;border-radius:var(--r1);background:#fff3d6;color:#5c3a00}
-.shell .rk-g{margin:12px 0 2px;font-size:var(--t2);font-weight:600;color:var(--ink)}.rk-no{color:#a3260f;font-weight:600}.rk-pin.shut{border-style:dashed}.rk-r.hv{background:#f2f5ea}.rk-m.hv .rk-pin{transform:scale(1.4)}.rk-m[hidden]:not(.hv){display:none}.rk-m.hv{z-index:3}.shell .rk-more{margin:10px 0 14px;justify-content:center;width:100%}
+.shell .rk-g{margin:12px 0 2px;font-size:var(--t2);font-weight:600;color:var(--ink)}.rk-no{color:#a3260f;font-weight:600}.rk-pin.shut{border-style:dashed}.rk-r.hv{background:#f2f5ea}.rk-m.hv .rk-pin{transform:scale(1.4)}.rk-m[hidden]:not(.hv){display:none}.rk-l{position:absolute;left:50%;top:50%;height:1.5px;margin-top:-.75px;background:#10231f;box-shadow:0 0 0 1px #fff;transform-origin:0 50%;pointer-events:none}.rk-l::after{content:"";position:absolute;right:-2.5px;top:-1.75px;width:5px;height:5px;border-radius:50%;background:#10231f;box-shadow:0 0 0 1px #fff}.rk-m .rk-pin{position:relative}.rk-m.hv{z-index:3}.shell .rk-more{margin:10px 0 14px;justify-content:center;width:100%}
 .rk .rk-r small{font-size:var(--t1);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 14px}.fm label{font-size:var(--t1);color:var(--soft);min-width:0}.fm p{grid-column:1/-1;margin:4px 0 0;font-size:var(--t1);color:var(--soft)}
 .shell .fm select{display:block;width:100%;min-height:40px;border:1px solid #9fb0a8;border-radius:var(--r1);background:#fff;color:var(--ink);font:var(--t2) Overpass,system-ui,sans-serif;padding:0 8px}
@@ -349,7 +416,7 @@
 
   window.fishList = {
     ids: () => mapAct.on || !all.length ? [] : (F().listed() || sort === "big" ? now() : shown()).map(x => x.c.id),
-    verdict, facts, big: bigNow, access: who, way, light, redraw: () => { memo = ""; draw(); if (O.restyle) O.restyle(); }, find: id => { for (const k of all) for (const c of k.c) if (c.id === id && (c.f || c.b)) return c; return null; },
+    water, edges, verdict, facts, big: bigNow, access: who, way, light, redraw: () => { memo = ""; draw(); if (O.restyle) O.restyle(); }, find: id => { for (const k of all) for (const c of k.c) if (c.id === id && (c.f || c.b)) return c; return null; },
     // the stretches closest to this one (find_trout.js like): opened as a list row is
     show: id => { for (const k of all) for (const c of k.c) if (c.id === id) return go({c, k, v: 0}); },
     init(o) {
@@ -373,6 +440,8 @@
       document.addEventListener("map-act", () => { here(false); if (!mapAct.on && !all.length) load(); soon(); });
       document.addEventListener("card-shut", () => { mapUI.setState({selected: null}); mark(); });
       // the list stays as it is while the map moves; the button asks for this part of it
+      ["zoomend", "rotateend", "pitchend"].forEach(k => M.on(k, () => { turned = true; }));
+      M.on("idle", () => { if (turned) { turned = false; beside.clear(); } if (pins.some(p => !beside.has(p.id))) lay(); });
       M.on("moveend", e => { apart(); if (e.originalEvent && !mapAct.on && all.length && !O.popped()) here(true); });
       if (!mapAct.on) load();
     }};
