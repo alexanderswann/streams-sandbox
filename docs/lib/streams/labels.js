@@ -69,6 +69,6 @@
   css.textContent = ".tl p{margin:4px 0}.tl ul{margin:0 0 6px;padding-left:20px}.shell .sh-scs .sh-sc{height:auto;min-height:60px;padding:7px 12px}.sh-sc>span{white-space:normal;overflow-wrap:anywhere}";
   document.head.appendChild(css);
   window.troutLabel = {load, wild, stocked, best, box, find, has: (k, id, c) => of(k, id).includes(c), // the same test on the map's own reaches: the reach's letter, by its number, is one of the sets with that species
-    expr: (k, c) => ["in", ["slice", L[k], ["to-number", ["id"], 0], ["+", ["to-number", ["id"], 0], 1]], ["literal", L.sets.map((t, i) => t.includes(c) ? String.fromCharCode(48 + i) : "").filter(Boolean)]], ready: () => !!L};
+    expr: (k, c) => ["in", creek.letterAt(L[k]), ["literal", L.sets.map((t, i) => t.includes(c) ? String.fromCharCode(48 + i) : "").filter(Boolean)]], ready: () => !!L};
   load().catch(() => {});
 })();

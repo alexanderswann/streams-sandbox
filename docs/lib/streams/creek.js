@@ -25,7 +25,10 @@
   const type = id => F ? F.type[id] || "U" : "";
   const title = id => { const a = F && F.also ? +F.also[id] : 0; return [T[type(id) || "U"][1], a & 1 && "spring-fed", a & 2 && "limestone-influenced", a & 4 && "below a dam"].filter(Boolean).join(", "); };
   // the letter of a reach, in the style itself: its place in the string is the reach's number
-  const letter = () => ["slice", F ? F.type : "", ["to-number", ["id"], 0], ["+", ["to-number", ["id"], 0], 1]];
+  // the letter at a reach's number in a long string, as a map expression. In pieces of 64: "slice" walks the whole string it is given,
+  // and at 70,000 letters for each reach one filter change kept the map busy for half a minute. The last piece is empty: a number past the end has no letter
+  const letterAt = s => { const id = ["to-number", ["id"], 0], at = ["%", id, 64], cut = [...(s.match(/.{1,64}/gs) || []), ""]; return ["slice", ["at", ["min", ["floor", ["/", id, 64]], cut.length - 1], ["literal", cut]], at, ["+", at, 1]]; };
+  const letter = () => letterAt(F ? F.type : "");
   const color = () => F ? ["match", letter(), ...TYPES.slice(0, 4).flatMap(t => [t[0], t[2]]), TYPES[4][2]] : TYPES[4][2];
   const expr = k => F ? ["==", letter(), k] : ["all"];
 
@@ -126,5 +129,5 @@
   document.head.appendChild(css);
   // the card's badge: the type in color and words, and how sure ("low": a dashed border)
   const badge = id => { const k = type(id) || "U", c = F ? F.conf[id] : ""; return {name: title(id), color: T[k][2], conf: k === "U" ? "the evidence is mixed or thin" : CONF[c] || "", low: k === "U" || c === "l"}; };
-  window.creek = {load, box, access, badge, title, type, color, expr, key, TYPES, ready: () => !!F, name: k => (T[k] || T.U)[1]};
+  window.creek = {letterAt, load, box, access, badge, title, type, color, expr, key, TYPES, ready: () => !!F, name: k => (T[k] || T.U)[1]};
 })();

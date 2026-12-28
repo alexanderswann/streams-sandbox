@@ -57,3 +57,10 @@ console.log("directions ok");
 const C = {acc: "000".repeat(70000), near: {}}, typed = R.creeks([], I, FIND, BIG, {...C, type: "F".repeat(70000)});
 assert(typed.length && typed.every(k => k.c.every(c => c.p.ty === "F")));      // the Stream filter never waits for the page to fill the type in
 console.log("types ok");
+// the stream type's map expression: the letter at a number, the same as reading the string, also at the pieces' edges and past the end
+const at = /const letterAt = (s => \{.*\});/.exec(fs.readFileSync(path.join(__dirname, "../docs/lib/streams/creek.js"), "utf8"))[1], letterAt = eval(at);
+const run = (x, id) => { if (!Array.isArray(x)) return x; if (x[0] === "literal") return x[1]; const a = x.slice(1).map(y => run(y, id));
+  return {id: () => id, "to-number": () => Number(a[0]), "/": () => a[0] / a[1], "%": () => a[0] % a[1], "+": () => a[0] + a[1], floor: () => Math.floor(a[0]), min: () => Math.min(...a), at: () => a[1][a[0]], slice: () => a[0].slice(a[1], a[2])}[x[0]](); };
+const str = Array.from({length: 200}, (_, i) => String.fromCharCode(48 + i % 70)).join("");
+[0, 1, 63, 64, 127, 128, 199, 200, 5000].forEach(i => assert.equal(run(letterAt(str), i), str[i] || "")); assert.equal(run(letterAt(""), 3), "");
+console.log("letters ok");

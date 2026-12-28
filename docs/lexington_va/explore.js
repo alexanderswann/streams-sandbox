@@ -28,7 +28,7 @@
   try { kept = localStorage.getItem(KEY) || ""; } catch (e) { /* private browsing */ }
   let act = first(location.hash, kept);
   if (act === "explore" && clean(location.hash) !== location.hash) try { history.replaceState(history.state, "", location.pathname + location.search + clean(location.hash)); } catch (e) { /* it stays */ }
-  const mark = () => { document.body.classList.toggle("act-x", act === "explore"); if (box) box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.act === act)); };
+  const mark = () => { document.body.classList.toggle("act-x", act === "explore"); document.body.dataset.act = act; if (box) box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.act === act)); };
   function set(to) {
     if (to === act || !api.page) return;
     api.page.leave();

@@ -108,6 +108,8 @@
   const scoreName = s => { const f = three(s); return sort === "big" ? `the Big Trout score for ${f ? f + "s" : "browns or rainbows"}. It marks water that could hold one, not proof`
     : s.kind === "stocked" || s.score === "s" ? "the stocked trout score. It says nothing about wild trout" : s.score === "b" && !s.kind ? "the higher of wild and stocked, named on each row" : f ? `the wild ${f} score` : "the highest wild score: brook, brown or rainbow"; };
   const warm = c => { const d = new Date(), T = c.f && c.f.T; return !!T && T[d.getMonth() * 2 + (d.getDate() > 15 ? 1 : 0)] >= 68; };
+  const fishy = () => document.body.dataset.act === "fish";      // Access & land keeps its own look
+  const plain = (x, s) => fishy() && x.w === "w" && x.l === "c" && s.kind !== "hidden" && !warm(x.c);      // a red pin and nothing to add
   function reason(x, s) {
     const f = three(s) || wildSp.NAME[wildSp.best(x.c.p)] || "", fs = f ? f + "s" : "trout";
     if (warm(x.c)) return "Likely 68°F or warmer now: don't fish it";
@@ -118,7 +120,7 @@
   }
 
   // ---- the page's side
-  let O = null, M = null, box = null, bar = null, E = null, I = null, all = [], full = false, sort = "best", area = null, count = MORE, rows = [], memo = "", pins = [], lit = null, failed = false, moved = null;
+  let O = null, M = null, box = null, bar = null, E = null, I = null, all = [], full = false, sort = "best", area = null, count = MORE, rows = [], memo = "", pins = [], lit = null, failed = false, moved = false;
   const F = () => window.streamFilter, T = () => window.findTrout, st = () => F().state();
   const tools = () => ({pass: p => F().pass(p, true), stock: F().stock, hidden: T().hidden, penalty: T().penalty});
   // (the Big Trout score has no label of its own: the fish chosen picks the score there, and hides nothing)
@@ -147,10 +149,10 @@
     if (!full && (sort === "big" || F().listed())) { box.innerHTML = `<div class="rk-hd" role="status">Loading the checked spots…</div>`; pin([]); return; }
     const s = st(), xs = shown(), n = rows.length, no = T().no().length, f = three(s), bigs = f === "rainbow" ? "rainbows" : f === "brown" ? "browns" : "trout", w = sort === "big" && window.bigTrout ? bigTrout.warn() : "", l = n ? null : loosen();
     const at = document.activeElement && document.activeElement.id === "rk-sort";
-    box.innerHTML = `<div class="rk-hd"><h2 role="status">${esc(n ? heading(n, s) : "No creek fits every filter")}</h2>` +
+    box.innerHTML = `<div class="rk-hd"><div class="rk-h"><h2 role="status">${esc(n ? heading(n, s) : "No creek fits every filter")}</h2>${F().active().length ? `<button type="button" class="rk-t" data-do="clear">Clear all</button>` : ""}</div>` +
       `<div class="rk-so"><label for="rk-sort">Sort</label><select id="rk-sort">${[["best", "Best match"], ["big", `Biggest ${bigs}`], ["close", "Closest"]].map(([k, t]) => `<option value="${k}"${k === sort ? " selected" : ""}>${t}</option>`).join("")}</select>` +
-      (sort === "big" ? `<button type="button" class="rk-t" data-do="best">Turn off</button>` : "") + (area ? `<button type="button" class="rk-t" data-do="whole">Whole map</button>` : "") + `</div>` +
-      (n ? `<p>Score: ${esc(scoreName(s))}. Check access before you go.</p>` : "") + (w ? `<p class="rk-w">${esc(w)}</p>` : "") +
+      (sort === "big" ? `<button type="button" class="rk-t" data-do="best">Turn off</button>` : "") + (area ? `<button type="button" class="rk-t" data-do="whole">Whole map</button>` : "") + `<button type="button" class="rk-t" data-do="here"${moved ? "" : " hidden"}>Search this area</button></div>` +
+      (n ? `<p>${xs.some(x => plain(x, s)) ? `Red pin: wild ${f ? f + "s" : "trout"} confirmed. ` : ""}Score: ${esc(scoreName(s))}. Check access before you go.</p>` : "") + (w ? `<p class="rk-w">${esc(w)}</p>` : "") +
       (no ? `<p>Changed by ${no} “Not for me” ${no === 1 ? "answer" : "answers"}. <button type="button" class="rk-t" data-do="yes">Clear</button></p>` : "") + `</div>` +
       (n ? xs.map((x, i) => row(x, i, s)).join("") : `<div class="rk-none">${l ? `<button type="button" class="sh-chip on" data-do="loosen">${esc(l.t)}: ${l.n.toLocaleString("en-US")} ${l.n === 1 ? "creek" : "creeks"}</button>` : sort === "big" && f === "brook" ? "The Big Trout score covers browns and rainbows only." : "No one filter opens it up. Clear a few."}</div>`) +
       (n > xs.length ? `<button type="button" class="sh-chip rk-more" data-do="more">Show ${Math.min(MORE, n - xs.length)} more</button>` : "");
@@ -165,10 +167,18 @@
   const who = (id, p) => { const c = fishList.find(id); return c ? c.a : access(id, p.pa, null, null, window.CREEK_FACTS); };
   function verdict(id, p) {
     const f = three(st()) || wildSp.NAME[wildSp.best(p)], l = three(st()) ? (p.w3 || "nnn")[FISH[f]] : p.wl, d = p.dm ?? (all.length && I[id] ? I[id].properties.dm : null);
-    return [!mapAct.on && (WILD[l] || (f => `Not enough data on wild ${f}`))(f ? f + "s" : "trout"), !mapAct.on && p.ss > 0 && "Stocked", WHO[who(id, p)], d == null ? "Drive unknown" : `${mins(d)} drive`].filter(Boolean).join(". ") + ".";
+    const a = who(id, p), fish = [(WILD[l] || (f => `Not enough data on wild ${f}`))(f ? f + "s" : "trout"), p.ss > 0 && "Stocked"];
+    if (fishy()) return [...fish, a !== "public" && WHO[a]].filter(Boolean).join(". ") + ".";      // (the score, the drive and the access stand under it: facts)
+    return [...(mapAct.on ? [] : fish), WHO[a], d == null ? "Drive unknown" : `${mins(d)} drive`].filter(Boolean).join(". ") + ".";
+  }
+  // under it, three facts, each with its name: the score the list shows, the drive, who may fish. n: its number in the list
+  function facts(id, p) {
+    const s = st(), i = now().findIndex(x => x.c.id === id), x = rows[i], f = three(s), l = f ? (p.w3 || "nnn")[FISH[f]] : p.wl || "n", d = p.dm ?? (all.length && I[id] ? I[id].properties.dm : null);
+    const v = x ? x.v : "cmlp".includes(l) ? Math.round((f ? p["s" + "BNR"[FISH[f]]] : p.fs) || 0) : 0, w = x ? x.w : "w";
+    return {n: i >= 0 && i < count ? i + 1 : 0, pin: x ? pinOf(x, s) : "", list: [[v || "None", w === "g" ? "Big trout score" : w === "s" ? "Stocked score" : `Wild ${f || "trout"} score`], [d == null ? "Unknown" : mins(d), "Drive"], [who(id, p) === "unknown" ? "Unknown" : ACC[who(id, p)], "Access"]]};
   }
   const row = (x, i, s) => `<button type="button" class="rk-r" data-i="${i}" data-id="${x.c.id}"><span class="rk-pin ${pinOf(x, s)}">${i + 1}</span><span><b>${esc(name(x))}</b>` +
-    `<small>${x.d < 999 ? mins(x.d) : "Drive unknown"} · <span class="${OPEN.has(x.c.a) ? "" : "rk-no"}">${ACC[x.c.a]}</span>${typeTag(x.c.id)}</small><small>${esc(reason(x, s))}</small></span>` +
+    `<small>${x.d < 999 ? mins(x.d) : "Drive unknown"} · <span class="${OPEN.has(x.c.a) ? "" : "rk-no"}">${ACC[x.c.a]}</span>${typeTag(x.c.id)}</small>${plain(x, s) ? "" : `<small>${esc(reason(x, s))}</small>`}</span>` +
     `<span class="rk-s" style="border-color:${O.col(x.v)}" aria-label="Score ${x.v} of 100">${x.v}</span></button>`;
 
   // ---- the pins, one a row; where two would overlap the better one shows
@@ -199,40 +209,53 @@
   function go(x, fromRow) {
     mapUI.setState({selected: x.c.id}); mark();
     O.picked(!!fromRow);
-    if (x.k.i >= 0) return streamSearch.show(x.k.i, [x.v, ...x.c.ll, x.c.id]);
+    if (x.k.i >= 0) return streamSearch.show(x.k.i, [x.v, ...x.c.ll, x.c.id]).then(() => { mapUI.setState({selected: x.c.id}); mark(); });      // (the card before it, closing, cleared it)
     M.easeTo({center: x.c.ll, zoom: Math.max(M.getZoom(), 13.5), duration: 700}); O.openSpot(new maplibregl.LngLat(...x.c.ll), x.c.id);
   }
 
-  // ---- the filter bar: over the map's top edge, on a phone in the sheet. An on-filter shows its value and an ×
-  const DRIVES = [30, 45, 60, 90, 120], KIND = {proven: "Proven", stocked: "Stocked", hidden: "Hidden"}, INBAR = ["sp", "ty", "kind", "dr", "pa"];
-  const colored = () => (document.querySelector("#modes button.on") || {dataset: {}}).dataset.m === "t";
+  // ---- the filter buttons, over the list: one press on, one more off. A row that is joined allows one choice, "All" is none.
+  // On a phone's folded sheet they are one row that swipes (the page's setSheet moves them, the styles below do the rest)
+  const DRIVES = [30, 45, 60, 90, 120];
+  const ROWS = {fish: [["brown", "Brown"], ["brook", "Brook"], ["rainbow", "Rainbow"]], type: [["", "All"], ["proven", "Proven", "rk-red"], ["stocked", "Stocked", "rk-blue"], ["hidden", "Hidden", "rk-gold"]],
+    stream: [["", "All"], ["S", "Spring", "", "Spring creek"], ["L", "Limestone"], ["F", "Freestone"], ["T", "Tailwater"]]}, LABEL = {fish: "Trout", type: "Creeks", stream: "Stream type"};
+  const LAYERS = [["land", "Public land"], ["poi-pk", "Parking"], ["falls", "Waterfalls"]], KEY = {fish: "sp", type: "kind", stream: "ty"};
+  const colored = () => (document.querySelector("#modes button.on") || {dataset: {}}).dataset.m === "t", box4 = k => document.querySelector(`#layers input[data-o="${k}"]`);
+  const press = (b, on) => { if (b.getAttribute("aria-pressed") !== String(on)) b.setAttribute("aria-pressed", on); };
   const sync = () => {
     if (!bar) return;
-    const s = st(), f = three(s), more = F().active().filter(a => !INBAR.some(k => k in a.off) || "sp" in a.off && !f).length, was = bar.contains(document.activeElement) && document.activeElement.dataset.k;
-    const one = (k, label, val, words, list) => `<span class="fb-c${val ? " on" : ""}"><label><span>${val ? words : label}</span><select data-k="${k}" aria-label="${label}">${list.map(([v, t]) => `<option value="${v}"${String(v) === String(val || "") ? " selected" : ""}>${t}</option>`).join("")}</select></label>` +
-      (val ? `<button type="button" data-off="${k}" aria-label="Take off ${words}">${O.ic("x")}</button>` : "") + `</span>`;
-    bar.innerHTML = one("fish", "Fish", f, f && f[0].toUpperCase() + f.slice(1), [["", "Any trout"], ["brown", "Brown"], ["brook", "Brook"], ["rainbow", "Rainbow"]]) +
-      one("stream", "Stream", s.ty, s.ty && creek.name(s.ty), [["", "Any stream"], ["S", "Spring creek"], ["L", "Limestone"], ["F", "Freestone"], ["T", "Tailwater"], ["color", colored() ? "Color creeks by score" : "Color creeks by stream type"]]) +
-      one("type", "Type", s.kind, KIND[s.kind], [["", "Any type"], ["proven", "Proven: wild trout confirmed"], ["stocked", "Stocked: well stocked by the state"], ["hidden", "Hidden: a walk in, few reports"]]) +
-      one("drive", "Drive", s.dr, s.dr && mins(s.dr), [["", "Any drive from Lexington"], ...DRIVES.map(m => [m, mins(m) + " or less"])]) +
-      `<button type="button" class="fb-c${s.pa ? " on" : ""}" data-k="access" aria-pressed="${!!s.pa}">Public${s.pa ? O.ic("x") : ""}</button>` +
-      `<button type="button" class="fb-c" data-k="more">More filters${more ? ` (${more})` : ""}</button>` + (F().active().length > 2 ? `<button type="button" class="fb-clr" data-k="clear">Clear</button>` : "");
-    if (was) { const e = bar.querySelector(`[data-k="${was}"]`); if (e) e.focus({preventScroll: true}); }
+    const s = st(), more = F().active().filter(a => !["ty", "kind", "dr", "pa"].some(k => k in a.off) && !("sp" in a.off && three(s))).length, dr = bar.querySelector("select");
+    bar.querySelectorAll("[data-k]").forEach(b => press(b, (s[KEY[b.dataset.k]] || "") === b.dataset.v));
+    press(bar.querySelector("[data-do=access]"), !!s.pa); press(bar.querySelector("[data-do=color]"), colored());
+    dr.value = s.dr || 0; dr.classList.toggle("on", !!s.dr);
+    bar.querySelector("[data-do=more]").textContent = "More filters" + (more ? ` (${more})` : ""); bar.querySelector("[data-do=more]").classList.toggle("on", !!more);
+    layers();
   };
+  // Show on map: the Layers panel's own switches. A layer the mode turned on can wait for a closer zoom (explore.js): it says so
+  const layers = () => bar && LAYERS.forEach(([k, t]) => {
+    const b = bar.querySelector(`[data-l="${k}"]`), c = box4(k), l = k === "poi-pk" && M.getLayer("poi-parking"); b.hidden = !c; if (!c) return;
+    const say = t + (c.checked && l && M.getZoom() < l.minzoom ? " (zoom in)" : ""); press(b, c.checked); if (b.textContent !== say) b.textContent = say;
+  });
   function mountBar() {
-    bar = document.createElement("div"); bar.id = "fb"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Filters");
-    const put = () => { const to = O.narrow() ? O.home.querySelector(".sh-frow") : document.body; if (bar.parentNode !== to) to.appendChild(bar); };
-    bar.addEventListener("change", e => {
-      const k = e.target.dataset.k, v = e.target.value;
-      if (v === "color") { document.querySelector(`#modes [data-m=${colored() ? "f" : "t"}]`).click(); sync(); } else mapUI.setState({[k]: v});
-    });
+    bar = document.createElement("div"); bar.id = "fb"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Filters and map layers");
+    const row = k => `<div class="fb-r${k === "fish" ? "" : " fb-j"} fb-${k}" role="group" aria-label="${LABEL[k]}">${ROWS[k].map(([v, t, dot, say]) => `<button type="button" data-k="${k}" data-v="${v}"${say ? ` aria-label="${say}" title="${say}"` : ""}>` +
+      (dot ? `<i class="${dot}"></i>` : k === "stream" && v ? `<i style="background:${creek.TYPES.find(x => x[0] === v)[2]}"></i>` : "") + `${t}</button>`).join("")}</div>`;
+    bar.innerHTML = row("fish") + row("type") +
+      `<div class="fb-s">${row("stream")}<button type="button" class="fb-col" data-do="color" aria-label="Color creeks by stream type" title="Color creeks by stream type">${["S", "L", "F", "T"].map(v => `<i style="background:${creek.TYPES.find(x => x[0] === v)[2]}"></i>`).join("")}</button></div>` +
+      `<div class="fb-r fb-a"><button type="button" data-do="access" title="Lists only creeks with some public access">Public access</button><select aria-label="Longest drive from Lexington"><option value="0">Any drive</option>${DRIVES.map(m => `<option value="${m}">${mins(m)} or less</option>`).join("")}</select><button type="button" data-do="more">More filters</button></div>` +
+      `<div class="fb-m"><span id="fb-ml">Show on map</span><div class="fb-r" role="group" aria-labelledby="fb-ml">${LAYERS.map(([k, t]) => `<button type="button" data-l="${k}">${t}</button>`).join("")}</div></div>`;
+    bar.addEventListener("change", e => { if (e.target.matches("select")) mapUI.setState({drive: e.target.value}); });
     bar.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
-      if (b.dataset.off) { mapUI.setState({[b.dataset.off]: ""}); bar.querySelector(`[data-k="${b.dataset.off}"]`).focus({preventScroll: true}); }
-      else if (b.dataset.k === "access") mapUI.setState({access: st().pa ? "" : "public"});
-      else if (b.dataset.k === "clear") F().clear(); else if (b.dataset.k === "more") O.openFilters();
+      const {k, v, l} = b.dataset, act = b.dataset.do;
+      if (k) mapUI.setState({[k]: b.getAttribute("aria-pressed") === "true" ? "" : v});
+      else if (l) { const c = box4(l); c.checked = !c.checked; c.dispatchEvent(new CustomEvent("change", {bubbles: true, detail: {hand: 1}})); }
+      else if (act === "access") mapUI.setState({access: st().pa ? "" : "public"});
+      else if (act === "color") { document.querySelector(`#modes [data-m=${colored() ? "f" : "t"}]`).click(); sync(); }
+      else O.openFilters();
     });
-    put(); addEventListener("resize", put); sync();
+    O.home.querySelector(".sh-frow").appendChild(bar);
+    document.getElementById("layers").addEventListener("change", layers); M.on("idle", layers); M.on("zoomend", layers); document.addEventListener("map-act", () => setTimeout(layers));
+    sync();
   }
   // More filters: what only the list knows, at the head of the page's own sliders
   function moreFilters() {
@@ -262,31 +285,34 @@
   function build() { all = creeks(E, I, window.FIND, window.BIG, window.CREEK_FACTS); memo = ""; draw(); if (O.restyle) O.restyle(); }
 
   const CSS = `
-#fb{display:flex;gap:6px;align-items:center;flex:none}
-#fb .fb-c{position:relative;display:inline-flex;align-items:center;flex:none;height:36px;box-sizing:border-box;border:1px solid #9fb0a8;border-radius:var(--r3);background:#fff;color:var(--ink);font:600 var(--t1)/1 Overpass,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
-#fb button.fb-c{padding:2px 12px 0;gap:4px}#fb .fb-c.on{background:var(--spruce);border-color:var(--spruce);color:#fff}
-#fb label{position:relative;display:flex;align-items:center;height:100%;padding:2px 22px 0 12px;cursor:pointer}#fb label::after{content:"";position:absolute;right:10px;top:13px;width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
-#fb .on label{padding-right:4px}#fb .on label::after{display:none}
-.shell #fb select{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;opacity:0;cursor:pointer}
-#fb .on>button{display:flex;align-items:center;justify-content:center;width:28px;height:100%;padding:0;border:0;border-radius:var(--r3);background:none;color:inherit;cursor:pointer}#fb .shi{width:13px;height:13px;stroke-width:3}
-#fb label:has(select:focus-visible){outline:3px solid var(--gold);outline-offset:2px;border-radius:var(--r3)}
-#fb .fb-clr{flex:none;height:36px;border:0;background:none;padding:2px 6px 0;color:var(--river);font:600 var(--t1)/1 Overpass,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
-.act-x #fb{display:none}
+#fb{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;flex:none}.fb-r,.fb-s{display:flex;gap:6px}.fb-s>.fb-r{flex:1;min-width:0}
+#fb :is(button,select){box-sizing:border-box;height:32px;min-width:0;margin:0;border:1px solid #7f948b;border-radius:var(--r1);background:#fff;color:var(--ink);font:600 var(--t1)/1 Overpass,system-ui,sans-serif;padding:2px 6px 0;white-space:nowrap;cursor:pointer;flex:auto}
+#fb button{display:inline-flex;align-items:center;justify-content:center;gap:5px}#fb button[hidden]{display:none}
+#fb :is([aria-pressed=true],.on){background:var(--spruce);border-color:var(--spruce);color:#fff}
+#fb .fb-j{gap:0}#fb .fb-j button{border-radius:0;margin-left:-1px}#fb .fb-j button:first-child{border-radius:var(--r1) 0 0 var(--r1);margin-left:0}#fb .fb-j button:last-child{border-radius:0 var(--r1) var(--r1) 0}#fb button:focus-visible{position:relative;z-index:1}
+#fb i{flex:none;box-sizing:border-box;width:9px;height:9px;margin-top:-2px;border-radius:50%;box-shadow:0 0 0 1px #fff}#fb .fb-type i{width:14px;height:14px;border-width:2px}#fb .fb-stream button{padding:2px 2px 0;gap:3px}#fb .fb-stream i{width:8px;height:8px}
+#fb .fb-col{flex:none;width:34px;padding:0;display:grid;grid-template-columns:9px 9px;gap:3px;place-content:center}#fb .fb-col i{margin:0}
+.fb-m{display:flex;align-items:center;gap:8px;padding-top:6px;border-top:1px solid #d5dcc6}.fb-m>span{flex:none;width:52px;font-size:var(--t1);line-height:1.1;color:var(--soft)}.fb-m .fb-r{flex:1;min-width:0}
+.shell.act-x #shell-home #fb,body:not([data-act=fish]) .fb-m{display:none}
+.rk-hd{position:sticky;top:0;z-index:1;margin:4px -6px 0;padding:0 6px;background:#fff;box-shadow:0 -14px 0 #fff}.sh-body>#fb{margin-bottom:14px}.rk-h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.rk-h .rk-t{flex:none}.shell .rk-t[hidden]{display:none}
 .rk-hd h2{margin:0;font-size:var(--t3);font-weight:600;line-height:1.25;color:var(--ink)}.rk-hd p{margin:4px 0 0;font-size:var(--t1);line-height:1.35}.rk-so{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:var(--t1)}
 .shell .rk-so select{height:32px;border:1px solid #9fb0a8;border-radius:var(--r1);background:#fff;color:var(--ink);font:600 var(--t1) Overpass,system-ui,sans-serif;padding:0 6px}
 .shell .rk-t{border:0;background:none;padding:4px 2px;color:var(--river);font:600 var(--t1) Overpass,system-ui,sans-serif;text-decoration:underline;cursor:pointer}.shell .rk-hd .rk-w{padding:6px 10px;border-radius:var(--r1);background:#fff3d6;color:#5c3a00}
-.rk-no{color:#a3260f;font-weight:600}.rk-pin.shut{border-style:dashed}.rk-r.hv{background:#f2f5ea}.rk-m.hv .rk-pin{transform:scale(1.2)}.rk-m[hidden]{display:none}.shell .rk-more{margin:10px 0 14px;justify-content:center;width:100%}
+.rk-no{color:#a3260f;font-weight:600}.rk-pin.shut{border-style:dashed}.rk-r.hv{background:#f2f5ea}.rk-m.hv .rk-pin{transform:scale(1.2)}.rk-m[hidden]:not(.hv){display:none}.rk-m.hv{z-index:3}.shell .rk-more{margin:10px 0 14px;justify-content:center;width:100%}
 .rk .rk-r small{font-size:var(--t1);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#fb-area{position:fixed;z-index:5;height:36px;padding:2px 16px 0;border:0;border-radius:var(--r3);background:var(--river);color:#fff;font:600 var(--t1)/1 Overpass,system-ui,sans-serif;box-shadow:var(--shadow);cursor:pointer}#fb-area[hidden]{display:none}
 .fm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 14px}.fm label{font-size:var(--t1);color:var(--soft);min-width:0}.fm p{grid-column:1/-1;margin:4px 0 0;font-size:var(--t1);color:var(--soft)}
 .shell .fm select{display:block;width:100%;min-height:40px;border:1px solid #9fb0a8;border-radius:var(--r1);background:#fff;color:var(--ink);font:var(--t2) Overpass,system-ui,sans-serif;padding:0 8px}
-@media (max-width:640px){#fb{gap:8px}#fb .fb-c>button{height:44px}#fb .fb-c,#fb .fb-clr{height:44px;border-radius:var(--r3);font-size:var(--t2)}#fb .fb-c.on>button{width:44px}#fb label::after{top:17px}#fb-area{height:44px;border-radius:var(--r3);font-size:var(--t2);top:calc(var(--top) + 64px + var(--strip,0px));left:50%;transform:translateX(-50%)}.shell .rk-so select,.shell .rk-t{min-height:44px;font-size:var(--t2)}.shell .fm select{min-height:44px}}
-@media (min-width:641px){#fb{position:fixed;z-index:5;top:12px;left:calc(var(--side) + 12px);max-width:calc(100vw - var(--side) - 24px)}#fb .fb-c{box-shadow:var(--shadow)}#fb .fb-clr{background:#fff;border-radius:var(--r3);padding:2px 12px 0;box-shadow:var(--shadow)}
-#fb-area{top:58px;left:calc(50% + var(--side) / 2);transform:translateX(-50%)}}`;
+@media (max-width:640px){#fb{gap:8px}#fb :is(button,select){height:44px;font-size:var(--t2)}#fb .fb-stream button{flex-direction:column;gap:3px;min-width:44px;font-size:var(--t1)}#fb .fb-stream i{margin:0}#fb .fb-col{width:44px}
+.fb-m{flex-wrap:wrap}.fb-m>span,.fb-m .fb-r{flex:1 0 100%}#fb :is(.fb-a,.fb-m) :is(button,select){font-size:var(--t1)}
+.sh-body>#fb{padding-top:2px}
+/* the folded sheet: trout, then Proven, Stocked, Hidden and Public access, in one row */
+.sh-frow>#fb{display:flex}.sh-frow>#fb :is(.fb-fish,.fb-type,.fb-a){display:contents}.sh-frow>#fb :is(.fb-s,.fb-m,[data-v=""],select,[data-do=more]){display:none}.sh-frow>#fb button{flex:none;border-radius:var(--r3)!important;margin:0!important;padding:2px 14px 0}
+.shell .rk-so select,.shell .rk-t{min-height:44px;font-size:var(--t2)}.shell .fm select{min-height:44px}}
+@media (min-width:641px) and (max-width:1000px){.fb-m{flex-wrap:wrap;gap:2px 8px}.fb-m>span,.fb-m .fb-r{flex:1 0 100%}#fb .fb-stream button{flex-direction:column;justify-content:center;gap:2px;padding:0 3px;height:38px}#fb .fb-stream i{margin:0}#fb .fb-col{height:38px}}`;
 
   window.fishList = {
     ids: () => mapAct.on || !all.length ? [] : (F().listed() ? now() : shown()).map(x => x.c.id),
-    verdict, access: who, way, light, redraw: () => { memo = ""; draw(); if (O.restyle) O.restyle(); }, find: id => { for (const k of all) for (const c of k.c) if (c.id === id && (c.f || c.b)) return c; return null; },
+    verdict, facts, access: who, way, light, redraw: () => { memo = ""; draw(); if (O.restyle) O.restyle(); }, find: id => { for (const k of all) for (const c of k.c) if (c.id === id && (c.f || c.b)) return c; return null; },
     // the stretches closest to this one (find_trout.js like): opened as a list row is
     show: id => { for (const k of all) for (const c of k.c) if (c.id === id) return go({c, k, v: 0}); },
     init(o) {
@@ -294,12 +320,11 @@
       const by = /[&#]sort=(big|close)/.exec(o.link || location.hash); if (by) mapUI.setState({sort: sort = by[1]});
       const css = document.createElement("style"); css.textContent = phoneMap.media(CSS); document.head.appendChild(css);
       mountBar(); moreFilters();
-      const btn = document.createElement("button"); btn.id = "fb-area"; btn.type = "button"; btn.textContent = "Search this area"; btn.hidden = true; document.body.appendChild(btn);
-      btn.addEventListener("click", () => { area = M.getBounds(); btn.hidden = true; box.parentNode.scrollTop = 0; fishList.redraw(); });
+      const here = on => { moved = on; const b = box.querySelector("[data-do=here]"); if (b) b.hidden = !on; };
       box.addEventListener("click", e => {
         const r = e.target.closest(".rk-r"), b = e.target.closest("[data-do]"); if (r) return go(rows[+r.dataset.i], true);
         if (e.target.closest(".rk-again")) return load(); if (!b) return;
-        const l = box._l, act = {best: () => mapUI.setState({sort: "best"}), whole: () => { area = null; fishList.redraw(); }, yes: () => { T().no([]); fishList.redraw(); },
+        const l = box._l, act = {clear: () => F().clear(), here: () => { area = M.getBounds(); moved = false; box.parentNode.scrollTop = 0; fishList.redraw(); }, best: () => mapUI.setState({sort: "best"}), whole: () => { area = null; fishList.redraw(); }, yes: () => { T().no([]); fishList.redraw(); },
           loosen: () => l.area ? act.whole() : F().update(l.off), more: () => { const i = count; count += MORE; draw(); const n = box.querySelector(`.rk-r[data-i="${i}"]`); if (n) n.focus({preventScroll: true}); if (O.restyle) O.restyle(); }};
         act[b.dataset.do]();
       });
@@ -308,10 +333,10 @@
       let due = 0; const soon = () => { cancelAnimationFrame(due); due = requestAnimationFrame(draw); };
       document.addEventListener("ui-state", () => { sync(); if (mapUI.state.sort !== sort) { sort = mapUI.state.sort; soon(); if (O.restyle) requestAnimationFrame(O.restyle); } });
       document.addEventListener("streamfilter", soon); document.addEventListener("mapkey", sync);
-      document.addEventListener("map-act", () => { btn.hidden = true; if (!mapAct.on && !all.length) load(); soon(); });
+      document.addEventListener("map-act", () => { here(false); if (!mapAct.on && !all.length) load(); soon(); });
       document.addEventListener("card-shut", () => { mapUI.setState({selected: null}); mark(); });
       // the list stays as it is while the map moves; the button asks for this part of it
-      M.on("moveend", e => { apart(); if (e.originalEvent && !mapAct.on && all.length && !O.popped()) btn.hidden = false; });
+      M.on("moveend", e => { apart(); if (e.originalEvent && !mapAct.on && all.length && !O.popped()) here(true); });
       if (!mapAct.on) load();
     }};
 })();

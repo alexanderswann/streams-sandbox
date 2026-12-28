@@ -275,7 +275,7 @@
   .sh-frow::-webkit-scrollbar{display:none}.shell .sh-frow>*{flex:none}
   .shell.sh-saved .sh-frow{display:none!important}
   /* folded: the filters, how many creeks, the first of them, what the colors mean */
-  .shell:not(.act-x,.sh-saved) #shell-home:not(.open) .sh-body{display:block;overflow:hidden;padding-bottom:0;padding-top:0}.shell #shell-home:not(.open) :is(.rk-so,.rk-hd p,.rk-r~*,.sv){display:none}.shell #shell-home:not(.open) .rk-hd{margin:0}.shell #shell-home:not(.open) .rk h2{font-size:var(--t2);padding:4px 0}.shell #shell-home:not(.open) :is(.sh-more,.sh-kb){order:2}
+  .shell:not(.act-x,.sh-saved) #shell-home:not(.open) .sh-body{display:block;overflow:hidden;padding-bottom:0;padding-top:0}.shell #shell-home:not(.open) .rk-hd{padding-left:0;padding-right:0}.shell #shell-home:not(.open) :is(.rk-so,.rk-hd p,.rk-r~*,.sv){display:none}.shell #shell-home:not(.open) .rk-hd{margin:0}.shell #shell-home:not(.open) .rk h2{font-size:var(--t2);padding:4px 0}.shell #shell-home:not(.open) :is(.sh-more,.sh-kb){order:2}
   .shell #shell-home .sh-grab{position:relative}.shell #shell-home .sh-grab::after{content:"";position:absolute;inset:-22px 0 0}
   .shell .sh-card :is(p,li,.dm) a{padding:12px 0}.shell #shell-hint button{min-width:44px}
   .shell #shell-home .sh-body{flex:1;padding-bottom:14px;overscroll-behavior:contain}

@@ -2,6 +2,17 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/results.js, explore.js, stream_map*.html, docs/lib/streams/creek.js and labels.js). The Fish filters are buttons in the left panel again. Pictures: changelog/2026-12-28-panel-1108.jpg, -panel-card.jpg, -panel-375.jpg
+
+- 2026-12-28: the Fish filters are on/off buttons above the list, not menus over the map: trout, creeks (All, Proven, Stocked, Hidden), stream type, Public access, the Drive time menu and More filters. One click on, one off; the count, list, pins and lines follow at once. "Clear all" is beside the count. results.js mountBar(), sync(); still one shared state (map_state.js)
+- 2026-12-28: "Show on map" (Public land, Parking, Waterfalls) turns the same layers as the Layers panel on and off and never changes the list. Parking says "zoom in" while the map is too far out to draw it
+- 2026-12-28: nothing of the list floats over the map: "Search this area" is in the list's head, and the "Filtered creeks" label is gone. In a low window and on a phone the buttons scroll away with the list, and the count, Sort and Clear all stay
+- 2026-12-28: a creek row is its number, name, one line of facts and score. A second line shows only when there is something the red pin doesn't say (not confirmed, stocked, too warm and so on). Pointing at a row shows its numbered pin, also one hidden under another
+- 2026-12-28: a creek card starts with its number in the list, then score, drive and access side by side. "Back to list" gives back the filters, the place in the list and the map as it was, unless the map was moved by hand. Opening a creek no longer puts its name in the search box
+- 2026-12-28: on a phone the folded sheet has one row that swipes (trout, Proven, Stocked, Hidden, Public access); pulled up it has every row, and Results opens it full
+- 2026-12-28: faster: a stream type filter kept the map busy for up to 26 seconds, because the map read a 70,000 letter string for every creek. It reads pieces of 64 now, about 2 seconds. A card no longer waits for the whole map to finish loading
+- Test: node simpler-build/test.js
+
 Lexington only (map data in docs/lexington_va, the STOCKED_BEST line of stream_map*.html, stocking-build/README.md). No layout change
 
 - 2026-12-28: the wild scores now read the corrected stocking history too. They had been built just before that file was. 234 stretches change score and 54 species labels change, mostly around North River, Beaver Creek and East Hawksbill Creek; the formula is the same
