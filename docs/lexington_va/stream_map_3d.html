@@ -57,6 +57,7 @@
 <script src="../lib/streams/labels.js"></script>
 <script src="phone.js"></script>
 <script src="explore.js"></script>
+<script src="good_today.js"></script>
 <script src="map_state.js"></script>
 <script src="results.js"></script>
 <script src="../lib/streams/species.js"></script>
@@ -3022,7 +3023,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     // today, the warnings, why it ranks, then the rest, folded. A score of zero, or none, waits with the trout
     const kid = s => $$(":scope > " + s, pp), trout = secs.find(d => d && /^Trout/.test($("summary", d).textContent)) || sec("Trout", "", [make("tr")]);
     const fill = (d, ...e) => { $(":scope > div", d).prepend(...e); return d; }, by = i => secs[i];
-    const facts = make("dl", "sh-facts"), say = make("p", "sh-say"), law = make("div", "sh-warn"), now0 = mapAct.on ? flowNow(p.g) : make("div", "ft-now", p.g ? `<div class="glc" data-gauge-now="${esc(p.g)}"></div>` : `<p><b>Flow and water today:</b> unknown. No gauge reading here. Look before you wade.</p>`);
+    const facts = make("dl", "sh-facts"), say = make("p", "sh-say"), law = make("div", "sh-warn"), now0 = mapAct.on ? flowNow(p.g) : make("div", "ft-now", p.g ? `<div class="glc" data-gauge-now="${esc(p.g)}"></div>` : ``);
     fill(trout, ...$$(".sw-r", pp).filter((e, i) => !(p.w[i][1] > 0)), ...(ss > 0 ? [] : [scs]), ...$$(".sw-w,.sw-x", pp));
     const why1 = make("section", "sh-why", "<h3>Why it ranks</h3>"), badge1 = $(".ty-b", hd), rk = $(".sh-rank", hd);
     why1.append(...[badge1, ...kid(".sw"), ...kid(".sw-0"), ...kid(".sh-scs"), rk].filter(Boolean));
@@ -3034,7 +3035,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       const fold = make("details", "sh-sec ex-t", `<summary>Trout details<span class="v">scores, type, history</span></summary><div></div>`), spots = nearFalls(info.lngLat, p.n);
       fill(fold, why1, by(1) || "", by(2) || "", best1, trout, ...kid(".cr-t"), ...kid(".cr-h"));
       pp.prepend(...[hd, say, way, spots, now0, law, ...kid(".sh-warn"), ...kid(".cr-a"), by(0), there, by(5), fold, ...secs.slice(7), more].filter(Boolean));
-    } else pp.prepend(hd, say, facts, way, now0, law, ...kid(".sh-warn"), why1, ...kid(".cr-a"), ...tail, more);
+    } else pp.prepend(hd, say, facts, way, now0, goodToday.box(p), law, ...kid(".sh-warn"), why1, ...kid(".cr-a"), ...tail, more);
     // Directions only where someone may fish: to the parking checked by hand, else to the mapped trailhead. Private or unknown
     // water gets none; where the walk in or the banks need a yes first, they wait inside the access, under its warning
     const settle = () => {

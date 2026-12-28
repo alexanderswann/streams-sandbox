@@ -2,6 +2,13 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/good_today.js, results.js and three lines of stream_map*.html; good-today-build/). "Good today?". Okayed by Alexander, topic 13. Phone: changelog/2026-12-28-good-today.jpg
+
+- 2026-12-28: a creek's card says whether today's flow and water temperature suit trout, from the live gauge on that stretch, with the reading, its time and the reason. It warns when the water is too warm to fish responsibly (above 68°F) and when it is high. It is not a trout score and never calls a creek safe. The limits are linked on the card (Virginia DWR, Maryland DNR, Michigan DNR, USGS)
+- 2026-12-28: no gauge on the stretch, a reading older than 3 hours, no water temperature, or no usual flow for the date: "Unknown". A reading is never borrowed from another creek
+- 2026-12-28: "Good today" is a choice in Sort (sort=today in a link). It lists only creeks with their own live gauge
+- Test: node good-today-build/test.js
+
 Lexington only (docs/lexington_va/stream_map*.html, phone.js, results.js). Smaller numbers on the map. Phone: changelog/2026-12-28-small-numbers-375.jpg
 
 - 2026-12-28: the numbered pins are smaller: 21 px on the map (they were 30), 26 px in the list (they were 32). The tap area on a phone stays 44 px. The open creek's pin is 34 px, so it stands out. The first-visit "Tap any creek" note no longer covers pins in Fish
