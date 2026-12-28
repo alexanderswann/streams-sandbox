@@ -3,7 +3,8 @@
 // sort says which one is shown. The filters are streamFilter's (map_filter.js in the page), the words about a spot
 // find_trout.js's and big_trout.js's.
 //   fishList.init(o)      o: {M, home, side, narrow, setSheet, ic, toast, col(v), openFilters, openSpot(ll, id), popped()}
-//   fishList.verdict(id, p), access(id, p)   the card's sentence, and "public", "part", "permit", "point", "private" or "unknown"
+//   fishList.verdict(id, p)   the card's sentence
+//   fishList.access(id, p)    who may fish a stretch, the one answer every part of the page uses: see answer() below
 //   fishList.ids()        the creeks in the list now, by number: the map never hides one of them
 (function () {
   "use strict";
@@ -15,11 +16,28 @@
   // who may fish a stretch: what was checked by hand first (Big Trout, then Find my trout), then the land layer
   // (creek_facts.js: twentieths of the stretch open and private, and whether an access site is near)
   function access(id, pa, f, b, C) {
+    if (f && f.c === "L" && !(b && !OPEN.has(b.acc))) return "permit";
     if (b && b.acc !== "public") return b.acc;
-    if (!b && f && f.c !== "P") return f.c === "L" ? "permit" : "point";
+    if (!b && f && f.c !== "P") return "point";
     if (!C) return b || pa === 1 ? "public" : "unknown";
     const at = i => C.acc.charCodeAt(i) - 48, o = at(id * 3);      // (a public stretch says "partly" where its banks are only partly open, as its card does)
-    return b ? o && o < 20 ? "part" : "public" : o >= 20 ? "public" : o ? "part" : C.near[id] ? "point" : at(id * 3 + 1) >= 10 ? "private" : "unknown";
+    return o >= 20 ? "public" : b || o ? "part" : C.near[id] ? "point" : at(id * 3 + 1) >= 10 ? "private" : "unknown";
+  }
+  // the same with its words. a: as above; clash: the hand-checked record and the land record disagree, so both are told and
+  // neither is picked; walk: the mapped walk in crosses land that isn't public; warn: true unless it is all plainly public
+  function answer(id, pa, f, b, C) {
+    const a = access(id, pa, f, b, C), open = OPEN.has(a), list = l => l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " and " + l.at(-1);
+    if (!C) return {a, short: "Loading", more: "", label: "Access still loading", clash: false, walk: false, warn: true, note: "The land record isn't in yet. Treat this water as private until it is."};
+    const at = i => C.acc.charCodeAt(id * 3 + i) - 48, o = at(0), near = C.near[id], walk = open && !!(at(2) & 1), land = o >= 20 ? "public" : o ? "part" : near ? "point" : "none";
+    const H = b && b.acc !== "public" ? b.acc : f && f.c !== "P" ? (f.c === "L" ? "permit" : "point") : b || f ? "public" : "", u = (b && b.u) || (f && f.u) || "", at_ = u ? ": " + u : "", permit = !!f && f.c === "L" || H === "permit";
+    const clash = H === "public" ? !o : H === "part" ? land !== "part" : H === "permit" || (H === "point" ? land !== "point" : !!H && land !== "none"), pub = near && list(near);
+    const says = {public: "Land records show public land on both banks.", part: `Land records show about ${o * 5}% of the banks as public.`, point: `Land records show no public land on the banks, only the access point ${pub}.`, none: `Land records show no public land on ${H === "part" && !permit ? "the rest" : "this stretch"}.`}[land];
+    const note = clash ? {public: `Recorded as open${at_}. ${says} Ask first.`, part: `Part is recorded as open${at_}${permit ? ", with the free state landowner permit" : ""}. ${says} Ask first.`, permit: `Private land, open only with the free state landowner permit${at_}. ${says} Get the permit first.`,
+        point: `Recorded as open only at the public access point${at_}. ${says} Stay at the access point unless an owner says yes.`, private: `Recorded as private or closed. ${says} Treat it as private and ask first.`, unknown: `One check couldn't tell who owns the banks. ${says} Treat it as private and ask first.`}[H]
+      : a === "public" ? `Land records show public land on both banks${at_}. Check before you go.` : a === "part" ? `About ${o * 5}% of the banks are recorded as public${at_}. The rest is private or unknown. Ask before you leave the public land.`
+      : a === "point" ? `Public only at ${pub || u || "the access point"}. Permission needed away from it.` : (a === "unknown" ? "Nobody has confirmed who may fish here. " : "") + "Permission needed: no open public land is recorded along this stretch.";
+    return {a, clash, walk, warn: a !== "public" || clash || walk, short: walk && a === "public" ? "Public banks" : ACC[a], more: clash ? "records differ" : walk && a === "public" ? "way in unclear" : "",
+      get label() { return this.short + (this.more ? ", " + this.more : ""); }, note: note + (walk ? " Permission needed for the way in: the mapped walk crosses land that isn't listed as public." : "")};
   }
   // names.js's creeks, each with the stretches to choose from: its best ones, and those Find my trout and Big Trout checked
   function creeks(E, I, F, B, C, G) {
@@ -49,7 +67,7 @@
     (G || []).forEach(([g, id, x, y, n]) => { if (!I[id]) return; const had = byId.has(id); put({id, n}, [x, y]); const c = byId.get(id); c.g = g; if (!had) c.only = true; });
     out.forEach(k => k.c.forEach(c => {
       const p = I[c.id].properties;
-      c.a = access(c.id, p.pa, c.f, c.b, C);
+      c.a = access(c.id, p.pa, c.f, c.b, C); c.say = () => answer(c.id, p.pa, c.f, c.b, C);
       // the filter's "Public access" goes by the same answer as the row; the type is set here, or a list made before the page fills it in would let every type through
       c.p = Object.create(p, {pa: {value: OPEN.has(c.a) ? 1 : 0}, ...(C ? {ty: {value: C.type[c.id] || "U"}} : {})});
     }));
@@ -86,7 +104,7 @@
         if (box && !box(c.ll) || no.some(n => n.id === c.id || n.why === "access" && c.f && n.n === c.f.n && n.u === c.f.u)) return;
         if (today ? !c.g : c.only) return;
         const x = fit(c, s, sort, t); if (!x) return;
-        if (today) x.a = t.today(c.g);
+        if (today) x.a = t.today(c.g, c);
         x.o = (s.kind === "hidden" ? x.h * x.v / 100 : x.v) - (c.f && no.length ? t.penalty(c.f, no) : 0);
         if (!top || order(x, top) < 0) top = x;
       });
@@ -95,9 +113,9 @@
     return out.sort(order);
   }
   // does a card give Directions? "go", "ask" (they wait inside the access, under its warning) or "no": private, unknown, or
-  // no land record. a: creek.access's answer; pk: the parking checked by hand
-  const way = (who, a, pk) => !a || !OPEN.has(who) ? "no" : pk || who !== "point" && !a.walk ? "go" : "ask";
-  if (typeof document === "undefined") { module.exports = {access, creeks, fit, rank, way, OPEN}; return; }
+  // no land record. a: its answer(); pk: the parking checked by hand
+  const way = (who, a, pk) => !a || !OPEN.has(who) ? "no" : pk || who !== "point" && !a.walk && !a.clash ? "go" : "ask";
+  if (typeof document === "undefined") { module.exports = {access, answer, creeks, fit, rank, way, OPEN}; return; }
 
   // ---- words
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -105,6 +123,7 @@
   const three = s => s.sp in FISH ? s.sp : "";
   function heading(n, s) {
     const f = three(s), big = sort === "big", c = n === 1 ? "creek" : "creeks";
+    if (sort === "today") return `${rows.some(x => x.a.k === "good") ? "Water now at" : "Nothing rates good right now:"} ${n} ${f ? f + " trout " : ""}${c} with a live gauge${s.dr ? `, within ${mins(s.dr)}` : ""}${s.pa ? ", with public access" : ""}${area ? ", in this area" : ""}`;      // never "creeks for wild trout": some are not for today
     const what = s.kind === "hidden" ? `quiet ${n === 1 ? "spot" : "spots"} for ${big ? "a big " + (f || "trout") : `wild ${f ? f + " " : ""}trout`}` : big ? `${c} that could hold a big ${f || "brown or rainbow"}`
       : s.kind === "stocked" || s.score === "s" ? `${c} stocked with ${f ? f + " " : ""}trout` : s.kind === "proven" || s.cf === "c" ? `${c} with confirmed wild ${f ? f + " " : ""}trout`
       : s.score === "b" && !s.kind ? `${c} for ${f ? f + " " : ""}trout, wild or stocked` : `${c} for wild ${f ? f + " " : ""}trout`;
@@ -117,7 +136,7 @@
   const plain = (x, s) => fishy() && sort !== "today" && x.w === "w" && x.l === "c" && s.kind !== "hidden" && !warm(x.c);      // a red pin and nothing to add
   function reason(x, s) {
     const f = three(s) || wildSp.NAME[wildSp.best(x.c.p)] || "", fs = f ? f + "s" : "trout";
-    if (sort === "today") return `${x.a.t}: ${x.a.read || "no reading"}`;
+    if (sort === "today") return `${x.a.t}${x.a.tag ? ". " + x.a.tag : ""}: ${x.a.read || "no reading"}`;
     if (warm(x.c)) return "Likely 68°F or warmer now: don't fish it";
     if (s.kind === "hidden") return `Hidden ${x.h} of 100, ${mins(Math.max(1, x.walk))} walk`;
     if (x.w === "g") return `${SPOT[x.c.b.t]} spot, ${x.c.b.c.toLowerCase()} confidence`;
@@ -128,7 +147,7 @@
   // ---- the page's side
   let O = null, M = null, box = null, bar = null, E = null, I = null, all = [], full = false, sort = "best", area = null, count = MORE, rows = [], memo = "", pins = [], lit = null, failed = false, moved = false;
   const F = () => window.streamFilter, T = () => window.findTrout, st = () => F().state();
-  const tools = () => ({pass: p => F().pass(p, true), stock: F().stock, hidden: T().hidden, penalty: T().penalty, today: goodToday.of});
+  const tools = () => ({pass: p => F().pass(p, true), stock: F().stock, hidden: T().hidden, penalty: T().penalty, today: (g, c) => goodToday.row(g, c.say().warn, T().nest(c.f, c.p))});
   // (the Big Trout score has no label of its own: the fish chosen picks the score there, and hides nothing)
   const listed = (s = st()) => { const go = () => rank(all, s, sort, tools(), T().no(), area && (ll => area.contains(ll))); return sort === "big" ? F().trial({sp: "", kd: "", rec: false}, go) : go(); };
   function now() {
@@ -158,6 +177,7 @@
       try { return {...a, n: F().trial(a.off || {}, () => listed()).length}; } finally { area = was; }
     }).filter(a => a.n).sort((a, b) => b.n - a.n)[0];
   }
+  const group = x => goodToday.GROUP[x.a.k];
   function draw() {
     if (!box) return;
     if (failed) { box.innerHTML = `<div class="rk-none" role="alert">The creek list didn't load. Check your connection.<br><button type="button" class="sh-chip rk-again">Try again</button></div>`; pin([]); return; }
@@ -167,11 +187,11 @@
     const s = st(), xs = shown(), n = rows.length, no = T().no().length, f = three(s), bigs = f === "rainbow" ? "rainbows" : f === "brown" ? "browns" : "trout", w = sort === "big" && window.bigTrout ? bigTrout.warn() : "", l = n ? null : loosen();
     const at = document.activeElement && document.activeElement.id === "rk-sort";
     box.innerHTML = `<div class="rk-hd"><div class="rk-h"><h2 role="status">${esc(n ? heading(n, s) : "No creek fits every filter")}</h2>${F().active().length ? `<button type="button" class="rk-t" data-do="clear">Clear all</button>` : ""}</div>` +
-      `<div class="rk-so"><label for="rk-sort">Sort</label><select id="rk-sort">${[["best", "Best match"], ["big", `Biggest ${bigs}`], ["close", "Closest"], ["today", "Good today"]].map(([k, t]) => `<option value="${k}"${k === sort ? " selected" : ""}>${t}</option>`).join("")}</select>` +
+      `<div class="rk-so"><label for="rk-sort">Sort</label><select id="rk-sort">${[["best", "Best match"], ["big", `Biggest ${bigs}`], ["close", "Closest"], ["today", "Conditions today"]].map(([k, t]) => `<option value="${k}"${k === sort ? " selected" : ""}>${t}</option>`).join("")}</select>` +
       (sort === "big" ? `<button type="button" class="rk-t" data-do="best">Turn off</button>` : "") + (area ? `<button type="button" class="rk-t" data-do="whole">Whole map</button>` : "") + `<button type="button" class="rk-t" data-do="here"${moved ? "" : " hidden"}>Search this area</button></div>` +
       (n ? `<p>${xs.some(x => plain(x, s)) ? `Red pin: wild ${f ? f + "s" : "trout"} confirmed. ` : ""}Score: ${esc(scoreName(s))}. ${s.kind === "hidden" && sort !== "close" && sort !== "today" ? "Order: hidden score × this score. " : ""}Check access before you go.</p>` : "") + (sort === "today" ? `<p>By the flow and water temperature now, not by score. Only creeks with their own live gauge are listed. For every other creek, today is unknown.</p>` : "") + (w ? `<p class="rk-w">${esc(w)}</p>` : "") +
       (no ? `<p>Changed by ${no} “Not for me” ${no === 1 ? "answer" : "answers"}. <button type="button" class="rk-t" data-do="yes">Clear</button></p>` : "") + `</div>` +
-      (n ? xs.map((x, i) => row(x, i, s)).join("") : `<div class="rk-none">${l ? `<button type="button" class="sh-chip on" data-do="loosen">${esc(l.t)}: ${l.n.toLocaleString("en-US")} ${l.n === 1 ? "creek" : "creeks"}</button>` : sort === "big" && f === "brook" ? "The Big Trout score covers browns and rainbows only." : "No one filter opens it up. Clear a few."}</div>`) +
+      (n ? xs.map((x, i) => (sort === "today" && (!i || group(x) !== group(xs[i - 1])) ? `<h3 class="rk-g">${group(x)}</h3>` : "") + row(x, i, s)).join("") : `<div class="rk-none">${l ? `<button type="button" class="sh-chip on" data-do="loosen">${esc(l.t)}: ${l.n.toLocaleString("en-US")} ${l.n === 1 ? "creek" : "creeks"}</button>` : sort === "big" && f === "brook" ? "The Big Trout score covers browns and rainbows only." : "No one filter opens it up. Clear a few."}</div>`) +
       (n > xs.length ? `<button type="button" class="sh-chip rk-more" data-do="more">Show ${Math.min(MORE, n - xs.length)} more</button>` : "");
     box._l = l;
     if (at) document.getElementById("rk-sort").focus({preventScroll: true});
@@ -180,22 +200,21 @@
   const typeTag = id => { const k = creek.ready() ? creek.type(id) : "", t = k && creek.TYPES.find(x => x[0] === k); return t ? ` · <span class="ty-t">${creek.icon(k)}${t[1].replace("-influenced", "")}</span>` : ""; };      // short, as in the filter; the card has the full words
   // the card's sentence: the fish asked for (else its best one), who may fish it, the drive
   const WILD = {c: f => `Proven wild ${f}`, m: f => `Wild ${f}, origin unknown`, l: f => `Wild ${f} likely, not confirmed`, p: f => `Wild ${f} possible, not confirmed`, u: f => `Wild ${f} unlikely`, k: () => "In a lake, so not scored"};
-  const WHO = {public: "Public access", part: "Partly public", permit: "Permit required", point: "Public only at the access point", private: "Private", unknown: "Access unknown"};
-  const who = (id, p) => { const c = fishList.find(id); return c ? c.a : access(id, p.pa, null, null, window.CREEK_FACTS); };
+  const who = (id, p) => { const c = fishList.find(id); return c ? c.say() : answer(id, p.pa, null, null, window.CREEK_FACTS); };
   function verdict(id, p) {
     const f = three(st()) || wildSp.NAME[wildSp.best(p)], l = three(st()) ? (p.w3 || "nnn")[FISH[f]] : p.wl, d = p.dm ?? (all.length && I[id] ? I[id].properties.dm : null);
     const a = who(id, p), fish = [(WILD[l] || (f => `Not enough data on wild ${f}`))(f ? f + "s" : "trout"), p.ss > 0 && "Stocked"];
-    if (fishy()) return [...fish, a !== "public" && WHO[a]].filter(Boolean).join(". ") + ".";      // (the score, the drive and the access stand under it: facts)
-    return [...(mapAct.on ? [] : fish), WHO[a], d == null ? "Drive unknown" : `${mins(d)} drive`].filter(Boolean).join(". ") + ".";
+    if (fishy()) return [...fish, a.warn && a.label].filter(Boolean).join(". ") + ".";      // (the score, the drive and the access stand under it: facts)
+    return [...(mapAct.on ? [] : fish), a.a === "public" && !a.warn ? "Public access" : a.label, d == null ? "Drive unknown" : `${mins(d)} drive`].filter(Boolean).join(". ") + ".";
   }
   // under it, three facts, each with its name: the score the list shows, the drive, who may fish. n: its number in the list
   function facts(id, p) {
     const s = st(), i = now().findIndex(x => x.c.id === id), x = rows[i], f = three(s), l = f ? (p.w3 || "nnn")[FISH[f]] : p.wl || "n", d = p.dm ?? (all.length && I[id] ? I[id].properties.dm : null);
-    const B = bigNow(), v = B ? B.m.get(id) ?? "Not rated" : x ? x.v : "cmlp".includes(l) ? Math.round((f ? p["s" + "BNR"[FISH[f]]] : p.fs) || 0) : 0, w = B ? "g" : x ? x.w : "w";
-    return {n: i >= 0 && i < count ? i + 1 : 0, pin: x ? pinOf(x, s) : "", list: [[v || "None", w === "g" ? "Big trout score" : w === "s" ? "Stocked score" : `Wild ${f || "trout"} score`], [d == null ? "Unknown" : mins(d), "Drive"], [who(id, p) === "unknown" ? "Unknown" : ACC[who(id, p)], "Access"]]};
+    const B = bigNow(), v = B ? B.m.get(id) ?? "Not rated" : x ? x.v : "cmlp".includes(l) ? Math.round((f ? p["s" + "BNR"[FISH[f]]] : p.fs) || 0) : 0, w = B ? "g" : x ? x.w : "w", a = who(id, p);
+    return {n: i >= 0 && i < count ? i + 1 : 0, pin: x ? pinOf(x, s) : "", list: [[v || "None", w === "g" ? "Big trout score" : w === "s" ? "Stocked score" : `Wild ${f || "trout"} score`], [d == null ? "Unknown" : mins(d), "Drive"], [a.a === "unknown" ? "Unknown" : a.short, "Access" + (a.more ? ", " + a.more : "")]]};
   }
   const row = (x, i, s) => `<button type="button" class="rk-r" data-i="${i}" data-id="${x.c.id}"><span class="rk-pin ${pinOf(x, s)}">${i + 1}</span><span><b>${esc(name(x))}</b>` +
-    `<small>${x.d < 999 ? mins(x.d) : "Drive unknown"} · <span class="${OPEN.has(x.c.a) ? "" : "rk-no"}">${ACC[x.c.a]}</span>${typeTag(x.c.id)}</small>${plain(x, s) ? "" : `<small${sort === "today" ? ` style="white-space:normal"` : ""}>${esc(reason(x, s))}</small>`}</span>` +
+    `<small>${x.d < 999 ? mins(x.d) : "Drive unknown"} · <span class="${OPEN.has(x.c.a) ? "" : "rk-no"}">${esc(x.c.say().label)}</span>${typeTag(x.c.id)}</small>${plain(x, s) ? "" : `<small${sort === "today" ? ` style="white-space:normal;display:block"` : ""}>${esc(reason(x, s))}</small>`}</span>` +
     `<span class="rk-s" style="border-color:${O.col(x.v)}" aria-label="Score ${x.v} of 100">${x.v}</span></button>`;
 
   // ---- the pins, one a row; where two would overlap the better one shows
@@ -316,7 +335,7 @@
 .rk-hd h2{margin:0;font-size:var(--t3);font-weight:600;line-height:1.25;color:var(--ink)}.rk-hd p{margin:4px 0 0;font-size:var(--t1);line-height:1.35}.rk-so{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:var(--t1)}
 .shell .rk-so select{height:32px;border:1px solid #9fb0a8;border-radius:var(--r1);background:#fff;color:var(--ink);font:600 var(--t1) Overpass,system-ui,sans-serif;padding:0 6px}
 .shell .rk-t{border:0;background:none;padding:4px 2px;color:var(--river);font:600 var(--t1) Overpass,system-ui,sans-serif;text-decoration:underline;cursor:pointer}.shell .rk-hd .rk-w{padding:6px 10px;border-radius:var(--r1);background:#fff3d6;color:#5c3a00}
-.rk-no{color:#a3260f;font-weight:600}.rk-pin.shut{border-style:dashed}.rk-r.hv{background:#f2f5ea}.rk-m.hv .rk-pin{transform:scale(1.4)}.rk-m[hidden]:not(.hv){display:none}.rk-m.hv{z-index:3}.shell .rk-more{margin:10px 0 14px;justify-content:center;width:100%}
+.shell .rk-g{margin:12px 0 2px;font-size:var(--t2);font-weight:600;color:var(--ink)}.rk-no{color:#a3260f;font-weight:600}.rk-pin.shut{border-style:dashed}.rk-r.hv{background:#f2f5ea}.rk-m.hv .rk-pin{transform:scale(1.4)}.rk-m[hidden]:not(.hv){display:none}.rk-m.hv{z-index:3}.shell .rk-more{margin:10px 0 14px;justify-content:center;width:100%}
 .rk .rk-r small{font-size:var(--t1);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 14px}.fm label{font-size:var(--t1);color:var(--soft);min-width:0}.fm p{grid-column:1/-1;margin:4px 0 0;font-size:var(--t1);color:var(--soft)}
 .shell .fm select{display:block;width:100%;min-height:40px;border:1px solid #9fb0a8;border-radius:var(--r1);background:#fff;color:var(--ink);font:var(--t2) Overpass,system-ui,sans-serif;padding:0 8px}

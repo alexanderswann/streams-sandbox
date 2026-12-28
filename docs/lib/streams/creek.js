@@ -111,7 +111,7 @@
       const k = type(id), t = T[k], c = CONF[F.conf[id]], a = access(id, p);
       Y.innerHTML = `<details class="cr-d"><summary><i style="background:${t[2]}"></i><span>${title(id)}${c ? " · " + c : ""}</span></summary><ul>${evidence(id, p).map(x => `<li>${x}</li>`).join("")}</ul>` +
         (t[3] ? `<p><b>How this type fishes:</b> ${t[3]} <span class="dm">A general guide. It doesn't mean big browns are recorded here.</span></p>` : "") + `</details>`;
-      A.innerHTML = `<details class="cr-d"><summary><i class="cr-${a.need ? "ask" : "ok"}"></i><span>${a.head}</span></summary><ul>${a.say.map(x => `<li>${x}</li>`).join("")}</ul>` +
+      A.innerHTML = `<details class="cr-d"><summary><i class="cr-${a.need ? "ask" : "ok"}"></i><span>${a.head}</span></summary><p class="cr-n"></p><b>The land records in detail</b><ul>${a.say.map(x => `<li>${x}</li>`).join("")}</ul>` +
         `<button type="button" class="prop-b" data-c="list">List the parcels along this stretch</button><div class="cr-l"></div></details>`;
       past().then(() => { const o = story(id); H_.innerHTML = `<details class="cr-d"><summary><i class="cr-hi"></i><span>History: ${o.head}</span></summary>${o.out}</details>`; },
         () => { H_.innerHTML = `<div class="dm">The fish history didn't load.</div>`; });

@@ -72,3 +72,22 @@ assert.equal(share("37,-79,8&trout=brown", "38,-80,9"), "37,-79,8");
 { const c = (id, fs) => ({id, ll: [0, 0], a: "public", f: {wl: "l", w: 9, h: id}, p: {wl: "l", w3: "nnn", fs, dm: 9}}), k = x => ({n: String(x.id), i: 1, c: [x]});
   const t = {pass: () => true, stock: () => 0, hidden: f => f.h, penalty: () => 0};
   assert.deepEqual(R.rank([k(c(100, 20)), k(c(97, 85)), k(c(70, 93))], {sp: "", kind: "hidden"}, "best", t, []).map(x => x.c.id), [97, 70, 100]); }
+// one access answer (phase 1 of "big, hidden wild browns"): for every stretch the list can show, no two sentences that contradict each other,
+// and a disagreement between the hand-checked and the land record never reads as simply "Public"
+{ const load = f => (0, eval)(zlib.gunzipSync(fs.readFileSync(`${MAP}/${f}.js.gz`)).toString()); ["index", "names", "creek_facts"].forEach(load);
+  const X = STREAMS_INDEX, IX = X.mi.map((_, i) => ({properties: {pa: X.pa[i]}})), all = R.creeks(STREAMS_NAMES.e, IX, FIND, BIG, CREEK_FACTS, []), seen = {}, bit = (id, k) => CREEK_FACTS.acc.charCodeAt(id * 3 + k) - 48;
+  let n = 0, clash = 0, walk = 0;
+  all.forEach(k => k.c.forEach(c => { const a = c.say(), o = bit(c.id, 0), closed = !R.OPEN.has(a.a); n++; clash += a.clash; walk += a.walk;
+    assert.equal(a.a, c.a); assert.equal(seen[c.id] ??= a.label + a.note, a.label + a.note, "two answers for " + c.id);
+    assert(a.warn || a.a === "public" && o >= 20 && !a.walk && !a.clash, "no warning at " + c.id);
+    if (a.clash) assert(/records differ/.test(a.label) && /Land records show/.test(a.note) && /[Aa]sk|Get the permit|Stay at/.test(a.note), a.note);
+    if (a.walk) assert(/Permission needed for the way in/.test(a.note)); if (a.warn) assert.notEqual(a.label, "Public");
+    if (/no open public land is recorded/.test(a.note)) assert(closed && !o && !/Part is|Recorded as open|\d% of the banks/.test(a.note), a.note);
+    if (closed) assert(/Permission needed|ask first/.test(a.note), a.note);
+    if (c.f && c.f.c === "L" || c.b && c.b.acc === "permit") assert(/permit/.test(a.note));
+    assert.equal(c.p.pa, closed ? 0 : 1); }));
+  assert(n > 9000 && clash >= 30 && walk > 100);
+  const b = all.flatMap(k => k.c).find(c => c.id === 63044).say(); assert.equal(b.note, "Part is recorded as open: Buffalo Creek, with the free state landowner permit. Land records show no public land on this stretch. Ask first.");
+  assert.equal(R.answer(1, 1, null, null, null).warn, true);      // before the land record is in, nothing is called public
+  assert.equal(R.way("part", {walk: false, clash: true}), "ask");
+  console.log("access ok:", n, "stretches,", clash, "disagree,", walk, "with a private walk in"); }

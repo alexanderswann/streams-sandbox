@@ -57,10 +57,9 @@
   const name = r => window.riverSection ? riverSection.name(r.id, r.n) : r.n;
   const day = s => new Date(s + "T12:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"});
   const clock = t => new Date(t).toLocaleString("en-US", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
-  const access = r => ({
-    P: `Likely public, check before you go. The map's land records show ${esc(r.u)} as open. ` + (/National Forest/.test(r.u) ? "You need a fishing license, and usually a National Forest Permit. " : /State Forest/.test(r.u) ? "You need a fishing license and a State Forest Use Permit. " : "Check the site's own rules. ") + ext(LIC, "Licenses"),
-    L: `Private land, open only with the free state landowner permit. Get it before you fish. ${ext(PERMIT, "Get the permit")}`,
-    A: `Fish only at the public access point and stay off the banks beyond it. ${ext(JR, "Jackson River access")}`})[r.c];
+  const access = r => { const a = fishList.access(r.id, {}); return esc(a.note) + " " + ({
+    P: (/National Forest/.test(r.u) ? "You need a fishing license, and usually a National Forest Permit. " : /State Forest/.test(r.u) ? "You need a fishing license and a State Forest Use Permit. " : "Check the site's own rules. ") + ext(LIC, "Licenses"),
+    L: ext(PERMIT, "Get the permit"), A: ext(JR, "Jackson River access")})[r.c]; };
   const kinds = r => and([..."bnr"].filter(k => (r.pv || "").includes(k)).map(k => ({b: "brook", n: "brown", r: "rainbow"}[k])));
   const record = r => r.pv ? `State listings, surveys or stocking plans name ${kinds(r)} trout on this stretch` : r.wl === "c" ? "A state listing or survey confirms wild trout on this stretch" : "No state listing or survey names trout on this stretch";
   const pressure = x => x.h >= 80 ? "light" : x.h >= HIDDEN ? "probably light" : x.r.sk || x.r.rp > 4 ? "probably busy" : "unknown";
@@ -68,10 +67,14 @@
   const reports = r => r.rp ? `${r.rp} ${r.rp === 1 ? "stretch" : "stretches"} of this creek with a dated public trout report` : "no dated public trout report on this creek";
   const unknown = x => [fishNow() !== "any" && "how big the fish are", !x.pr && `whether ${FISH[fishNow()].w} are here`, "how deep the pools are", !x.r.g && "today's exact flow and water temperature: no gauge on this creek", "how many people fish it"].filter(Boolean);
   const inRun = (h, a, b) => a <= b ? h >= a && h <= b : h >= a || h <= b;
+  // the trout that may be nesting on a stretch now, in words, or "": its own nesting dates, else browns October to December and rainbows February to April
+  function nest(r, p) {
+    const now = new Date(), h = half(now), m = now.getMonth(), sp = ((r && r.eg) || []).filter(e => inRun(h, e[1], e[2]) && /brown|brook|rainbow/.test(e[0])).map(e => e[0]), w = p.w3 || "nnn";
+    return sp.length ? cap(and(sp)) + " trout" : m >= 9 && "cml".includes(w[1]) ? "Brown trout" : m >= 1 && m <= 3 && "cml".includes(w[2]) ? "Rainbow trout" : r && m >= 10 ? "Trout" : "";
+  }
   function warns(r) {
-    const now = new Date(), h = half(now), m = now.getMonth(), out = [], sp = (r.eg || []).filter(e => inRun(h, e[1], e[2]) && /brown|brook|rainbow/.test(e[0])).map(e => e[0]);
+    const out = [];
     if (Math.max(...r.T) >= 68) out.push("Summer water here can pass 68°F. Bring a thermometer and stop at 68.");
-    if (sp.length || m === 10 || m === 11) out.push(`${sp.length ? cap(and(sp)) + " trout" : "Trout"} may be nesting, or have eggs in the gravel. Don't fish to trout on nests, and don't wade on clean, pale gravel.`);
     if (r.f) out.push("Rocks by a waterfall are slick. Keep back from the edge.");
     return out;
   }
@@ -121,7 +124,7 @@
     });
     const near = like(FIND, r, fish, noes(), new Date());
     if (near.length) d.querySelector(".like").innerHTML = `<h4>More like this</h4>` + near.map(q => `<button type="button" class="t" data-a="like" data-id="${q.r.id}">${esc(name(q.r))}, ${q.r.dr} min drive</button>`).join("");
-    live(my, r, half(new Date()), w);
+    live(my, r, half(new Date()), w, more.tell);
     return [w, d];
   }
 
@@ -142,7 +145,7 @@
   // the water temperature in words, the same wherever the card says it. w: the gauge's [°F, time], T: the usual by half-month
   const water = (w, T) => w ? `${Math.round(w[0])}°F. <span class="dm">Read ${clock(w[1])}.</span>` : T ? `about ${T[half(new Date())]}°F is usual for now. <span class="dm">Estimated from the season, not read today.</span>` : "unknown.";
   let nowRead = null;      // the open spot's own-gauge reading, for the log
-  async function live(my, r, h, d) {
+  async function live(my, r, h, d, tell) {
     nowRead = null; const id = r.g || (r.pg && r.pg[0]), G = window.gaugeLive, own = !!r.g; let c = null, up = null;
     if (id && G) { [, up] = await Promise.all([Promise.race([G.refresh([id]).catch(e => console.warn("gauge", e)), new Promise(ok => setTimeout(ok, 8000))]), /^\d+$/.test(id) ? change(id) : null]); c = G.cur(id); }
     if (my !== seq) return;
@@ -150,10 +153,8 @@
     const st = !q ? null : c.src === "map" ? c.st : c.P ? G._rel(q[0], c.P) : null, high = /above normal/.test(st || ""), out = [], hot = w ? w[0] >= 68 : r.T[h] >= 68;
     if (own) nowRead = {flow: q && q[0], temp: w && w[0]};
     const from = own ? "the gauge on this creek" : `the ${esc(r.pg ? r.pg[1] : "")} gauge ${r.pg ? r.pg[2] : ""} mi away, a different creek of a similar kind (estimated)`;
-    // safety comes first, whatever the fishing might be like
-    if (hot) out.push(`<p class="w r"><b>Too warm.</b> The water is ${w ? "" : "estimated at "}${Math.round(w ? w[0] : r.T[h])}°F. Don't fish for trout at 68°F or warmer.</p>`);
-    if (high) out.push(`<p class="w r"><b>High water.</b> Don't wade. The flow is ${esc(st)}, by ${from}.</p>`);
-    if (up != null && up >= .2) out.push(`<p class="w${high ? "" : " r"}"><b>Rising.</b> Up about ${Math.round(up * 100)}% in 6 hours, by ${from}. ${high ? "" : "Don't wade, and keep a way out. "}Rising water is often stained, which can get big trout feeding. Nobody measures the stain here. Fish only from a safe bank, or wait for it to drop.</p>`);
+    // the warnings stand in the one verdict at the card's top (good_today.js)
+    tell({ft: {high, hot, up: up != null && up >= .2 ? Math.round(up * 100) : 0, deg: Math.round(w ? w[0] : r.T[h]), read: !!w, own, name: r.pg ? r.pg[1] : "", mi: r.pg ? r.pg[2] : ""}});
     out.push(q ? `<p><b>Flow:</b> ${own ? `${q[0] < 10 ? +q[0].toFixed(1) : num(q[0])} cfs, ` : ""}${esc(st || "no history to compare with")}${/normal/.test(st || "") ? " for the date" : ""}${up == null ? "" : up >= .2 ? ", rising" : up <= -.15 ? ", dropping" : ", steady"}. <span class="dm">By ${from}, read ${clock(q[1])}.</span></p>`
       : `<p><b>Flow:</b> unknown.${id ? " No fresh gauge reading." : ""} Look before you wade.</p>`);
     out.push(`<p><b>Water:</b> ${water(w, r.T)}</p>`);
@@ -216,7 +217,7 @@ ${l.map((x, i) => `<div class="lg"><div><b>${esc(x.place)}</b><br>${day(x.date)}
   let tab = null;
   // the Log tab stands beside Map, Find and Saved; those three close it
   function tabSync() { if (!tab) return; const on = !!P && !P.hidden; tab.setAttribute("aria-current", on); if (on) tab.parentNode.querySelectorAll("button").forEach(b => b !== tab && b.setAttribute("aria-current", "false")); else if (mapShell.tabSync) mapShell.tabSync(); }
-  window.findTrout = {water,
+  window.findTrout = {water, nest,
     init() {
       const nav = document.getElementById("shell-tabs"), st = document.createElement("style"); st.textContent = phoneMap.media(CSS); document.head.appendChild(st);
       if (!nav) return;

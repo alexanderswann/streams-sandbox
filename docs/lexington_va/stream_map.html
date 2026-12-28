@@ -3029,6 +3029,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     fill(trout, ...$$(".sw-r", pp).filter((e, i) => !(p.w[i][1] > 0)), ...(ss > 0 ? [] : [scs]), ...$$(".sw-w,.sw-x", pp));
     const why1 = make("section", "sh-why", "<h3>Why it ranks</h3>"), badge1 = $(".ty-b", hd), rk = $(".sh-rank", hd);
     why1.append(...[badge1, ...kid(".sw"), ...kid(".sw-0"), ...kid(".sh-scs"), rk].filter(Boolean));
+    const day = goodToday.box(p);
     const best1 = by(3) || sec("Best time", "", [make("tr")]), there = by(4) || sec("Getting there", "", [make("tr")]);
     fill(best1, ...kid(".sh-now")); fill(there, ...kid(".sh-trip"));
     const more = make("details", "sh-sec", "<summary>Share, profile and more<span class=\"v\"></span></summary><div></div>"); fill(more, acts);
@@ -3037,19 +3038,20 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       const fold = make("details", "sh-sec ex-t", `<summary>Trout details<span class="v">scores, type, history</span></summary><div></div>`), spots = nearFalls(info.lngLat, p.n);
       fill(fold, why1, by(1) || "", by(2) || "", best1, trout, ...kid(".cr-t"), ...kid(".cr-h"));
       pp.prepend(...[hd, say, way, spots, now0, law, ...kid(".sh-warn"), ...kid(".cr-a"), by(0), there, by(5), fold, ...secs.slice(7), more].filter(Boolean));
-    } else pp.prepend(hd, say, facts, way, now0, goodToday.box(p), law, ...kid(".sh-warn"), why1, ...kid(".cr-a"), ...tail, more);
+    } else pp.prepend(hd, say, day, law, facts, way, now0, ...kid(".sh-warn"), why1, ...kid(".cr-a"), ...tail, more);
     // Directions only where someone may fish: to the parking checked by hand, else to the mapped trailhead. Private or unknown
     // water gets none; where the walk in or the banks need a yes first, they wait inside the access, under its warning
     const settle = () => {
-      const id = +info.fid, a = window.creek && creek.ready() ? creek.access(id, p) : null, who = fishList.access(id, p), pk = ((fishList.find(id) || {}).f || {}).pk;
+      const id = +info.fid, a = fishList.access(id, p), pk = ((fishList.find(id) || {}).f || {}).pk;
       say.textContent = fishList.verdict(id, p);
       if (document.body.dataset.act === "fish") {
         const f = fishList.facts(id, p); let n = $(".rk-pin", hd);
         if (f.n && name) { if (!n) { n = make("span"); name.prepend(n); } n.className = "rk-pin " + f.pin; n.textContent = f.n; n.setAttribute("aria-label", "Number " + f.n + " in the list:"); } else if (n) n.remove();
         facts.innerHTML = f.list.map(([v, t]) => `<div><dd>${esc(v)}</dd><dt>${esc(t)}</dt></div>`).join("");
       }
-      const to = fishList.way(who, a, pk), ok = to === "go", chk = $(".sh-chk", way), box = $(".cr-a details", pp);
-      law.textContent = a ? a.warn : "The land record isn't in yet. Treat this water as private until it is."; law.hidden = !law.textContent;
+      const to = fishList.way(a.a, window.creek && creek.ready() ? a : null, pk), ok = to === "go", chk = $(".sh-chk", way), box = $(".cr-a details", pp);
+      law.textContent = a.warn && mapAct.on ? a.note : ""; law.hidden = !law.textContent; day.tell({acc: a, nest: findTrout.nest((fishList.find(id) || {}).f, p)});
+      const sm = box && $("summary", box); if (sm) { $("span", sm).textContent = "Access: " + a.label; $("i", sm).className = a.warn ? "cr-ask" : "cr-ok"; $(".cr-n", box).textContent = a.note; }
       if (ok && pk) { go.href = dirUrl(pk[1], pk[2]); go.dataset.ll = pk[1] + "," + pk[2]; go.hidden = false; }
       chk.hidden = ok; if (ok) way.prepend(go); else if (to === "ask" && box) $("summary", box).after(go); else go.remove();
     };
@@ -3079,7 +3081,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     // what was checked by hand here: the water now, where to start, parking and rules; what a big trout would need
     const checked = () => {
       const h = !mapAct.on && el.isConnected && fishList.find(+info.fid); if (!h || $(".ft-c", pp)) return;
-      const [now, spot] = h.f ? findTrout.spot(h.f, {shut: () => popped && shutCard(popped)}) : [], big = h.b && bigTrout.about(h.b, mapUI.state.sort === "big", h.f, h.f && h.f.g || goodToday.site(p));
+      const [now, spot] = h.f ? findTrout.spot(h.f, {shut: () => popped && shutCard(popped), tell: day.tell}) : [], big = h.b && bigTrout.about(h.b, mapUI.state.sort === "big", h.f, h.f && h.f.g || goodToday.site(p), day.tell);
       if (now) now0.replaceWith(now);
       why1.after(...(mapUI.state.sort === "big" ? [big, spot] : [spot, big]).filter(Boolean));
     };

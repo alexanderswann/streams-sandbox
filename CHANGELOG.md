@@ -2,6 +2,16 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map*.html, results.js, good_today.js, find_trout.js, big_trout.js, docs/lib/streams/creek.js). "Big, hidden wild browns", phase 1 of 4: access and safety. Pictures: changelog/2026-12-28-access-1108.jpg, -access-375.jpg
+
+- 2026-12-28: one answer to who may fish a stretch, for the list, the filter, the creek page, "Where to start", the Big trout part and Directions. Where the hand-checked record and the land records disagree, both are told and neither is picked ("records differ"). Public banks with a private walk in say so. results.js answer()
+- 2026-12-28: two stretches (Buffalo Creek 63044, Mossy Creek 48760) say "Permit required" instead of "Partly public", because one hand-checked record says a permit is needed. The filters list the same creeks as before
+- 2026-12-28: Directions wait inside the access part, under its warning, where the records disagree and no parking was checked by hand
+- 2026-12-28: the sort "Good today" is "Conditions today" (old sort=today links work): grouped best first, with high water, too warm and near freezing under "Not today", and "Nothing rates good right now" at the top when that is so. Good water where trout may be nesting, or where you must ask first, is under "With care"
+- 2026-12-28: new: "Near freezing, ice possible" at 33 °F or colder, or when USGS marks ice. The other limits are unchanged. 33 is this map's own choice, not an agency's
+- 2026-12-28: one verdict at the top of a creek page in place of three, the most cautious thing first, then every other caution. An estimate from another creek's gauge can add a warning, never a good word. good_today.js verdict(). Okayed by Alexander, as are the two above (talk topic 15)
+- Test: node simpler-build/test.js, node good-today-build/test.js
+
 Lexington only (docs/lexington_va/stream_map*.html, explore.js, results.js, big_trout.js, find_trout.js, phone.js, docs/lib/streams/creek.js). "Where should I go for a big brown?", phase 1 of 5: bugs. Pictures: changelog/2026-12-28-phase1-1108.jpg, -phase1-390.jpg
 
 - 2026-12-28: the filters stay the same through any order of tabs. Access & land kept older filters of its own, and Fish took them over. Both read one set now; each still has its own layers. explore.js share(), the page's stRead and stWrite
