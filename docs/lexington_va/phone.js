@@ -81,8 +81,8 @@
       size: h => h ? el.style.setProperty("--pop-h", Math.round(h) + "px") : el.style.removeProperty("--pop-h"),
       most: () => innerHeight - tabsH() - (side.matches ? barFoot() + 4 : barFoot() + 8),
       natural: () => foot(c.lastElementChild) + 18,
-      // peek: the name, the best score with its label, and the access; another card: its head and first lines
-      peek: () => { const was = el.dataset.at; el.dataset.at = "peek"; const a = $(".cr-a summary", c) || $(".cr-a", c), h = a ? foot(a) + 4 : Math.min(half() * 0.6, foot(c.lastElementChild) + 18); el.dataset.at = was; return h; }});
+      // peek: the name, the verdict and the way there; another card: its head and first lines
+      peek: () => { const was = el.dataset.at; el.dataset.at = "peek"; const a = $(".sh-way", c), h = a ? foot(a) + 4 : Math.min(half() * 0.6, foot(c.lastElementChild) + 18); el.dataset.at = was; return h; }});
     // its access or its scores came in: a peek is measured again
     if (window.ResizeObserver && pp) new ResizeObserver(() => { if (!document.contains(el)) return; if (!el.classList.contains("dragging")) s.set(s.at); }).observe(pp);
     return s;
@@ -199,7 +199,7 @@
     f.firstChild.onclick = () => window.streamFilter && streamFilter.clear();
     f.lastChild.onclick = () => { $(".tg", L).click(); if (phone.matches) $("#shell-tabs [data-t=find]").click(); };
     L.appendChild(f);
-    new MutationObserver(() => { if (L.classList.contains("min") && L.classList.contains("only-f")) { L.classList.remove("only-f"); $(".ph b", L).textContent = "Layers"; } }).observe(L, {attributes: true, attributeFilter: ["class"]});
+    new MutationObserver(() => { if (L.classList.contains("min") && L.matches(".only-f,.only-c")) { L.classList.remove("only-f", "only-c"); $(".ph b", L).textContent = "Layers"; } }).observe(L, {attributes: true, attributeFilter: ["class"]});
     // the log: a sheet like the others
     const dress = p => {
       const s = sheet(p, {head: ".h", size: h => { p.style.height = h ? h + "px" : ""; }, most: () => innerHeight - tabsH() - barFoot() - 8, peek: () => 120, at: p.classList.contains("tall") ? "full" : "half"});
@@ -225,7 +225,6 @@
 /* the scores: a row each, the name, the label and the number never side by side with another score's */
 .shell .sh-scs{flex-direction:column;gap:6px}.shell .sh-sc,.shell .sh-sc:has(em){flex:none;width:100%;height:auto;min-height:48px;padding:6px 14px}
 .shell .sh-sc>span{flex:1;min-width:0}.shell .sh-sc>b{flex:none;white-space:nowrap}.shell .sh-sc.none{min-height:44px}.shell .sh-sc.top{margin:2px 0;box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #10231f}
-.shell .sh-card .sh-chk{display:flex;align-items:center;justify-content:center;width:100%;height:50px;margin-top:10px;border:2px solid var(--spruce);border-radius:12px;background:var(--gold);color:var(--ink);font-size:17px;font-weight:700;cursor:pointer}
 .shell .cr{margin:0}.shell .cr-a{margin-top:8px}.shell .cr :is(.cr-ask,.cr-ok){display:flex;align-items:center;justify-content:center;width:22px;height:22px;color:#fff;font:800 15px/1 system-ui,sans-serif;font-style:normal}
 .cr-ask::before{content:"!"}.cr-ok{background:#1f7a34}.cr-ok::before{content:"✓"}
 .sh-frow{display:contents}.sh-ffoot,.sh-kb{display:none}
@@ -286,21 +285,14 @@
   /* (a block, not a flex box: Safari puts a flex box under the floating close button) */
   .shell .sh-pop .sh-grab{z-index:1;display:block}.shell .sh-pop .sh-grab::before{position:absolute;left:50%;top:10px;margin-left:-22px}.shell .sh-pop .maplibregl-popup-close-button{z-index:3;margin:6px -6px 0 4px}
   .shell .sh-card .sh-name{padding-right:0}
-  .shell .sh-pop[data-at=peek] :is(.sh-hd .dw,.sh-rank,.sh-sc.none,.sw>.sw-r~.sw-r,.sw~.sw){display:none}
+  .shell .sh-pop[data-at=peek] .sh-hd .dw{display:none}
   .shell .sh-pop[data-at=peek] .maplibregl-popup-content{overflow:hidden}
   /* Layers, and the filters alone: the whole screen, a switch each */
   .shell #layers:not(.min){background:#fff;opacity:1;inset:0;height:auto;max-height:none;border-radius:0;z-index:13;padding:calc(var(--top) - 4px) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left))}
   .shell #layers .pb{flex:1;display:flex;flex-direction:column;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom))}.shell #layers .pb>*{flex:none}
-  .shell #layers .pb>[data-g=land]{order:1}.shell #layers .pb>[data-g=access]{order:2}.shell #layers .pb>[data-g=fish]{order:3}.shell #layers .pb>[data-g=water]{order:4}.shell #layers .pb>details.sh-grp{order:5}.shell #layers .pb>[data-g=names]{order:6}.shell #layers .pb>details.sh-grp~details.sh-grp{order:7}
   .shell #layers:not(.min) .tg{width:auto;height:44px;padding:0 18px;font-size:0;background:var(--spruce);color:#fff}.shell #layers:not(.min) .tg::before{content:"Done";font-size:16px;font-weight:700}
   .shell #layers label.li{gap:10px;min-height:52px!important;flex-wrap:nowrap}.shell #layers label.li>span:last-of-type{flex:1;min-width:0}
-  .shell #layers label.li input[type=checkbox]{order:9;-webkit-appearance:none;appearance:none;position:relative;width:54px;height:32px;margin:0 2px;border:2px solid #56676a;border-radius:16px;background:#fff;cursor:pointer}
-  .shell #layers label.li input[type=checkbox]::before{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:#56676a;transition:transform .12s}
-  .shell #layers label.li input[type=checkbox]:checked{background:var(--spruce);border-color:var(--spruce)}.shell #layers label.li input[type=checkbox]:checked::before{background:#fff;transform:translateX(22px)}
-  .shell #layers label.li input[type=checkbox]:indeterminate::before{transform:translateX(11px);background:var(--river)}
-  .shell #layers label.li input[type=radio]{width:26px;height:26px}
-  .shell #layers.only-f .pb>:not([data-g=fish]),.shell #layers.only-f [data-g=fish]>:not(.sh-filter),.shell #layers.only-f .sh-filter>summary{display:none}
-  .shell #layers.only-f :is(.sh-grp,.sh-grp .sh-grp){background:none;padding:0;margin:0}.shell #layers.only-f .sf .sfg{flex-wrap:wrap}.shell #layers.only-f .sf .sfl{margin-top:8px}
+  .shell #layers label.li input[type=checkbox]{width:24px;height:24px}.shell #layers.only-f .sf .sfg{flex-wrap:wrap}.shell #layers.only-f .sf .sfl{margin-top:8px}
   .shell #layers.only-f:not(.min) .sh-ffoot{display:flex;flex:none;gap:10px;margin:0 -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #cfd8c0;background:#fff}.shell .sh-ffoot .sh-chip{flex:1;justify-content:center;min-height:50px;border-radius:25px}
   .shell #shell-menu{padding-top:calc(var(--top) + 6px);padding-left:calc(16px + env(safe-area-inset-left))}.shell #shell-menu .sh-x{top:var(--top)}
   /* the log: over the tabs, not under them */

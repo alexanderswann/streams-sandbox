@@ -2,6 +2,14 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map*.html, results.js, phone.js, docs/lib/streams/creek.js, simpler-build/test.js). Simpler map, step 5 of 7: the creek card and Layers. Phone: changelog/2026-12-28-card.jpg
+
+- 2026-12-28: a creek's card reads in this order: name, one sentence (is it proven, who may fish it, the drive), Directions with Save and Log beside it, the water today with the time of the reading, warnings, why it ranks, then everything else folded. Scores of zero, or none, are in the folded Trout part. Route, Share, Profile and Similar are under "Share, profile and more"
+- 2026-12-28: Directions go to the parking checked by hand where there is one, else to the mapped trailhead. Private and unknown water gets no Directions, only "Check access first". Where the walk in crosses land not listed as public, or only an access point is open and no parking was checked, Directions wait inside the access, under its warning. The access warning is always in sight
+- 2026-12-28: Layers is layers only: the base map as a row of choices, what is on now, then closed groups. "On now" is sorted when the panel opens, so a row never moves under a finger. More filters and Creek colors open alone, from the filter bar and the color key
+- 2026-12-28: the land color key is folded to one line, so Access & land shows its list. On a computer, a click on a row in Layers closed the panel (the Back button's touch area covered it). Fixed
+- Test: node simpler-build/test.js
+
 Lexington only (docs/lexington_va/stream_map*.html, explore.js, explore-build/test.js). Simpler map, step 4 of 7: what the map draws. Phone: changelog/2026-12-28-modes.jpg
 
 - 2026-12-28: a third mode beside Fish and Swim & Explore: Access & land (act=land). It keeps Fish's list and filters and turns on who owns the land, parking, access points and trailheads. Each mode remembers its own layers, and a layer changed by hand beats the mode

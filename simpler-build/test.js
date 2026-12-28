@@ -48,3 +48,9 @@ const near = list({kind: "hidden", wk: 30, dr: 60}, "close"); assert(near.length
 const a = h[0], no = [{id: a.c.id, n: a.c.f.n, u: a.c.f.u, why: "far", t: 999}]; assert(!list({kind: "hidden"}, "best", no).some(x => x.c.id === a.c.id));
 assert(list({co: BIG.rows[0].co}, "big").every(x => x.c.b.co === BIG.rows[0].co));
 console.log("list ok");
+// Directions: never to private or unknown water, or before the land record is in; a walk over private land, or land that is open
+// only at an access point, asks first unless the parking there was checked by hand
+const clear = {walk: false}, over = {walk: true};
+["private", "unknown"].forEach(w => assert.equal(R.way(w, clear, [1]), "no")); assert.equal(R.way("public", null), "no");
+assert.deepEqual([R.way("public", clear), R.way("part", clear), R.way("permit", clear), R.way("public", over), R.way("point", clear), R.way("point", clear, [1])], ["go", "go", "go", "ask", "ask", "go"]);
+console.log("directions ok");

@@ -3,6 +3,7 @@
 // sort says which one is shown. The filters are streamFilter's (map_filter.js in the page), the words about a spot
 // find_trout.js's and big_trout.js's.
 //   fishList.init(o)      o: {M, home, side, narrow, setSheet, ic, toast, col(v), openFilters, openSpot(ll, id), popped()}
+//   fishList.verdict(id, p), access(id, p)   the card's sentence, and "public", "part", "permit", "point", "private" or "unknown"
 //   fishList.ids()        the creeks in the list now, by number: the map never hides one of them
 (function () {
   "use strict";
@@ -87,7 +88,10 @@
     });
     return out.sort(order);
   }
-  if (typeof document === "undefined") { module.exports = {access, creeks, fit, rank, OPEN}; return; }
+  // does a card give Directions? "go", "ask" (they wait inside the access, under its warning) or "no": private, unknown, or
+  // no land record. a: creek.access's answer; pk: the parking checked by hand
+  const way = (who, a, pk) => !a || !OPEN.has(who) ? "no" : pk || who !== "point" && !a.walk ? "go" : "ask";
+  if (typeof document === "undefined") { module.exports = {access, creeks, fit, rank, way, OPEN}; return; }
 
   // ---- words
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -154,6 +158,14 @@
     pin(xs, s); mark();
   }
   const typeTag = id => { const k = creek.ready() ? creek.type(id) : "", t = k && creek.TYPES.find(x => x[0] === k); return t ? ` · <span class="ty-t"><i style="background:${t[2]}"></i>${t[1].replace("-influenced", "")}</span>` : ""; };      // short, as in the filter; the card has the full words
+  // the card's sentence: the fish asked for (else its best one), who may fish it, the drive
+  const WILD = {c: f => `Proven wild ${f}`, m: f => `Wild ${f}, origin unknown`, l: f => `Wild ${f} likely, not confirmed`, p: f => `Wild ${f} possible, not confirmed`, u: f => `Wild ${f} unlikely`, k: () => "In a lake, so not scored"};
+  const WHO = {public: "Public access", part: "Partly public", permit: "Permit required", point: "Public only at the access point", private: "Private", unknown: "Access unknown"};
+  const who = (id, p) => { const c = fishList.find(id); return c ? c.a : access(id, p.pa, null, null, window.CREEK_FACTS); };
+  function verdict(id, p) {
+    const f = three(st()) || wildSp.NAME[wildSp.best(p)], l = three(st()) ? (p.w3 || "nnn")[FISH[f]] : p.wl, d = p.dm ?? (all.length && I[id] ? I[id].properties.dm : null);
+    return [!mapAct.on && (WILD[l] || (f => `Not enough data on wild ${f}`))(f ? f + "s" : "trout"), !mapAct.on && p.ss > 0 && "Stocked", WHO[who(id, p)], d == null ? "Drive unknown" : `${mins(d)} drive`].filter(Boolean).join(". ") + ".";
+  }
   const row = (x, i, s) => `<button type="button" class="rk-r" data-i="${i}" data-id="${x.c.id}"><span class="rk-pin ${pinOf(x, s)}">${i + 1}</span><span><b>${esc(name(x))}</b>` +
     `<small>${x.d < 999 ? mins(x.d) : "Drive unknown"} · <span class="${OPEN.has(x.c.a) ? "" : "rk-no"}">${ACC[x.c.a]}</span>${typeTag(x.c.id)}</small><small>${esc(reason(x, s))}</small></span>` +
     `<span class="rk-s" style="border-color:${O.col(x.v)}" aria-label="Score ${x.v} of 100">${x.v}</span></button>`;
@@ -283,7 +295,7 @@
 
   window.fishList = {
     ids: () => mapAct.on || !all.length ? [] : (F().listed() ? now() : shown()).map(x => x.c.id),
-    light, redraw: () => { memo = ""; draw(); if (O.restyle) O.restyle(); }, find: id => { for (const k of all) for (const c of k.c) if (c.id === id && (c.f || c.b)) return c; return null; },
+    verdict, access: who, way, light, redraw: () => { memo = ""; draw(); if (O.restyle) O.restyle(); }, find: id => { for (const k of all) for (const c of k.c) if (c.id === id && (c.f || c.b)) return c; return null; },
     // the stretches closest to this one (find_trout.js like): opened as a list row is
     show: id => { for (const k of all) for (const c of k.c) if (c.id === id) return go({c, k, v: 0}); },
     init(o) {
