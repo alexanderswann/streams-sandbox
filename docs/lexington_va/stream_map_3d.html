@@ -2022,7 +2022,7 @@ window.streamSearch = (function () {
     document.querySelectorAll(".maplibregl-popup:not(.tip) .maplibregl-popup-close-button").forEach(b => b.click());
     hits = [i]; inp.value = E[i][1]; choose(0, true, at);
   });
-  return {init, part, parse, names: () => load().then(() => E), show};
+  return {init, part, parse, names: () => streamsNet.first.then(load).then(() => E), show};      // (the search box itself doesn't wait)
 })();
 </script>
 <script>// The map page's layout, phone first (the user, 2026-11-30: "simpler phone layout and simpler more intuitive layout in
@@ -2955,7 +2955,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       streamSearch.names().then(x => { E = x; draw(); }, () => { box.innerHTML = `<div class="rk-none" role="alert">The creek list didn't load. Check your connection.<br><button type="button" class="sh-chip on rk-again">Try again</button></div>`; $(".rk-again", box).onclick = get; });
     };
     get();
-    StreamsTiles.index().then(x => { idx = x; draw(); }, () => {});
+    streamSearch.names().catch(() => {}).then(() => StreamsTiles.index()).then(x => { idx = x; draw(); }, () => {});
   }
 
   // ---- saved creeks: kept in this browser only, never in a link or sent anywhere ----
@@ -3519,11 +3519,35 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
 <script src="../lib/pmtiles-4.3.0/pmtiles.js"></script>
 <script>// The tile files' requests (*.pmtiles: map_tiles.js, through pmtiles): one that gets nothing for 8 s, or a server
 // error, is dropped and asked again, up to 3 more times; streamsNet.retry() asks all the waiting ones again at once.
+// Before that, one with no answer at all after 1.5 s gets a twin, and the first of the two to answer is read. The other is
+// dropped; one already sending is never cut off. streamsNet.first: the opening view's creeks are in (or 45 s have gone by),
+// which the creek list, the filters' table and the gauges wait for; streamsNet.drawn() says so.
 // document hears "streams-net" as their number changes (streamsNet.waiting). It is here and not in lib/, which other
 // areas' pages share.
 window.streamsNet = (function () {
-  const ask = window.fetch.bind(window), QUIET = 8000, TRIES = 3, again = new Set();
+  const ask = window.fetch.bind(window), QUIET = 8000, TWIN = 1500, TRIES = 3, again = new Set();
   const net = {waiting: 0, retry: () => [...again].forEach(f => f())};
+  net.first = new Promise(ok => { net.drawn = ok; });
+  // the twin goes round the browser's cache, where it would queue behind the stuck one, and without cookies, which gives
+  // it a connection of its own
+  const ask2 = (url, o, stop) => new Promise((ok, no) => {
+    const cs = [];
+    let left = 0, done = false, t = 0;
+    const go = more => {
+      const c = new AbortController();
+      cs.push(c); left++;
+      ask(url, Object.assign({}, o, more, {signal: c.signal})).then(r => {
+        if (done) return;
+        done = true; clearTimeout(t);
+        cs.forEach(x => { if (x !== c) x.abort(); });
+        ok(r);
+      }, e => { if (--left || done) return; clearTimeout(t); no(e); });
+    };
+    stop.addEventListener("abort", () => { clearTimeout(t); cs.forEach(c => c.abort()); });
+    if (stop.aborted) return no(new DOMException("Stopped", "AbortError"));
+    t = setTimeout(go, TWIN, {cache: "no-store", credentials: "omit"});
+    go();
+  });
   const count = d => { net.waiting += d; document.dispatchEvent(new Event("streams-net")); };
   async function get(url, o) {
     const outer = o.signal;
@@ -3538,7 +3562,7 @@ window.streamsNet = (function () {
         again.add(redo);
         try {
           arm();
-          const r = await ask(url, Object.assign({}, o, {signal: c.signal}));
+          const r = await ask2(url, o, c.signal);
           if (r.status >= 500 || r.status === 429) throw new Error("Bad response code: " + r.status);
           // the whole file where a part was asked for: handed on unread, pmtiles refuses it (map_tiles.js asks again)
           const m = /bytes=(\d+)-(\d+)/.exec(new Headers(o.headers).get("range") || ""), len = r.headers.get("content-length");
@@ -4646,7 +4670,15 @@ window.streamSpecs = (function () {
   function saveFavs(list) { storeOk = store(KEY_W, list); syncButton(); }
 
   // ---- asking USGS ----
+  // four requests at a time at most, the rest in turn
+  let busy = 0;
+  const line = [];
   async function getJSON(url, headers) {
+    if (busy < 4) busy++; else await new Promise(ok => line.push(ok));
+    try { return await getOne(url, headers); }
+    finally { if (line.length) line.shift()(); else busy--; }
+  }
+  async function getOne(url, headers) {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
     try {
       const r = await fetch(url, {signal: c.signal, cache: "no-store", credentials: "omit", headers: headers || {}});
@@ -5133,12 +5165,12 @@ window.streamSpecs = (function () {
       return sites.filter(s => force || !r[s] || !(now - (r[s].f || 0) <= AREA_OLD)); };
     const keepFresh = async forceArea => {
       if (!online()) return;
-      const saved = area && window.StreamsOffline && StreamsOffline.saved
+      const saved = area && window.StreamsOffline && StreamsOffline.saved && await StreamsOffline.works()
         ? await StreamsOffline.saved(area).catch(() => false) : false;
       const s = [...new Set([...(saved || forceArea ? due(all(), forceArea) : []), ...due(favs().map(f => f.s), false)])];
       if (s.length) refresh(s, true);
     };
-    keepFresh(false);
+    streamsNet.first.then(() => setTimeout(keepFresh, 3000, false));      // after the map and the creek list
     document.addEventListener("streams-saved", e => { if (e.detail && e.detail.area === area) keepFresh(true); });
     // the connection back: what is on the screen is fetched again, and what is kept for no signal where it is old
     if (window.StreamsOffline && StreamsOffline.onNet) StreamsOffline.onNet(on => {
@@ -5498,11 +5530,11 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   net.innerHTML = '<span></span><button type="button">Reload streams</button>';
   document.body.appendChild(net);
   const lost = new Set(), t0 = performance.now();
-  let drawn = false;
+  let drawn = false, late = 0;      // late: since when creeks of the view are missing (0: none)
   const netNote = () => {
     const slow = streamsNet.waiting > 0;
     const text = lost.size ? navigator.onLine === false ? "You're offline, and some of this area isn't saved" : "Some of the map didn't load"
-      : slow ? "The map is slow to load. Trying again…" : !drawn && performance.now() - t0 > 1200 ? "Loading streams…" : "";
+      : slow ? "The map is slow to load. Trying again…" : (!drawn && performance.now() - t0 > 1200) || (late && performance.now() - late > 1200) ? "Loading creeks…" : "";
     if (net.firstChild.textContent !== text) net.firstChild.textContent = text;
     net.lastChild.hidden = !lost.size && !slow;
     net.hidden = !text;
@@ -5510,8 +5542,12 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   setTimeout(netNote, 1300);
   document.addEventListener("streams-net", netNote);
   const OURS = ["vt", "landvt", "relief"];
-  map.on("error", e => { if (OURS.includes(e.sourceId) && !(e.error && e.error.name === "AbortError")) { lost.add(e.sourceId); netNote(); } });
-  map.on("sourcedata", e => { if (e.sourceId === "vt" && e.isSourceLoaded && e.tile && !drawn) { drawn = true; netNote(); } });
+  map.on("error", e => { if (OURS.includes(e.sourceId) && !(e.error && e.error.name === "AbortError")) { lost.add(e.sourceId); if (e.sourceId === "vt") streamsNet.drawn(); netNote(); } });
+  map.on("sourcedata", e => { if (e.sourceId === "vt" && e.isSourceLoaded && e.tile && !drawn) { drawn = true; streamsNet.drawn(); netNote(); } });
+  setTimeout(streamsNet.drawn, 45000);
+  // asked twice a second only while tiles are on their way: a tile left behind by a move says nothing when it is dropped
+  const lateLook = () => { if (map.isSourceLoaded("vt")) late = 0; netNote(); if (late) setTimeout(lateLook, 500); };
+  map.on("sourcedataloading", e => { if (e.sourceId === "vt" && e.tile && !late) { late = performance.now(); setTimeout(lateLook, 500); } });
   const reload = () => {
     streamsNet.retry();
     lost.forEach(id => { const q = map.getSource(id); if (q && q.setUrl) q.setUrl(q.url); });
@@ -6662,7 +6698,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   // notes counted again
   const IDX = [{properties: {sp: D.tiles.classes.species.join(""), q: D.tiles.classes.flow ? 1 : null,
                               ssp: "," + (D.tiles.classes.kinds || []).map(k => k.toUpperCase()).join(",") + ","}, mi: 0}];
-  map.once("idle", () => StreamsTiles.index().then(F => {
+  map.once("idle", () => streamSearch.names().catch(() => {}).then(() => StreamsTiles.index()).then(F => {
     IDX.length = 0; F.forEach(f => IDX.push(f));
     // each reach's stream type (lib/streams/creek.js), then the colors and the filter that read it
     if (window.creek) creek.load().then(() => { IDX.forEach((f, i) => { f.properties.ty = creek.type(i); }); restyle(); if (window.streamFilter) streamFilter.recount(); }, e => console.error(e));

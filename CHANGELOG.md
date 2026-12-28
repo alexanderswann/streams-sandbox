@@ -2,6 +2,14 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington (docs/lexington_va/stream_map.html and stream_map_3d.html), plus docs/offline.js, which Central Vermont shares and which looks the same there. Simpler map, step 1 of 7: speed, no new look
+
+- 2026-12-27: a creek tile that gets no answer for 1.5 s is asked for a second time on another connection, and the first answer wins. One already arriving is never cut off, and the old limit on tries stays. With one request stuck, the creeks came in 1.7 s in 2D and 2.5 s in 3D, not 9 s (streamsNet; test: node simpler-build/test.js)
+- 2026-12-27: "Loading creeks…" shows while close-up creeks are missing, not only at the start
+- 2026-12-27: the map no longer saves itself for offline where saving is off, as in this sandbox. On the real site, if the files and their list don't match, it stops at once and doesn't try again in that visit (offline.js works(), mixed)
+- 2026-12-27: the opening view's creeks load first, then the creek list, then the filters' table. Live gauge readings are asked for four at a time. A saved map's gauges are refreshed after the map is drawn, not during it
+- For the pipeline: at zooms 5 to 7, please leave stream orders 1 and 2 out of map.pmtiles (about 24,000 of the 44,500 streams-lo pieces in the largest tile), and any field the overview doesn't use. The aim is under 500 KB a tile; one is 1.9 MB now
+
 Lexington only (docs/lexington_va/stream_map*.html, two new files explore.js and fall_facts.js.gz (1.5 KB), docs/lib/streams/creek.js, explore-build). Central Vermont was left out: it has no stream types. Alexander okayed the new file, Andrew says. Phone: changelog/2026-12-27-fish-explore.jpg
 
 - 2026-12-27: a Fish / Swim & Explore switch under the search bar. Fish is the map as it was. Swim & Explore hides everything about trout, draws the creeks in one blue, turns on waterfalls, pools, trails, trailheads and public land, and leads with the waterfall and swimming list
