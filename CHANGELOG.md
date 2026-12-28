@@ -2,6 +2,23 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map*.html, two new files explore.js and fall_facts.js.gz (1.5 KB), docs/lib/streams/creek.js, explore-build). Central Vermont was left out: it has no stream types. Alexander okayed the new file, Andrew says. Phone: changelog/2026-12-27-fish-explore.jpg
+
+- 2026-12-27: a Fish / Swim & Explore switch under the search bar. Fish is the map as it was. Swim & Explore hides everything about trout, draws the creeks in one blue, turns on waterfalls, pools, trails, trailheads and public land, and leads with the waterfall and swimming list
+- 2026-12-27: each side keeps its own layers and filters. The map's place, base map and open creek stay put. The address says act=fish or act=explore; an older link opens in Fish, and a link beats what the browser remembers
+- 2026-12-27: in Swim & Explore a creek's card starts with its falls and pools, access, the way there, the flow at a gauge and a high-water warning. The trout details are one folded row
+- 2026-12-27: the waterfall list has two filters, public access and drive time from Lexington. They change the list, not the icons on the map
+- 2026-12-27: stream type in sight: a colored badge under the creek's name (a tap shows the evidence), a one-tap row All / Spring creek / Limestone / Freestone / Tailwater, "Color by type" with its key on the map, and a type tag on each creek in the list. No fish score changed
+- 2026-12-27: with a type chosen, the list and pins use each creek's best stretch of that type in view, so they match the lines
+- 2026-12-27: fixed: "≈34 ft" on the map asked for letters the map's fonts don't have. It now says "about 34 ft"
+- For the pipeline: fall_facts.js holds each fall's drive minutes and whether it is on open public land, gathered from detail.pmtiles and land.pmtiles by explore-build/build.js, in fs_list's order. Run it again after a new base build
+
+Lexington only (docs/lexington_va/creek_facts.js.gz and docs/lib/streams/creek.js, which only the Lexington maps use). Alexander okayed it, Andrew says. Phone: changelog/2026-12-27-stream-type-evidence.jpg
+
+- 2026-12-27: stream types worked out again, stretch by stretch, from measured water temperature, measured spring flow, dissolved lime, dams, the rock and what the state agencies say. 6,180 of 71,336 stretches change type. Spring creeks go from 49 to 107 stretches, tailwaters from 262 to 75, unclassified from 9,101 to 5,995. The rivers below the Bath County, Claytor, Bluestone, Smith Mountain and Leesville dams are no longer called tailwaters: gauges don't show the dams steadying their temperature
+- 2026-12-27: a type can carry a second trait: "Freestone, spring-fed", "Spring creek, limestone-influenced", "below a dam". The card gives the measurements behind the type, with a link to the site they come from
+- For the pipeline: creek_facts.js gains "also" (one digit per reach: 1 spring-fed + 2 limestone-influenced + 4 below a dam), "sites" (temperature sites) and, in "ev", t (site), q (spring flow, share of August flow) and a (mg/L of lime); "tag" is empty now. Every threshold is in "rule". No fish score reads any of it
+
 Lexington only (docs/lexington_va/stream_map*.html, find_trout.js, big_trout.js, one new file phone.js, and docs/lib/streams/creek.js and property.js, which only the Lexington maps use). Central Vermont was left out on purpose. Phone: changelog/2026-12-27-phone-layout.jpg
 
 - 2026-12-27: on a phone every card and list is a sheet with three heights, peek, half and full, dragged by its handle only. A phone held sideways gets a column at the left with the map beside it. The rules are in phone.js
