@@ -54,3 +54,6 @@ const clear = {walk: false}, over = {walk: true};
 ["private", "unknown"].forEach(w => assert.equal(R.way(w, clear, [1]), "no")); assert.equal(R.way("public", null), "no");
 assert.deepEqual([R.way("public", clear), R.way("part", clear), R.way("permit", clear), R.way("public", over), R.way("point", clear), R.way("point", clear, [1])], ["go", "go", "go", "ask", "ask", "go"]);
 console.log("directions ok");
+const C = {acc: "000".repeat(70000), near: {}}, typed = R.creeks([], I, FIND, BIG, {...C, type: "F".repeat(70000)});
+assert(typed.length && typed.every(k => k.c.every(c => c.p.ty === "F")));      // the Stream filter never waits for the page to fill the type in
+console.log("types ok");

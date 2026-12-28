@@ -2,6 +2,14 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map*.html, phone.js, explore.js, results.js, find_trout.js, docs/lib/streams/creek.js and species.js). Simpler map, step 7 of 7: clean up. After: changelog/2026-12-28-after-1108.jpg, -after-1440-3d.jpg, -after-375.jpg
+
+- 2026-12-28: text is four sizes (13, 15, 17, 22 px) and two weights; corners are 8, 14 or a full pill; panels share one shadow. They are variables on body.shell (--t1 to --t4, --r1 to --r3, --shadow). With reduced motion set, nothing in the panels moves
+- 2026-12-28: style rules for things that no longer exist are out (the old filter box, status box, chat and 2D buttons, the Big Trout panel)
+- 2026-12-28: "Clear" shows once three filters are on; each filter has its own ×
+- 2026-12-28: a link with a stream type could list creeks of other types (114 instead of 65), when the list was ready before the types were. Fixed
+- Test: node simpler-build/test.js
+
 Lexington only (docs/lexington_va/stream_map*.html, phone.js, results.js, explore.js, find_trout.js). Simpler map, step 6 of 7: the phone. Picture: changelog/2026-12-28-phone.jpg
 
 - 2026-12-28: the folded sheet shows the filters, how many creeks fit, the first of them and what the colors mean. The three heights and the tabs are as they were

@@ -79,27 +79,27 @@
   // ---- the panel
   let P = null, seq = 0;
   const CSS = `
-#ft{position:fixed;z-index:8;left:0;right:0;bottom:0;height:62vh;display:flex;flex-direction:column;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -3px 16px rgba(0,0,0,.2);font-size:16px;line-height:1.4;color:var(--ink)}
+#ft{position:fixed;z-index:8;left:0;right:0;bottom:0;height:62vh;display:flex;flex-direction:column;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -3px 16px rgba(0,0,0,.2);font-size:var(--t2);line-height:1.4;color:var(--ink)}
 #ft[hidden],.ft-on #shell-hint{display:none}
-#ft .h{flex:none;display:flex;align-items:center;gap:8px;padding:8px 8px 4px 16px}#ft h2{flex:1;min-width:0;margin:0;font-size:20px;line-height:1.25;outline:0}#ft h3{margin:16px 0 4px;font-size:17px}
+#ft .h{flex:none;display:flex;align-items:center;gap:8px;padding:8px 8px 4px 16px}#ft h2{flex:1;min-width:0;margin:0;font-size:var(--t4);line-height:1.25;outline:0}#ft h3{margin:16px 0 4px;font-size:var(--t3)}
 #ft .b{overflow-y:auto;min-height:0;flex:1;padding:0 16px calc(16px + env(safe-area-inset-bottom))}
-#ft button,#ft .bt{font-size:16px;cursor:pointer}#ft .x{flex:none;min-width:44px;height:44px;border:0;border-radius:22px;background:#eef2e6;color:var(--ink);padding:3px 12px 0;font-weight:600}
-#ft .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#ft .fl{display:block;font-size:14px;color:var(--soft);min-width:0}
-#ft :is(select,.in){display:block;box-sizing:border-box;width:100%;min-width:0;min-height:46px;font:inherit;font-size:16px;border:1.5px solid var(--spruce);border-radius:12px;background:#fff;padding:2px 10px 0;color:var(--ink)}
-#ft .main{width:100%;min-height:50px;border:0;border-radius:25px;background:var(--red);color:#fff;font-size:17px;font-weight:700;padding:3px 14px 0}
-#ft .dm{color:var(--soft);font-size:14px}#ft p{margin:8px 0}#ft a{color:var(--river)}
-#ft .w{background:#fff3d6;color:#5c3a00;border-radius:10px;padding:9px 12px 7px}#ft .w.r{background:#fbe3dd;color:#7a1a0a}
-#ft .ac{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}#ft .ac>*{box-sizing:border-box;min-height:48px;border:1.5px solid var(--spruce);border-radius:24px;background:#fff;color:var(--spruce);font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;padding:3px 8px 0;line-height:1.2}
-#ft .ac .go{background:var(--river);border-color:var(--river);color:#fff}#ft .ac .nogo{border:0;background:#eef2e6;font-size:14px}#ft .ac .on{background:var(--land)}
+#ft button,#ft .bt{font-size:var(--t2);cursor:pointer}#ft .x{flex:none;min-width:44px;height:44px;border:0;border-radius:var(--r3);background:#eef2e6;color:var(--ink);padding:3px 12px 0;font-weight:600}
+#ft .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#ft .fl{display:block;font-size:var(--t1);color:var(--soft);min-width:0}
+#ft :is(select,.in){display:block;box-sizing:border-box;width:100%;min-width:0;min-height:46px;font:inherit;font-size:var(--t2);border:1.5px solid var(--spruce);border-radius:var(--r1);background:#fff;padding:2px 10px 0;color:var(--ink)}
+#ft .main{width:100%;min-height:50px;border:0;border-radius:var(--r3);background:var(--red);color:#fff;font-size:var(--t3);font-weight:600;padding:3px 14px 0}
+#ft .dm{color:var(--soft);font-size:var(--t1)}#ft p{margin:8px 0}#ft a{color:var(--river)}
+#ft .w{background:#fff3d6;color:#5c3a00;border-radius:var(--r1);padding:9px 12px 7px}#ft .w.r{background:#fbe3dd;color:#7a1a0a}
+#ft .ac{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}#ft .ac>*{box-sizing:border-box;min-height:48px;border:1.5px solid var(--spruce);border-radius:var(--r3);background:#fff;color:var(--spruce);font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;padding:3px 8px 0;line-height:1.2}
+#ft .ac .go{background:var(--river);border-color:var(--river);color:#fff}#ft .ac .nogo{border:0;background:#eef2e6;font-size:var(--t1)}#ft .ac .on{background:var(--land)}
 #ft summary{min-height:44px;display:flex;align-items:center;color:var(--river);font-weight:600;cursor:pointer}
 #ft .lg{display:flex;gap:8px;border-top:1px solid #d5dcc6;padding:10px 0;align-items:flex-start}#ft .lg>div{flex:1;min-width:0;overflow-wrap:anywhere}
 #ft .ck{display:flex;align-items:center;gap:10px;min-height:46px;font-weight:600}#ft .ck input{width:24px;height:24px;margin:0;accent-color:var(--spruce)}
 @media (max-width:640px){.ft-on #shell-home{visibility:hidden}#ft{bottom:var(--tabs);height:calc(100vh - 80px - var(--tabs))}}
 @media (min-width:641px){#ft{top:var(--bar);right:auto;width:var(--side);height:auto;box-sizing:border-box;border-radius:0;box-shadow:none}#ft .h{padding:0 14px}}
 /* the card's part */
-.shell .ft-c p{margin:8px 0}.shell .ft-c h4{margin:14px 0 2px;font-size:15px}.ft-c a{color:var(--river)}.ft-c .w{background:#fff3d6;color:#5c3a00;border-radius:8px;padding:8px 12px 6px}.ft-c .w.r{background:#fbe3dd;color:#7a1a0a}
+.shell .ft-c p{margin:8px 0}.shell .ft-c h4{margin:14px 0 2px;font-size:var(--t2)}.ft-c a{color:var(--river)}.ft-c .w{background:#fff3d6;color:#5c3a00;border-radius:var(--r1);padding:8px 12px 6px}.ft-c .w.r{background:#fbe3dd;color:#7a1a0a}
 .shell .ft-c .t{display:block;width:100%;min-height:40px;border:0;background:none;padding:0;color:var(--river);font-weight:600;text-align:left;text-decoration:underline;cursor:pointer}.ft-c .why{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ft-c .why[hidden]{display:none}
-.shell .ft-c .why button{min-height:44px;border:1px solid var(--spruce);border-radius:8px;background:#fff;color:var(--spruce);font-weight:600;cursor:pointer}`;
+.shell .ft-c .why button{min-height:44px;border:1px solid var(--spruce);border-radius:var(--r1);background:#fff;color:var(--spruce);font-weight:600;cursor:pointer}`;
   const $ = s => P.querySelector(s);
   // ---- the creek card's parts: [the water now with its warnings, where to start with parking, access and rules]
   function spot(r, more) {

@@ -221,48 +221,48 @@
 
   const CSS_ = `
 /* wild, stocked and hidden differ in shape as well as in color */
-.rk-pin.rk-blue{border-radius:5px}.rk-pin.rk-gold{border-radius:50% 50% 50% 2px}
+.rk-pin.rk-blue{border-radius:var(--r1)}.rk-pin.rk-gold{border-radius:50% 50% 50% 2px}
 /* the scores: a row each, the name, the label and the number never side by side with another score's */
 .shell .sh-scs{flex-direction:column;gap:6px}.shell .sh-sc,.shell .sh-sc:has(em){flex:none;width:100%;height:auto;min-height:48px;padding:6px 14px}
 .shell .sh-sc>span{flex:1;min-width:0}.shell .sh-sc>b{flex:none;white-space:nowrap}.shell .sh-sc.none{min-height:44px}.shell .sh-sc.top{margin:2px 0;box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #10231f}
-.shell .cr{margin:0}.shell .cr-a{margin-top:8px}.shell .cr :is(.cr-ask,.cr-ok){display:flex;align-items:center;justify-content:center;width:22px;height:22px;color:#fff;font:800 15px/1 system-ui,sans-serif;font-style:normal}
+.shell .cr{margin:0}.shell .cr-a{margin-top:8px}.shell .cr :is(.cr-ask,.cr-ok){display:flex;align-items:center;justify-content:center;width:22px;height:22px;color:#fff;font:600 var(--t2)/1 system-ui,sans-serif;font-style:normal}
 .cr-ask::before{content:"!"}.cr-ok{background:#1f7a34}.cr-ok::before{content:"✓"}
 .sh-frow{display:contents}.sh-ffoot,.sh-kb{display:none}
 .shell .rk-again{margin:10px 0;min-height:44px}
-#new-note{display:flex;align-items:center;gap:8px}#new-note span{flex:1}#new-note button{min-height:44px;border:0;border-radius:22px;background:var(--river);color:#fff;font-weight:600;font-size:16px;padding:0 16px}
-.sh-north span{display:block;font:800 20px/1 system-ui,sans-serif;border-top:4px solid var(--red);padding-top:2px}.sh-north[hidden]{display:none}
+#new-note{display:flex;align-items:center;gap:8px}#new-note span{flex:1}#new-note button{min-height:44px;border:0;border-radius:var(--r3);background:var(--river);color:#fff;font-weight:600;font-size:var(--t2);padding:0 16px}
+.sh-north span{display:block;font:600 var(--t4)/1 system-ui,sans-serif;border-top:4px solid var(--red);padding-top:2px}.sh-north[hidden]{display:none}
 #sh-pick{position:fixed;inset:0;z-index:19;background:rgba(0,0,0,.32);display:flex;align-items:flex-end;justify-content:center}#sh-pick[hidden]{display:none}
 #sh-pick .dbox{background:#fff;color:var(--ink);width:100%;max-width:440px;max-height:80%;overflow-y:auto;box-sizing:border-box;border-radius:16px 16px 0 0;padding:14px 16px calc(12px + env(safe-area-inset-bottom))}
-#sh-pick .dhd{font-weight:700;font-size:18px}#sh-pick .dopt{display:block;width:100%;min-height:56px;margin-top:10px;padding:8px 14px 6px;border:1.5px solid var(--spruce);border-radius:12px;background:#fff;color:var(--ink);text-align:left;cursor:pointer}
-#sh-pick .dopt b{display:block;font-size:17px;line-height:1.25}#sh-pick .dopt small{font-size:14px;color:var(--soft)}#sh-pick .dno{display:block;width:100%;min-height:48px;margin-top:8px;border:0;background:none;color:var(--ink);font-size:16px}
+#sh-pick .dhd{font-weight:600;font-size:var(--t3)}#sh-pick .dopt{display:block;width:100%;min-height:56px;margin-top:10px;padding:8px 14px 6px;border:1.5px solid var(--spruce);border-radius:var(--r1);background:#fff;color:var(--ink);text-align:left;cursor:pointer}
+#sh-pick .dopt b{display:block;font-size:var(--t3);line-height:1.25}#sh-pick .dopt small{font-size:var(--t1);color:var(--soft)}#sh-pick .dno{display:block;width:100%;min-height:48px;margin-top:8px;border:0;background:none;color:var(--ink);font-size:var(--t2)}
 #sh-dir .dbox{max-height:92%;overflow-y:auto}
 /* a finger: pinch zooms the map, so + and - go; nothing here zooms the page */
 @media (pointer:coarse){
   html,body.shell{overscroll-behavior:none;touch-action:pan-x pan-y}
   .shell :is(button,a,summary,label,select){touch-action:manipulation}
-  .shell :is(.maplibregl-ctrl-zoom-in,.maplibregl-ctrl-zoom-out,.maplibregl-ctrl-fullscreen,.chatl){display:none!important}
+  .shell :is(.maplibregl-ctrl-zoom-in,.maplibregl-ctrl-zoom-out,.maplibregl-ctrl-fullscreen){display:none!important}
   .shell .maplibregl-ctrl-group:has(.maplibregl-ctrl-fullscreen){display:none}
   .shell .rk-m{padding:7px}.shell .sft button{pointer-events:none}.shell .ssx{width:44px}.shell #shell-search .ssb input{height:44px}
-  .shell .prop-b.sm{min-height:44px;font-size:16px;padding:6px 14px}.shell .prop-ask summary{min-height:44px;display:flex;align-items:center}
+  .shell .prop-b.sm{min-height:44px;font-size:var(--t2);padding:6px 14px}.shell .prop-ask summary{min-height:44px;display:flex;align-items:center}
   .shell .sh-pop :is(.gfav,.lkb,.rts){min-height:44px}.shell .maplibregl-ctrl-attrib-button{width:44px;height:44px;background-position:center;background-repeat:no-repeat;top:0;right:0}
   .shell .maplibregl-ctrl-attrib.maplibregl-compact{min-height:44px;min-width:44px;box-sizing:border-box;background-color:transparent}.shell .maplibregl-ctrl-attrib.maplibregl-compact-show{background:#fff;padding-right:46px;max-width:min(420px,calc(100vw - 30px));max-height:40vh;overflow:auto}
 }
-.shell .maplibregl-ctrl-scale{font-size:13px;font-weight:600;color:var(--ink)}.shell .maplibregl-ctrl-attrib-inner{font-size:13px}.shell .bsw{font-size:13px!important}
+.shell .maplibregl-ctrl-scale{font-size:var(--t1);font-weight:600;color:var(--ink)}.shell .maplibregl-ctrl-attrib-inner{font-size:var(--t1)}.shell .bsw{font-size:var(--t1)!important}
 /* bigger text on the phone: the panels' words grow with it, the map's own buttons stay */
-.shell :is(.sh-pop .pp,.rk,.sv,#layers .pb,#shell-menu .sh-mi,#ft .b,#bt .b,.ssr,#sh-pick .dbox,#sh-dir .dbox){zoom:var(--ts,1)}
+.shell :is(.sh-pop .pp,.rk,.sv,#layers .pb,#shell-menu .sh-mi,#ft .b,.ssr,#sh-pick .dbox,#sh-dir .dbox){zoom:var(--ts,1)}
 
 @media (max-width:640px){
   .shell #map{position:fixed;inset:0;height:auto;width:auto}
   .shell #shell-side,.shell #shell-menu{overscroll-behavior:contain}
   .shell #shell-top{left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right))}
   .shell #shell-fabs{right:calc(10px + env(safe-area-inset-right));top:calc(var(--top) + 62px + var(--strip,0px))}.shell #shell-notes{top:calc(var(--top) + 58px + var(--strip,0px));right:76px}
-  .shell #shell-toast{width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;font-size:16px;top:calc(var(--top) + 60px + var(--strip,0px));box-shadow:0 2px 12px rgba(0,0,0,.4)}
-  .shell #shell-fabs :is(.sh-fab,.maplibregl-ctrl-group){width:52px;height:52px;border-radius:26px!important}.shell #shell-fabs :is(.maplibregl-ctrl-group button,.bsw){width:52px;height:52px}
-  .shell #shell-fabs .maplibregl-ctrl-group:has(.bsw){width:64px;margin-right:-6px!important;border-radius:16px!important}.shell #shell-fabs .bsw{width:64px}.shell #shell-fabs .maplibregl-ctrl-group:has(.chatl){display:none}.shell .sh-north{background:#fff;color:var(--ink)}
+  .shell #shell-toast{width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;font-size:var(--t2);top:calc(var(--top) + 60px + var(--strip,0px));box-shadow:var(--shadow)}
+  .shell #shell-fabs :is(.sh-fab,.maplibregl-ctrl-group){width:52px;height:52px;border-radius:var(--r3)!important}.shell #shell-fabs :is(.maplibregl-ctrl-group button,.bsw){width:52px;height:52px}
+  .shell #shell-fabs .maplibregl-ctrl-group:has(.bsw){width:64px;margin-right:-6px!important;border-radius:var(--r2)!important}.shell #shell-fabs .bsw{width:64px}.shell .sh-north{background:#fff;color:var(--ink)}
   .shell #shell-tabs{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
   .shell #net-note{bottom:auto;top:calc(var(--top) + 62px + var(--strip,0px))}
   .shell .sh-grab{height:26px;touch-action:none}.shell .sh-grab::before{width:44px;background:#8a979d}
-  .shell :is(.sh-hd,.sh-pop .pp > b,#ft .h,#bt .h){touch-action:none}
+  .shell :is(.sh-hd,.sh-pop .pp > b,#ft .h){touch-action:none}
   /* what is filtered, in two lines; not over a card's map */
   .shell .sfnote .sfnt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.shell .sfnote .sfnt br{display:none}.shell .sfnote .sfx{width:44px;height:44px}.shell:has(.sh-pop) .sfnote{display:none}
   .shell #net-note{left:10px;transform:none;max-width:calc(100% - 92px);flex-wrap:wrap;gap:6px}.shell #net-note span{flex:1 1 150px}
@@ -275,15 +275,15 @@
   .sh-frow::-webkit-scrollbar{display:none}.shell .sh-frow>*{flex:none}
   .shell.sh-saved .sh-frow{display:none!important}
   /* folded: the filters, how many creeks, the first of them, what the colors mean */
-  .shell:not(.act-x,.sh-saved) #shell-home:not(.open) .sh-body{display:block;overflow:hidden;padding-bottom:0;padding-top:0}.shell #shell-home:not(.open) :is(.rk-so,.rk-hd p,.rk-r~*,.sv){display:none}.shell #shell-home:not(.open) .rk-hd{margin:0}.shell #shell-home:not(.open) .rk h2{font-size:15px;padding:4px 0}.shell #shell-home:not(.open) :is(.sh-more,.sh-kb){order:2}
+  .shell:not(.act-x,.sh-saved) #shell-home:not(.open) .sh-body{display:block;overflow:hidden;padding-bottom:0;padding-top:0}.shell #shell-home:not(.open) :is(.rk-so,.rk-hd p,.rk-r~*,.sv){display:none}.shell #shell-home:not(.open) .rk-hd{margin:0}.shell #shell-home:not(.open) .rk h2{font-size:var(--t2);padding:4px 0}.shell #shell-home:not(.open) :is(.sh-more,.sh-kb){order:2}
   .shell #shell-home .sh-grab{position:relative}.shell #shell-home .sh-grab::after{content:"";position:absolute;inset:-22px 0 0}
   .shell .sh-card :is(p,li,.dm) a{padding:12px 0}.shell #shell-hint button{min-width:44px}
   .shell #shell-home .sh-body{flex:1;padding-bottom:14px;overscroll-behavior:contain}
     .shell .rk .rk-r{min-height:56px;padding:5px 0;gap:10px}.shell .rk .rk-r b{line-height:1.2}.shell .rk .rk-r small{line-height:1.25}
-  .shell #shell-home:not(.full) .rk .rk-r small~small{display:none}.shell .rk .rk-r .rk-s{font-size:20px;border-bottom-width:5px}
+  .shell #shell-home:not(.full) .rk .rk-r small~small{display:none}.shell .rk .rk-r .rk-s{font-size:var(--t4);border-bottom-width:5px}
   .shell #shell-home:not(.open) .sh-more{flex-wrap:nowrap;min-height:44px;padding:0 0 4px}.shell #shell-home .sh-more{flex:none;width:100%}
-  .shell #shell-home:not(.open) .sh-more>span:first-child{font-size:14px;line-height:1.2}.shell #shell-home:not(.open) .sh-kl{display:none}
-  .shell #shell-home:not(.open) .sh-kb:not([hidden]){display:block;flex:none;min-height:44px;margin-bottom:4px;border:0;background:none;color:var(--river);font-size:16px;font-weight:600;text-align:left;padding:0}
+  .shell #shell-home:not(.open) .sh-more>span:first-child{font-size:var(--t1);line-height:1.2}.shell #shell-home:not(.open) .sh-kl{display:none}
+  .shell #shell-home:not(.open) .sh-kb:not([hidden]){display:block;flex:none;min-height:44px;margin-bottom:4px;border:0;background:none;color:var(--river);font-size:var(--t2);font-weight:600;text-align:left;padding:0}
   /* cards */
   .shell .sh-pop .maplibregl-popup-content{max-height:none!important;height:var(--pop-h,50vh);overscroll-behavior:contain;padding-bottom:18px}
   /* (a block, not a flex box: Safari puts a flex box under the floating close button) */
@@ -294,15 +294,15 @@
   /* Layers, and the filters alone: the whole screen, a switch each */
   .shell #layers:not(.min){background:#fff;opacity:1;inset:0;height:auto;max-height:none;border-radius:0;z-index:13;padding:calc(var(--top) - 4px) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left))}
   .shell #layers .pb{flex:1;display:flex;flex-direction:column;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom))}.shell #layers .pb>*{flex:none}
-  .shell #layers:not(.min) .tg{width:auto;height:44px;padding:0 18px;font-size:0;background:var(--spruce);color:#fff}.shell #layers:not(.min) .tg::before{content:"Done";font-size:16px;font-weight:700}
+  .shell #layers:not(.min) .tg{width:auto;height:44px;padding:0 18px;font-size:0;background:var(--spruce);color:#fff}.shell #layers:not(.min) .tg::before{content:"Done";font-size:var(--t2);font-weight:600}
   .shell #layers label.li{gap:10px;min-height:52px!important;flex-wrap:nowrap}.shell #layers label.li>span:last-of-type{flex:1;min-width:0}
   .shell #layers label.li input[type=checkbox]{width:24px;height:24px}.shell #layers.only-f .sf .sfg{flex-wrap:wrap}.shell #layers.only-f .sf .sfl{margin-top:8px}
-  .shell #layers.only-f:not(.min) .sh-ffoot{display:flex;flex:none;gap:10px;margin:0 -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #cfd8c0;background:#fff}.shell .sh-ffoot .sh-chip{flex:1;justify-content:center;min-height:50px;border-radius:25px}
+  .shell #layers.only-f:not(.min) .sh-ffoot{display:flex;flex:none;gap:10px;margin:0 -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #cfd8c0;background:#fff}.shell .sh-ffoot .sh-chip{flex:1;justify-content:center;min-height:50px;border-radius:var(--r3)}
   .shell #shell-menu{padding-top:calc(var(--top) + 6px);padding-left:calc(16px + env(safe-area-inset-left))}.shell #shell-menu .sh-x{top:var(--top)}
   /* the log: over the tabs, not under them */
-  .shell :is(#ft,#ft.tall,.ft-log #ft,#bt){bottom:var(--tabs);height:50vh;max-height:none}.shell.ft-log #ft{bottom:var(--tabs)}
-  .shell:is(.ft-on,.bt-on) #shell-tabs{visibility:visible!important}.shell :is(#ft,#bt) .h{position:relative;padding-top:20px}
-  .shell :is(#ft,#bt) .h::before{content:"";position:absolute;left:50%;top:8px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#8a979d}.shell :is(#ft,#bt) .b{flex:1;overscroll-behavior:contain;padding-bottom:16px}
+  .shell :is(#ft,#ft.tall,.ft-log #ft){bottom:var(--tabs);height:50vh;max-height:none}.shell.ft-log #ft{bottom:var(--tabs)}
+  .shell:is(.ft-on) #shell-tabs{visibility:visible!important}.shell :is(#ft) .h{position:relative;padding-top:20px}
+  .shell :is(#ft) .h::before{content:"";position:absolute;left:50%;top:8px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#8a979d}.shell :is(#ft) .b{flex:1;overscroll-behavior:contain;padding-bottom:16px}
 }
 @media (max-width:640px) and (max-height:620px){
   .shell #shell-fabs{top:calc(var(--top) + 56px + var(--strip,0px));gap:5px}.shell #shell-fabs :is(.sh-fab,.maplibregl-ctrl-group,.maplibregl-ctrl-group button,.bsw){height:46px}
@@ -311,7 +311,7 @@
 @media ${SIDE}{
   body.shell{--col:min(360px,52vw);--tabs:calc(50px + env(safe-area-inset-bottom));--lx:calc(8px + env(safe-area-inset-left))}
   .shell #shell-top{left:var(--lx);right:auto;width:var(--col);box-sizing:border-box;height:46px}
-  .shell :is(#shell-home,#ft,#bt,.maplibregl-popup.sh-pop){left:var(--lx);right:auto;width:var(--col);box-sizing:border-box}
+  .shell :is(#shell-home,#ft,.maplibregl-popup.sh-pop){left:var(--lx);right:auto;width:var(--col);box-sizing:border-box}
   .shell #shell-results{left:var(--lx);right:auto;width:var(--col)}
   .shell #shell-tabs{left:0;right:auto;width:calc(var(--lx) + var(--col));padding-right:0}.shell #shell-tabs button{flex-direction:row;gap:5px}
   .shell #shell-notes{left:calc(var(--lx) + var(--col) + 10px);top:34px;right:72px}.shell #net-note{left:calc(var(--lx) + var(--col) + 10px);transform:none;top:34px;max-width:calc(100% - var(--lx) - var(--col) - 84px)}
