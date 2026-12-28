@@ -66,6 +66,7 @@ const CD={RBT:"rainbow",BNT:"brown",BKT:"brook"},spIn=t=>SP.filter(s=>new RegExp
  for(const r of R){r.sk={};r.skAny=0;r.special=[]}
  for(const x of w.CREEK_HISTORY.stock){const e=W_[x[1]+"|"+x[0]]||[],c={};let any=0;for(const v of e){const y=Math.floor(v.d/1e4),l=spIn(v.s);if(!v.s)any=Math.max(any,y);for(const s of l)c[s]=Math.max(c[s]||0,y)}
   for(const k of[4,5])x[k].reduce((v,d)=>{const r=R[v+d];if(r&&!far(r,x[0])){for(const s in c)r.sk[s]=Math.max(r.sk[s]||0,c[s]);if(!Object.keys(c).length)r.skAny=Math.max(r.skAny,any)}return v+d},0)}
+ for(const r of R)r.skh=[{...r.sk},r.skAny];                                 // the history's part alone, for pack.js
  for(const r of R){const t=r.tr||"";let m;for(const x of t.matchAll(/VA DWR stocked it [^·]*? in (\d{4})(?:[^·(]*\(([^)]*Trout)\))?(?:[^·:]*: ([^·]*))?/g)){if(x[3]&&far(r,x[3].trim())){misplaced++;continue}const l=spIn(x[2]);if(l.length)for(const s of l)r.sk[s]=Math.max(r.sk[s]||0,+x[1]);else r.skAny=Math.max(r.skAny,+x[1])}
   if((m=/stocking plan \(([^)]*)\)/.exec(t))&&/^special/.test(m[1]))r.special=m[1].split(", ").slice(1).map(k=>CD[k]).filter(Boolean);else if(m){const l=m[1].split(", ").map(k=>CD[k]).filter(Boolean);for(const s of l)r.sk[s]??=1;if(!l.length&&!Object.keys(r.sk).length)r.skAny||=1}
   for(const x of t.matchAll(/WVDNR stocked (?:it [^·]*? in (\d{4})|trout stream)/g))r.skAny=Math.max(r.skAny,+x[1]||1);r.stk=Object.keys(r.sk).length>0||r.skAny>0}}

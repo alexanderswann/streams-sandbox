@@ -31,7 +31,7 @@ for the public records. Start from the original `docs/lexington_va` files (commi
 
 `docs/` data files come from the real site's pipeline, so a new build there overwrites this.
 
-What the page reads: `sB` `sN` `sR` (scores), `w3` (labels, brook brown rainbow), `fs` `wl` (the highest), `dr` (drive,
+What the page reads: `sB` `sN` `sR` (scores), `w3` (labels, brook brown rainbow), `fs` `wl` (the highest), `dm` (drive,
 minutes), `pa` (some public access) on each stretch; `e[10]` in names.js (each creek's best stretch per species); the
 card's words from the detail tiles. The page code is `docs/lib/streams/species.js`.
 

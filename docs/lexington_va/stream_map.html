@@ -3688,7 +3688,7 @@ window.streamFilter = (function () {
   const pass = (p, anyScore) => (anyScore === true || !st.fish || (fishKey() === "" ? (wildSp.val(p) || 0) >= st.fish : scoreOf(p) !== null && scoreOf(p) >= st.fish)) && (!st.sqmi || (p.a || 0) >= minKm2(st.sqmi)) &&
                     (!st.sqmax || (p.a || 0) < maxKm2(st.sqmax)) &&
                     (!st.cfs || (hasQ(p) && p.q >= st.cfs)) && (!st.cfsmax || (hasQ(p) && p.q <= st.cfsmax)) &&
-                    (!st.sp || (own() ? !st.rec || wildSp.sure(p, "c") : st.rec || SPLIT() ? recSel(p) : hasSel(p))) && (!st.ty || !p.ty || p.ty === st.ty) && (!st.cf || wildSp.sure(p, st.cf)) && (!st.pa || p.pa === 1) && (!st.dr || p.dr <= st.dr);
+                    (!st.sp || (own() ? !st.rec || wildSp.sure(p, "c") : st.rec || SPLIT() ? recSel(p) : hasSel(p))) && (!st.ty || !p.ty || p.ty === st.ty) && (!st.cf || wildSp.sure(p, st.cf)) && (!st.pa || p.pa === 1) && (!st.dr || p.dm <= st.dr);
   // the stocked score with a species: only water the state stocks with it
   const SPLIT = () => st.score === "s" && !!LK();
   // (a number keeps its unit on its line: \u00a0, a space no line breaks at)
@@ -4127,7 +4127,7 @@ window.streamFilter = (function () {
                               ...(st.sqmax ? [["<", ["to-number", ["get", "a"], 0], maxKm2(st.sqmax)]] : []),
                               ...(st.cfs ? [["all", ["has", "q"], [">=", ["to-number", ["get", "q"], -1], st.cfs]]] : []),
                               ...(st.cfsmax ? [["all", ["has", "q"], ["<=", ["to-number", ["get", "q"], 1e12], st.cfsmax]]] : []),
-                              ...(st.sp ? [spExpr()] : []), ...(st.ty ? [creek.expr(st.ty)] : []), ...(st.cf ? [wildSp.sureExpr(st.cf)] : []), ...(st.pa ? [["==", ["to-number", ["get", "pa"], 0], 1]] : []), ...(st.dr ? [["<=", ["to-number", ["get", "dr"], 999], st.dr]] : [])],
+                              ...(st.sp ? [spExpr()] : []), ...(st.ty ? [creek.expr(st.ty)] : []), ...(st.cf ? [wildSp.sureExpr(st.cf)] : []), ...(st.pa ? [["==", ["to-number", ["get", "pa"], 0], 1]] : []), ...(st.dr ? [["<=", ["to-number", ["get", "dm"], 999], st.dr]] : [])],
           state: () => Object.assign({}, st),
           // the filters that are on, each its words and the change that takes it off (map_shell.js: a chip each under
           // "Filter creeks", its × taking it off); update(change) sets the filter, clear() takes them all off
