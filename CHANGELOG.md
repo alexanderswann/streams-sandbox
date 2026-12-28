@@ -2,6 +2,16 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map*.html, find_trout.js, big_trout.js, phone.js, explore.js, one new file results.js). Simpler map, step 3 of 7: the new layout. Phone: changelog/2026-12-28-results.jpg
+
+- 2026-12-28: one Results list takes the place of the ranked list, Find my trout and Big Trout (results.js). One row a creek, at its best stretch that passes the filters: name and score, drive time and access, and one reason. One Sort menu: Best match, Biggest browns, Closest. The scores are never mixed, and the list always says which one it shows. No score changed
+- 2026-12-28: one filter bar over the map: Fish, Stream, Type, Drive, Public, More filters. A filter that is on shows its value and an ×. A first visit opens with brown trout and public access on; older links open as before. When nothing fits, a button takes off the filter that gives the most back
+- 2026-12-28: "Public access" goes by what was checked by hand where that exists, then the land layer. Buffalo Creek and Mossy Creek are in it now. Private and unknown stay in the list when it is off, marked in red
+- 2026-12-28: on a computer everything opens in one 360 px panel at the left, one view at a time, and Back returns to the same place in the list. The map's buttons are together at the bottom right. Layers, Saved, the log, 3D, full screen, chat and measure are in the menu. The satellite and topo button is in Layers under Base map; a phone keeps it on the map
+- 2026-12-28: a creek's card carries what Find my trout and Big Trout knew: where to start, parking, rules, warnings, "More like this" and "Not for me"
+- 2026-12-28: pointing at a row lights its creek and pin, and pointing at a creek lights its row. The highlight on creek lines had stopped working and is back. After the map moves, "Search this area" narrows the list; it never reshuffles by itself
+- Tests: node simpler-build/test.js and node find-trout-build/test.js
+
 Lexington only (new folders data-check, land-and-type-build and dwr-sections-build). No map page or data file changed. Not visual
 
 - 2026-12-27: one check that the add-on files (creek_facts, creek_history, creek_labels, big_trout_data, find_data and the wild trout scores) still point to the right creeks: node data-check/check.js. It fails with a plain message if a file was made for another map build, if creeks are missing or if counts don't match, and it looks up five known creeks by name (test: node data-check/test.js, 22 broken copies)

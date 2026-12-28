@@ -59,6 +59,7 @@
 <script src="phone.js"></script>
 <script src="explore.js"></script>
 <script src="map_state.js"></script>
+<script src="results.js"></script>
 <script src="../lib/streams/species.js"></script>
 <script>// Cell coverage on the map pages (the user, 2026-11-25, a feature of onWater's: where each carrier has signal, to know
 // where to save an offline map before heading out). 11e_coverage.py writes a map's coverage to coverage_data.js
@@ -1830,7 +1831,7 @@ window.streamSearch = (function () {
     // (on a phone the shell's bar lies across the map's top: below it)
     const bar = shell && small ? shell.getBoundingClientRect() : null;
     const top = bar && bar.height ? Math.max(0, Math.round(bar.bottom - r0.top)) + 20 : 0;
-    const card = shell && !small ? Math.min(440, el.clientWidth / 2) : 0;       // a computer: the card at the map's left
+    const card = shell && !small ? 60 : 0;       // a computer: the card is in the panel, beside the map
     const pad = {top: Math.max(top, small ? 70 : 60), right: small ? 30 : 60,
                  left: card || (!small && open ? Math.round(open.right) + 30 : small ? 30 : 60),
                  bottom: card ? 60 : Math.round(Math.min(0.6 * H, Math.max(0.4 * H, small && open ? H - open.top + 20 : 0)))};
@@ -2077,7 +2078,7 @@ window.streamSearch = (function () {
     map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
     filter: '<path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/>',
-    find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+    find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', log: '<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>',
   };
   const ic = k => `<svg class="shi" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
@@ -2345,7 +2346,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
 .shell :is(.sh-sc i,.sh-badge span){color:inherit;font-size:14px}
 .shell .sf .sfc button{font-size:16px;padding:3px 14px 0}.shell .sh-filter .sfh{display:none}
 .shell .pp td:first-child{color:var(--soft)}
-.shell :is(.sh-chip,.sh-seg button,.sh-more,.fl-tabs span,.seg button,.sfc button,.sh-fclr,.gfav,.mwb,.mwbtns button,.btns button,.ofl button,.lkb,.again,.calwhen select,.sh-act,.fl-r,.ssx,.ssc,.mwh button,#areasel){min-height:44px;box-sizing:border-box}
+.shell :is(.sh-chip,.sh-more,.fl-tabs span,.seg button,.sfc button,.sh-fclr,.gfav,.mwb,.mwbtns button,.btns button,.ofl button,.lkb,.again,.calwhen select,.sh-act,.fl-r,.ssx,.ssc,.mwh button,#areasel){min-height:44px;box-sizing:border-box}
 .shell .fl-tabs span{display:flex;align-items:center;justify-content:center;padding:0}
 .shell .sh-pop .maplibregl-popup-close-button{width:44px;height:44px;border-radius:22px;color:var(--ink);background:#eef2e6}
 .shell label.li{min-height:44px!important;font-size:16px!important}
@@ -2355,22 +2356,13 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
 .shell #shell-top{height:52px;border-radius:26px}.shell #shell-top .sh-menu{width:44px;height:44px;color:var(--spruce)}
 .shell #shell-search .ssb{color:var(--spruce);height:44px}.shell #shell-search input:focus{outline:0;box-shadow:none}.shell #shell-search:focus-within{outline:3px solid var(--gold);border-radius:22px}
 .shell .ssr{min-height:52px}.shell .ssr.on{background:var(--land)}
-/* All, Proven, Stocked, Hidden */
-.sh-seg{display:flex;flex:none;gap:4px;padding:4px;border-radius:26px;background:var(--land)}
-.sh-seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:22px;background:none;color:var(--spruce);font-weight:700;font-size:16px;cursor:pointer;padding:3px 0 0}
-.sh-seg button[aria-pressed=true]{background:var(--spruce);color:#fff}
-.sh-seg i,.rk-pin,.sh-kp{flex:none;box-sizing:border-box;border-radius:50%}
-.sh-seg i,.sh-kp{display:inline-block;width:16px;height:16px;margin-top:-3px}
+.rk-pin{flex:none;box-sizing:border-box;border-radius:50%}
 .rk-red{background:var(--red);border:3px solid #fff1dc;box-shadow:0 0 0 1.5px var(--red);color:#fff}
 .rk-blue{background:var(--river);border:3px solid #fff;box-shadow:0 0 0 1.5px var(--river);color:#fff}
-.sh-seg{gap:0}.sh-seg button{flex:auto;gap:5px;font-size:15px}
 .rk-gold{background:var(--gold);border:3px solid var(--spruce);color:var(--spruce)}
 .rk-any{background:var(--spruce);border:2px solid #fff;box-shadow:0 0 0 1px var(--spruce);color:#fff}
-.sh-quick{display:flex;flex:none;gap:8px;margin:8px -14px 0;padding:0 14px 2px;overflow-x:auto;scrollbar-width:none}
-.sh-quick::-webkit-scrollbar{display:none}
 .shell .sh-chip{border:1.5px solid var(--spruce);border-radius:22px;color:var(--spruce);font-weight:600;font-size:16px;padding:3px 14px 0;white-space:nowrap}
 .shell .sh-chip.on{background:var(--river);border-color:var(--river);color:#fff}
-.sh-quick .sh-fp{border-radius:22px;background:var(--land);color:var(--spruce);font-size:16px;padding-left:14px}.sh-quick .sh-fp button{width:44px;height:44px;padding:14px;color:var(--spruce)}
 .shell #shell-home .sh-more{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;color:var(--river);font-size:16px;font-weight:600;padding:3px 0 0}
 .shell #shell-home .sh-rp{flex:1;min-width:130px;color:var(--soft);font-size:14px}.shell #shell-home .sh-rp i{height:10px}
 .sh-kl{flex-basis:100%;text-align:left;color:var(--soft);font-weight:400;font-size:14px}
@@ -2383,7 +2375,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
 .rk-r>span:nth-child(2){flex:1;min-width:0}.rk-r b{display:block;font-size:17px;font-weight:700;line-height:1.25}.rk-r small{display:block;font-size:14px;line-height:1.3;color:var(--soft)}
 .rk-s{flex:none;width:46px;text-align:center;font-weight:800;font-size:21px;line-height:1.1;padding-top:3px;border-bottom:6px solid}
 .rk-m{padding:6px;border:0;background:none;cursor:pointer;z-index:1}.rk-m .rk-pin{width:30px;height:30px}.rk-m.on{z-index:2}.rk-m.on .rk-pin{transform:scale(1.3)}
-.shell.sh-saved #shell-home :is(.sh-seg,.sh-quick,#shell-keys,.sh-more,.fl-box,.rk){display:none}
+.shell.sh-saved #shell-home :is(#shell-keys,.sh-more,.fl-box,.rk){display:none}
 .sv{display:none}.shell.sh-saved .sv{display:block}.sv h2{font-size:20px;margin:4px 0 2px}
 .sv-r{display:flex;align-items:center;border-top:1px solid #d5dcc6}.sv-r .rk-r{border:0}.sv-r>.sh-i{flex:none}
 /* tabs */
@@ -2413,35 +2405,47 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
   .shell #shell-home.open{height:min(66vh,calc(100% - var(--top) - 130px))}
   .shell #shell-home.drag{transition:none;max-height:calc(100% - var(--top) - 130px)}
   .shell #shell-home.drag .sh-body{display:block}
-  .shell #shell-home:not(.open):not(.drag) :is(.sh-quick,.fl-box){display:none}
+  .shell #shell-home:not(.open):not(.drag) .fl-box{display:none}
   .shell .maplibregl-popup.sh-pop{bottom:var(--tabs)}
   .shell .sh-pop .maplibregl-popup-content{max-height:calc(100vh - var(--top) - 72px)!important;padding-bottom:16px}
   .shell #layers{height:auto;max-height:calc(100% - var(--top) - 20px)}
 }
+.sh-back{display:none}
 @media (min-width:641px){
-  .shell #shell-side{width:400px}.shell #map{left:400px}
-  .shell #shell-top{margin:0;border-radius:0;background:var(--spruce);height:72px;padding:0 14px 0 8px}
-  .shell #shell-top .sh-menu{color:#fff}.shell #shell-top .sh-to2d{color:#fff;font-size:16px;font-weight:700;min-height:44px;display:flex;align-items:center}
+  /* a computer: one panel at the left, one view in it at a time (body[data-panel]: results, saved, creek, layers, filters, log) */
+  body.shell{--side:360px;--bar:60px}
+  .shell #shell-side{width:var(--side)}.shell #map{left:var(--side)}
+  .shell #shell-top{margin:0;border-radius:0;background:var(--spruce);height:var(--bar);padding:0 12px 0 6px;box-sizing:border-box}
+  .shell #shell-top .sh-menu{color:#fff}
   .shell #shell-search{background:#fff;border-radius:22px}
-  .shell #shell-results{top:78px}.shell #shell-notes{margin:8px 14px 0}
-  .shell #shell-home.sh-sheet{padding:12px 14px 0}
-  .shell .sh-quick{flex-wrap:wrap}
-  .shell #shell-home .sh-more{display:flex}
-  .shell #shell-tabs{position:static;height:60px;flex:none;order:9}.shell #shell-tabs [data-t=map]{display:none}
+  .shell #shell-results{top:calc(var(--bar) + 6px)}.shell #shell-notes{margin:6px 12px 0}
+  .shell #shell-home.sh-sheet{padding:8px 14px 0}
+  .shell:not([data-panel=results],[data-panel=saved]) #shell-home{visibility:hidden}
+  .shell #shell-tabs{display:none}
   .shell.pop-open #shell-home{display:flex}
-  .shell #layers{top:12px;right:12px;width:380px;max-height:calc(100% - 24px);z-index:7;padding:12px 16px}
-  .shell #layers.min{width:auto;padding:0;border-radius:25px;background:var(--spruce)}
-  .shell #layers.min .ph{height:50px;padding:0 20px;position:relative;margin:0;border:0}.shell #layers.min .ph b{color:#fff;font-size:17px;padding-top:3px}
-  .shell #layers.min .tg{position:absolute;inset:0;width:100%;height:100%;opacity:0}.shell #layers.min:focus-within{outline:3px solid var(--gold)}
-  .shell .maplibregl-ctrl-top-left{left:auto;right:2px;top:66px}.shell .maplibregl-ctrl-top-left .maplibregl-ctrl{float:right;clear:both;margin:0 10px 10px 0}
-  .shell .maplibregl-ctrl-top-left .maplibregl-ctrl-group :is(button,.bsw){width:56px;height:48px}
-  .shell .maplibregl-popup.sh-pop{left:412px;top:12px;bottom:auto;width:390px}
-  .shell .sh-pop .maplibregl-popup-content{height:auto!important;max-height:calc(100vh - 24px)!important;border-radius:16px;box-shadow:0 4px 22px rgba(16,51,46,.35);padding-top:14px}
-  .shell .mt-measure{left:416px}
-  #zoom-label,.shell #zoom-label{left:412px}
-  .shell :is(#shell-hint,#net-note){left:calc(50% + 200px)}
+  .shell #layers{position:fixed;left:0;right:auto;top:var(--bar);bottom:0;width:var(--side);max-height:none;box-sizing:border-box;z-index:7;padding:0 14px;border-radius:0;box-shadow:none;background:#fff;opacity:1;display:flex;flex-direction:column}
+  .shell #layers.min{display:none}.shell #layers .ph{flex:none;justify-content:flex-start;gap:12px;margin:0}.shell #layers .ph a{margin-left:auto}
+  .shell #layers .pb{flex:1;min-height:0;max-height:none;overflow-y:auto;margin:0 -14px;padding:0 14px 16px}
+  .shell #layers.only-f .pb>:not([data-g=fish]),.shell #layers.only-f [data-g=fish]>:not(.sh-filter),.shell #layers.only-f .sh-filter>summary{display:none}
+  .shell #layers.only-f :is(.sh-grp,.sh-grp .sh-grp){background:none;padding:0;margin:0}
+  .shell .maplibregl-popup.sh-pop{left:0;top:var(--bar);bottom:0;width:var(--side);z-index:7}
+  .shell .sh-pop .maplibregl-popup-content{height:100%!important;max-height:none!important;box-sizing:border-box;border-radius:0;box-shadow:none;padding-top:0}
+  .shell .sh-card .sh-name{padding-right:0}
+  /* Back, the same in every view */
+  .shell :is(#layers .tg,.sh-pop .maplibregl-popup-close-button,#ft .x,.sh-back){order:-1;display:inline-flex;align-items:center;position:static;float:none;width:auto;height:36px;min-width:0;margin:8px 0;padding:2px 12px 0;border:0;border-radius:18px;background:var(--land);color:var(--spruce);font-size:0;cursor:pointer}
+  .shell :is(#layers .tg,.sh-pop .maplibregl-popup-close-button,#ft .x,.sh-back)::before{content:"‹ Back";font:600 15px/1 Overpass,system-ui,sans-serif}
+  .shell .sh-pop .maplibregl-popup-close-button{position:sticky;top:8px;z-index:2}
+  /* the map's own buttons, bottom right: where am I, closer, farther */
+  .shell .maplibregl-ctrl-top-left{left:auto;right:10px;top:auto;bottom:74px;display:flex;flex-direction:column;gap:8px}.shell .maplibregl-ctrl-top-left .maplibregl-ctrl{float:none;margin:0}
+  .shell .maplibregl-ctrl-top-left .maplibregl-ctrl-group button{width:40px;height:40px}
+  /* what the colors mean, over the map's lower left corner */
+  .shell #shell-home .sh-more{visibility:visible;position:fixed;left:calc(var(--side) + 12px);bottom:12px;width:300px;box-sizing:border-box;padding:6px 12px;border-radius:8px;background:#fff;box-shadow:0 1px 6px rgba(16,51,46,.25);font-size:13px;line-height:1.3}
+  .shell #shell-notes>#ty-key{position:fixed;left:calc(var(--side) + 12px);bottom:112px;width:300px;box-sizing:border-box}
+  .shell #zoom-label{left:calc(var(--side) + 12px);bottom:82px;font-size:13px}
+  .shell :is(#shell-hint,#net-note){left:calc(50% + var(--side) / 2)}
 }
-@media (min-width:641px) and (min-height:501px) and (max-width:1000px){.shell #shell-side{width:320px}.shell #map{left:320px}.shell .maplibregl-popup.sh-pop{left:332px;width:340px}.shell #zoom-label{left:332px}.shell #shell-top .sh-to2d{display:none}}
+@media (max-width:640px){.sh-wide{display:none!important}}
+@media (min-width:641px) and (min-height:501px) and (max-width:1000px){body.shell{--side:320px}}
 @media (prefers-reduced-motion:no-preference){.shell .rk-m .rk-pin{transition:transform .15s}}
 `);
     document.head.appendChild(st);
@@ -2502,7 +2506,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     }));
   }
   document.addEventListener("click", e => {
-    const a = e.target.closest && e.target.closest("a.sh-go[data-ll]");
+    const a = e.target.closest && e.target.closest("a[data-ll]");
     if (a) { e.preventDefault(); const [la, lo] = a.dataset.ll.split(","); dirPick(la, lo); }
   }, true);
 
@@ -2611,6 +2615,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const m = make("nav"); m.id = "shell-menu"; m.hidden = true; m.setAttribute("aria-label", "Menu");
     const title = (lbl.title || document.title).replace(/ · [23]D$/, "");
     m.innerHTML = `<button type="button" class="sh-x" aria-label="Close the menu">${ic("x")}</button><h2>Stream maps</h2><div class="sh-sub">${esc(title)}</div>` +
+      [["layers", "layers", "Layers and base map"], ["saved", "star", "Saved creeks"], ["log", "log", "Trip log"]].map(([k, i, t]) => `<button type="button" class="sh-mi${k === "layers" ? "" : " sh-wide"}" data-open="${k}">${ic(i)}<span>${t}</span></button>`).join("") +
       `<label class="sh-mi sh-goto">${ic("globe")}<span>Go to another area</span></label>` +
       `<button type="button" class="sh-mi sh-all">${ic("map")}<span>Map of all areas</span></button>` +
       `<a class="sh-mi sh-dim" href="#">${ic("layers")}<span></span></a>` +
@@ -2620,6 +2625,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       `<a class="sh-mi" href="https://claude.ai/artifact/Mnr1LbWBYH54QKeEyJeyDd" target="_blank" rel="noopener">${ic("msg")}<span>Creek chat<small>Private test: opens in a new tab, for invited people only</small></span></a>` +
       `<a class="sh-mi" href="profiles.html">${ic("prof")}<span>Creek profiles</span></a>` +
       `<a class="sh-mi" href="../credits.html">${ic("info")}<span>Data sources &amp; credits</span></a>` +
+      (document.fullscreenEnabled ? `<button type="button" class="sh-mi sh-full">${ic("map")}<span>Full screen, on or off</span></button>` : "") +
       (window.mapReport ? `<button type="button" class="sh-mi sh-rep">${ic("msg")}<span>Report a problem</span></button>` : "") +
       (window.mapState ? `<button type="button" class="sh-mi sh-reset">${ic("x")}<span>Reset the map<small>Its view, layers, colours and filters back to how it first opens</small></span></button>` : "");
     document.body.append(scrim, m);
@@ -2627,6 +2633,9 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const close = () => { m.hidden = true; scrim.hidden = true; };
     scrim.addEventListener("click", close);
     $(".sh-x", m).addEventListener("click", close);
+    $$("[data-open]", m).forEach(b => b.addEventListener("click", () => { close(); ({layers: () => openPanel(), saved: () => { only("saved"); document.body.classList.add("sh-saved"); panelSync(); }, log: () => findTrout.log()})[b.dataset.open](); }));
+    const full = $(".sh-full", m);
+    if (full) full.addEventListener("click", () => { close(); (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast("This browser won't go full screen")); });
     // Escape closes what is on top: the menu, else a popup (its sheet or side panel), else the open Map layers panel
     document.addEventListener("keydown", e => {
       if (e.key !== "Escape" || e.defaultPrevented || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target || {}).tagName || "")) return;
@@ -2721,15 +2730,13 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const area = $(".sh-area", top);
     if (area) { area.textContent = title + " ▾"; area.addEventListener("click", openMenu); }
     const to2d = document.getElementById("to2d");
-    if (to2d) { to2d.classList.add("sh-to2d"); top.appendChild(to2d); }
+    if (to2d) to2d.style.display = "none";      // (its place is the menu, which reads its address)
     $(".sh-menu", top).addEventListener("click", openMenu);
-    $$("#layers > .sfnote, #layers > .lknote").forEach(n => notes.appendChild(n));
+    $$("#layers > .lknote").forEach(n => notes.appendChild(n));
     home = make("section", "sh-sheet"); home.id = "shell-home";
     if (narrow() && shKept().open) home.classList.add("open");      // as it was left (shKeep in setSheet)
     home.innerHTML = `<div class="sh-grab" role="button" tabindex="0" aria-label="Show more or less"></div><div class="sh-frow">` +
-      `<div class="sh-seg" role="group" aria-label="Which creeks">${[["all", "All", ""], ["proven", "Proven", "red"], ["stocked", "Stocked", "blue"], ["hidden", "Hidden", "gold"]].map(([k, t, c]) =>
-        `<button type="button" data-k="${k}" aria-pressed="${k === "all"}">${c ? `<i class="rk-${c}"></i>` : ""}${t}</button>`).join("")}</div>` +
-      `<div class="sh-quick" role="group" aria-label="Quick filters"></div></div><div id="shell-keys"></div>` +
+      `</div><div id="shell-keys"></div>` +
       `<button type="button" class="sh-more"></button><button type="button" class="sh-kb" hidden>Land and signal colors ›</button><div class="sh-body"><div class="rk"></div><div class="sv"></div></div>`;
     const body = $(".sh-body", home), panel = $("#layers");
     // The keys of the layers that bring one (map_land.js: who owns the land; map_coverage.js: cell signal and its
@@ -2739,13 +2746,15 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     $$("#legend .pb .landkey, #legend .pb .cellkey").forEach(k => $("#shell-keys", home).appendChild(k));
     side.appendChild(home);
     tabs();
-    filters();
-    typeRow();
+    typeKey();
     shortKey();
     document.addEventListener("mapkey", shortKey);
     panel.addEventListener("change", () => setTimeout(shortKey));
-    ranked();
     saved();
+    fishList.init({M, home, narrow, ic, col: fsCol, link: O.link, restyle: O.restyle, openFilters, openSpot, popped: () => popped,
+      picked: listed => { fromList = listed && narrow(); if (narrow()) { home.classList.remove("open"); setSheet(); } }});
+    // a card opened from the list gives the list back
+    document.addEventListener("card-shut", () => { if (fromList && narrow()) { fromList = false; home.classList.add("open"); setSheet(); } });
     $(".sh-grab", home).addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.target.click(); } });
     $(".sh-kb", home).addEventListener("click", () => { home.classList.add("open"); setSheet(); $("#shell-keys", home).scrollIntoView({block: "start"}); });
     $(".sh-more", home).addEventListener("click", () => openPanel(".sh-cols"));
@@ -2761,20 +2770,39 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     document.addEventListener("shell-search-focus", () => { home.classList.remove("open"); if (popped) popped.remove(); setSheet(); });
   }
 
-  // Layers opened, at one of its folded parts
-  function openPanel(part) {
-    const panel = $("#layers"), d = $(part, panel);
-    if (popped && narrow()) popped.remove();
-    if (panel.classList.contains("min")) $(".tg", panel).click();
-    if (d) { d.open = true; if (!panel.classList.contains("only-f")) requestAnimationFrame(() => d.scrollIntoView({block: "start"})); }
+  // ---- one view at a time in a computer's panel. What is open, for the styles (body[data-panel]) and the page's state ----
+  const layersOpen = () => !$("#layers").classList.contains("min");
+  function panelSync() {
+    const c = document.body.classList, k = c.contains("ft-on") ? "log" : layersOpen() ? $("#layers").classList.contains("only-f") ? "filters" : "layers" : popped ? "creek" : c.contains("sh-saved") ? "saved" : "results";
+    document.body.dataset.panel = k;
+    if (mapUI.state.panel !== k) mapUI.setState({panel: k});
   }
-  // on a phone the filters have the whole screen to themselves
-  const openFilters = () => { if (narrow()) { $("#layers").classList.add("only-f"); $("#layers .ph b").textContent = "Filters"; } openPanel(".sh-filter"); };
+  // a view opens: the one before it closes. Back leads to Results, which stays under it as it was left
+  function only(k) {
+    if (!narrow()) {
+      if (k !== "layers" && layersOpen()) $("#layers .tg").click();
+      if (k !== "log") findTrout.close();
+      if (k !== "creek" && popped) shutCard(popped);
+      if (k !== "saved") document.body.classList.remove("sh-saved");
+    }
+    panelSync();
+  }
+  // Layers opened, at one of its folded parts
+  function openPanel(part, filt) {
+    const panel = $("#layers"), d = part && $(part, panel);
+    only("layers");
+    if (popped && narrow()) popped.remove();
+    panel.classList.toggle("only-f", !!filt); $(".ph b", panel).textContent = filt ? "More filters" : "Layers";
+    if (!layersOpen()) $(".tg", panel).click();
+    panelSync();
+    if (d) { d.open = true; if (!filt) requestAnimationFrame(() => d.scrollIntoView({block: "start"})); }
+  }
+  const openFilters = () => openPanel(".sh-filter", true);
 
   // ---- the tabs: Map (the sheet folded), Find (the ranked list) and Saved. find_trout.js adds the Log tab ----
   function tabs() {
     const t = make("nav"); t.id = "shell-tabs"; t.setAttribute("aria-label", "Main");
-    t.innerHTML = [["map", "map", "Map"], ["find", "find", "Find"], ["saved", "star", "Saved"]].map(([k, i, n]) => `<button type="button" data-t="${k}">${ic(i)}${n}</button>`).join("");
+    t.innerHTML = [["map", "map", "Map"], ["find", "find", "Results"], ["saved", "star", "Saved"]].map(([k, i, n]) => `<button type="button" data-t="${k}">${ic(i)}${n}</button>`).join("");
     side.appendChild(t);
     t.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
@@ -2792,174 +2820,13 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     $$("#shell-tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.t === on));
   }
 
-  // ---- the quick filters under All, Proven, Hidden: the best scores, the three trout, the rest in Layers; and a chip for
-  // each other filter that is on, its × taking that one off ----
-  let fst = {};
-  function filters() {
-    const bar = $(".sh-quick", home), F = window.streamFilter;
-    if (!F || !F.active) return;
-    const Q = [["Best trout 75+", {fish: 75}, {fish: 0}], ...["brook", "brown", "rainbow"].map(k => [k[0].toUpperCase() + k.slice(1), {sp: k, kd: "", rec: false}, {sp: "", kd: "", rec: false}]),
-      ["Confirmed only", {cf: "c"}, {cf: ""}], ["Likely or better", {cf: "l"}, {cf: ""}], ["Public access", {pa: 1}, {pa: 0}]];
-    const isOn = q => Object.keys(q[1]).every(k => fst[k] === q[1][k]);
-    const sync = () => {
-      const rest = F.active().filter(x => !("dr" in x.off) && !("ty" in x.off) && !Q.some(q => isOn(q) && Object.keys(q[1])[0] in x.off));
-      bar.innerHTML = Q.map((q, i) => `<button type="button" class="sh-chip${isOn(q) ? " on" : ""}" data-q="${i}" aria-pressed="${isOn(q)}">${q[0]}</button>`).join("") +
-        `<select class="sh-chip${fst.dr ? " on" : ""}" aria-label="Drive time from Lexington"><option value="0">Any drive</option>${[30, 45, 60, 90, 120].map(m => `<option value="${m}"${fst.dr === m ? " selected" : ""}>${m < 60 ? m + " min" : m / 60 + " hr"} or less</option>`).join("")}</select>` +
-        rest.map((x, i) => `<span class="sh-fp">${esc(x.t)}<button type="button" data-i="${i}" aria-label="Take off ${esc(x.t)}">${ic("x")}</button></span>`).join("") +
-        `<button type="button" class="sh-chip sh-fbtn">${ic("filter")}More filters${F.active().length ? ` (${F.active().length})` : ""}</button>` +
-        (F.active().length > 1 ? `<button type="button" class="sh-fclr">Clear all</button>` : "");
-      bar.onchange = e => { if (e.target.matches("select")) { F.update({dr: +e.target.value}); $("select", bar).focus(); } };
-      bar.onclick = e => {
-        const b = e.target.closest("button"); if (!b) return;
-        if (b.dataset.q) { const q = Q[b.dataset.q]; F.update(q[isOn(q) ? 2 : 1]); $(`[data-q="${b.dataset.q}"]`, bar).focus({preventScroll: true}); }
-        else if (b.dataset.i) F.update(rest[b.dataset.i].off);
-        else if (b.classList.contains("sh-fclr")) F.clear();
-        else openFilters();
-      };
-      setSheet();
-    };
-    document.addEventListener("ui-state", () => { fst = F.state(); sync(); });
-    document.addEventListener("streamfilter", e => { fst = e.detail; sync(); });
-    fst = F.parse(location.hash);
-    // the note's tap opens the filters here (its own handler would only open Layers)
-    notes.addEventListener("click", e => { if (e.target.closest(".sfnt")) { e.stopPropagation(); openFilters(); } }, true);
-    sync();
-  }
-
-  // ---- stream type in Fish: one tap filters the lines, the pins and the list (map_filter.js "ty"), one colors the creeks
-  // by type (mode "t"), with its key in sight while it is on. A type is never part of a score ----
-  function typeRow() {
-    const F = window.streamFilter, C = window.creek; if (!F || !C) return;
-    const row = make("div", "sh-ty"), key = make("div"), T = Object.fromEntries(C.TYPES.map(t => [t[0], t]));
-    row.setAttribute("role", "group"); row.setAttribute("aria-label", "Stream type");
-    row.innerHTML = [["", "All"], ["S", "Spring creek"], ["L", "Lime&shy;stone", "Limestone"], ["F", "Freestone"], ["T", "Tailwater"]].map(([k, t, say]) => `<button type="button" data-ty="${k}"${say ? ` aria-label="${say}"` : ""}>${k ? `<i style="background:${T[k][2]}"></i>` : ""}${say || t}</button>`).join("") +
-      `<button type="button" class="ty-c">Color<br>by type</button>`;
+  // the key to the creeks' colors while they show the stream type
+  function typeKey() {
+    if (!window.creek) return;
+    const key = make("div"), sync = () => { key.hidden = ($("#modes button.on") || {dataset: {}}).dataset.m !== "t"; };
     key.id = "ty-key"; key.setAttribute("role", "note"); key.setAttribute("aria-label", "Creek colors: stream type");
-    key.innerHTML = C.TYPES.map(t => `<span><i style="background:${t[2]}"></i>${t[1]}</span>`).join(""); notes.appendChild(key);
-    const put = () => narrow() ? $(".sh-frow", home).after(row) : $(".sh-seg", home).after(row), colored = () => ($("#modes button.on") || {dataset: {}}).dataset.m === "t";
-    const sync = () => { const ty = F.state().ty || ""; $$("[data-ty]", row).forEach(b => b.setAttribute("aria-pressed", b.dataset.ty === ty)); $(".ty-c", row).setAttribute("aria-pressed", colored()); key.hidden = !colored(); };
-    row.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
-      if (b.classList.contains("ty-c")) $(`#modes [data-m=${colored() ? "f" : "t"}]`).click(); else F.update({ty: b.dataset.ty}); sync(); setSheet(); });
-    put(); addEventListener("resize", put); sync();
-    document.addEventListener("ui-state", sync); document.addEventListener("streamfilter", sync); document.addEventListener("mapkey", sync);
-  }
-
-  // ---- the ranked list: the named creeks in view, by the score the colours show (wild, stocked or the better), each at its
-  // best stretch, with a pin on the map. Proven: a survey, a stocking or a sighting names trout there. Hidden: no score yet
-  const SPN = {B: "brook", N: "brown", R: "rainbow", C: "cutthroat", L: "lake trout"};
-  const recordOf = (i, n) => { const T = window.TROUT_RECORD; return (T && T.n === n && T.i[i]) || ""; };
-  function ranked() {
-    const box = $(".rk", home), seg = $(".sh-seg", home);
-    let E = null, idx = null, kind = "all", pins = [], cur = -1;
-    const wildOf = e => +(/fish score (\d+)/.exec(e[2]) || [0, 0])[1];
-    const labelOf = e => (/fish score \d+ \(([^)]+)\)/.exec(e[2]) || [0, ""])[1];
-    const stockOf = e => { const T = window.STOCKED_BEST, v = T && T.n === E.length ? T.m[e[3] + "," + e[4]] : null; return v > 0 ? v : 0; };
-    const atStock = e => e[9] ? Object.assign([...e], {3: e[9][1], 4: e[9][2], 6: e[9][3]}) : e;
-    const words = r => { const m = [...r.matchAll(/([A-Z])(\d{4})?/g)], y = Math.max(...m.map(x => +x[2] || 0));
-      return m.map(x => SPN[x[1]] || "trout").join(", ") + (y ? `, latest ${y}` : ""); };
-    const mark = () => { $$(".rk-r", box).forEach(r => r.classList.toggle("on", +r.dataset.i === cur)); pins.forEach(p => p.el.classList.toggle("on", p.i === cur)); };
-    // with a stream type chosen, each creek stands at its best stretch of that type in view, among those the map has drawn
-    // (its best stretch overall can be of another type), so the list and the pins hold the creeks the lines show
-    // shortcut: named creeks with a trout score only, and zoomed far out only the bigger creeks. Upgrade: names.js carries each creek's types
-    let typed = new Map();
-    const typeSpots = (seen, score) => {
-      typed = new Map();
-      if (!M.getSource("vt")) return;
-      const by = new Map(), box = M.getBounds();
-      // a point of the stretch in sight: its middle, else any
-      const spot = g => { const l = g.type === "MultiLineString" ? g.coordinates.flat() : g.coordinates; return [l[l.length >> 1], ...l].find(c => box.contains(c) && seen({3: c[0], 4: c[1]})); };
-      M.querySourceFeatures("vt", {sourceLayer: "streams", filter: streamFilter.expr()}).forEach(f => {
-        if (!f.properties.n || !idx[f.id]) return;
-        const v = score(idx[f.id].properties), ll = v > 0 && spot(f.geometry);
-        if (ll) by.has(f.properties.n) ? by.get(f.properties.n).push([v, ll, f.id]) : by.set(f.properties.n, [[v, ll, f.id]]);
-      });
-      by.forEach(l => l.sort((a, b) => b[0] - a[0]));
-      E.forEach((e, i) => { if (e[0] !== "s" || !by.has(e[1])) return; const [w, s, ea, n] = e[5], x = by.get(e[1]).find(([, [x, y]]) => x >= w && x <= ea && y >= s && y <= n); if (x) typed.set(i, x); });
-    };
-    const atType = (e, x) => { const p = idx[x[2]].properties, k = wildSp.best(p), all = ["B", "N", "R"].map((s, j) => p["s" + s] == null ? null : [p["s" + s], (p.w3 || "nnn")[j], ...x[1], x[2]]);
-      return Object.assign([...e], {2: k ? `fish score ${p.fs} (${wildSp.LAB[wildSp.lab(p, k)]} ${wildSp.NAME[k]})` : "", 3: x[1][0], 4: x[1][1], 6: x[2], 8: /[c]/.test(p.w3 || "") ? "b" : "-", 9: p.ss > 0 ? [p.ss, ...x[1], x[2]] : null, 10: all, st: +p.ss || 0}); };
-    const typeTag = id => { const k = window.creek && creek.ready() ? creek.type(id) : "", t = k && creek.TYPES.find(x => x[0] === k); return t ? `<span class="ty-t"><i style="background:${t[2]}"></i>${t[1]}</span>` : ""; };
-    const go = (i, listed) => { cur = i; mark(); fromList = !!listed && narrow(); if (narrow()) { home.classList.remove("open"); setSheet(); } const g = kind !== "stocked" && wildSp.pick() && (E[i][10] || [])[{B: 0, N: 1, R: 2}[wildSp.pick()]]; streamSearch.show(i, typed.has(i) ? [typed.get(i)[0], ...typed.get(i)[1], typed.get(i)[2]] : kind === "stocked" ? E[i][9] : g ? [g[0], g[2], g[3], g[4]] : null); };
-    const draw = () => {
-      pins.forEach(p => p.m.remove()); pins = [];
-      if (!E || mapAct.on) return;
-      if (window.streamFilter && streamFilter.state().ty && !(idx && window.creek && creek.ready())) { box.innerHTML = `<div class="rk-hd" role="status">Loading the stream types…</div>`; return; }
-      if (kind === "hidden") {
-        box.innerHTML = `<div class="rk-none"><b>Hidden spots aren't scored yet.</b><br>Overlooked creeks will be listed here with a gold pin once their score is built and tested. Nothing is guessed until then.</div>`;
-        return;
-      }
-      const ct = M.getContainer().getBoundingClientRect(), y1 = ct.height - (narrow() ? Math.min(ct.height * .5, parseFloat(getComputedStyle(document.body).getPropertyValue("--sheet")) || 0) : 0);
-      const y0 = narrow() ? 60 : 0, k = window.streamFilter ? streamFilter.score() : "", F = window.streamFilter && streamFilter.on() && idx;
-      // the part of the map in sight (a tilted map: its lower four fifths, short of the far horizon)
-      const inView = e => { const p = M.project([e[3], e[4]]); return p.x > (phoneMap.side() ? phoneMap.clear(0).l : 0) && p.x < ct.width && p.y > (M.getPitch() > 30 ? ct.height * .2 : y0) && p.y < y1; };
-      const xs = [];
-      // the wild lists (Proven, Best trout 75+) go by the wild score; well stocked creeks have a list of their own
-      const fsp = (wildSp.K.find(x => window.streamFilter && x[0] === streamFilter.state().sp) || [])[1], S = kind === "stocked" ? "" : wildSp.pick(), own = kind === "stocked", wild = kind === "proven" || k === "b" && F && streamFilter.state().fish >= 75;
-      const ty = F && streamFilter.state().ty;
-      typed = new Map();
-      if (ty) typeSpots(inView, p => own || k === "s" && !wild ? p.ss : k === "b" && !wild ? Math.max(p.ss || 0, wildSp.val(p, S) || 0) : wildSp.val(p, S));
-      E.forEach((e, i) => {
-        if (e[0] !== "s") return;
-        if (typed.has(i)) e = atType(e, typed.get(i)); else if (ty && M.getZoom() >= 10) return;      // (farther out the small creeks are drawn without their names)
-        // the stocked score counts for a chosen species only where the state stocks that species
-        const s = !fsp || !window.troutLabel || troutLabel.has("s", e[9] ? e[9][3] : e[6], fsp) ? e.st ?? stockOf(e) : 0, sp = S && e[10] ? e[10][{B: 0, N: 1, R: 2}[S]] : null;
-        if (sp) e = Object.assign([...e], {3: sp[2], 4: sp[3], 6: sp[4]});
-        const w = S ? sp ? sp[0] : 0 : wildOf(e), v = own ? s >= 75 ? s : 0 : wild ? w : k === "s" ? s : k === "b" ? Math.max(w, s) : w, r0 = recordOf(i, E.length), bl = labelOf(e), lab = S ? wildSp.LAB[sp ? sp[1] : "n"] : bl.replace(/ (brook|brown|rainbow)$/, ""), spn = S ? wildSp.NAME[S] : (/(brook|brown|rainbow)$/.exec(bl) || ["trout"])[0];
-        // e[8] "b": a survey or a state listing confirms some wild trout on the creek; with a species chosen, that species
-        const wildRec = S ? lab === "Confirmed" : e[8] === "b", r = !S && (wildRec || s) ? r0 : "", proven = wildRec;
-        if (own) e = atStock(e);
-        // shortcut: a filter is tried on the creek's best stretch only, not all of it. Upgrade: names.js carries each creek's range
-        if (!v || (kind === "proven" && !proven) || (F && !(idx[e[6]] && streamFilter.pass(idx[e[6]].properties, own))) || !inView(e)) return;
-        xs.push({e, i, w, s, v, r, lab, spn, one: !!r0 && !r, rec: wildRec || !!r, t: riverSection.name(e[6], e[1])});
-      });
-      const TL = window.troutLabel, wLine = x => x.w || x.lab ? `Wild ${x.spn} · ${x.w} (${x.lab})` : "No wild score", sLine = x => x.s ? `${TL ? TL.stocked(x.e[9] ? x.e[9][3] : x.e[6]) : "Stocked trout"} · ${x.s}` : "";
-      xs.sort((a, b) => b.v - a.v || a.i - b.i);
-      const top = xs.slice(0, 25), by = {"": S ? `wild ${wildSp.NAME[S]} score` : "highest wild score", s: "stocked trout score", b: "trout score, the better of wild and stocked"}[own ? "s" : wild ? "" : k];
-      box.innerHTML = `<div class="rk-hd">${xs.length ? `Top ${top.length} of ${xs.length.toLocaleString("en-US")} named creek${xs.length > 1 ? "s" : ""} in view, by ${own || wild ? "" : "the map's current "}${by}. ` : ""}` +
-        `${own ? "Well stocked: the state stocks trout there, and the stocked score is 75 or more. It says nothing about wild trout." : kind === "proven" ? (S ? `Proven means a survey or state listing shows wild ${wildSp.NAME[S]} trout there.` : "Proven means a survey or state listing shows wild trout there.") + " It doesn't mean big fish. Stocked creeks have their own list." : S ? `Red pin: wild ${wildSp.NAME[S]} trout confirmed.` : "Red pin: trout on record."} Check access before you go.</div>` +
-        (top.map((x, j) => `<button type="button" class="rk-r" data-i="${x.i}"><span class="rk-pin ${own ? "rk-blue" : x.rec ? "rk-red" : "rk-any"}">${j + 1}</span><span><b>${esc(x.t)}</b>${typeTag(x.e[6])}` +
-          `<small>${k === "b" && !own && !wild ? "Best: " : ""}${own || k === "s" && !wild || k === "b" && !wild && x.s > x.w ? [sLine(x), wLine(x)].filter(Boolean).join("<br>") : [wLine(x), sLine(x)].filter(Boolean).join("<br>")}</small><small>${x.r ? "On record: " + words(x.r) : x.rec ? `Survey or state listing${S ? " for " + x.spn : ""}` : S ? `No proof of wild ${x.spn} trout yet` : x.one ? "Only an unconfirmed sighting" : "No trout record on this map"}</small></span>` +
-          `<span class="rk-s" style="border-color:${fsCol(x.v)}" aria-label="${own ? "Stocked" : wild || !k ? "Wild" : k === "s" || x.s > x.w ? "Stocked" : "Wild"} trout score ${x.v} of 100">${x.v}</span></button>`).join("") ||
-          `<div class="rk-none">No ${kind === "proven" ? "proven " : own ? "well stocked " : ""}creek here${F ? " fits the filters" : ""}. Zoom out, move the map${F ? " or clear a filter" : ""}.</div>`);
-      // a pin each, the better one where two would overlap
-      const at = [];
-      top.forEach((x, j) => {
-        const p = M.project([x.e[3], x.e[4]]);
-        if (at.some(q => Math.hypot(q.x - p.x, q.y - p.y) < (phoneMap.finger() ? 46 : 30))) return;
-        at.push(p);
-        const el = make("button", "rk-m", `<span class="rk-pin ${own ? "rk-blue" : x.rec ? "rk-red" : "rk-any"}">${j + 1}</span>`);
-        el.type = "button"; el.tabIndex = -1; el.title = x.t; el.setAttribute("aria-label", `${x.t}, number ${j + 1}`);      // the list is the keyboard's way in
-        el.addEventListener("click", e => { e.stopPropagation(); go(x.i); });
-        pins.push({el, i: x.i, m: new maplibregl.Marker({element: el}).setLngLat([x.e[3], x.e[4]]).addTo(M)});
-        el.tabIndex = -1;
-      });
-      mark();
-    };
-    box.addEventListener("click", e => { const r = e.target.closest(".rk-r"); if (r) go(+r.dataset.i, true); });
-    seg.addEventListener("click", e => {
-      const b = e.target.closest("button"); if (!b) return;
-      kind = b.dataset.k; if (kind === "stocked" && window.streamFilter && streamFilter.state().fish) streamFilter.update({fish: 0}); $$("button", seg).forEach(x => x.setAttribute("aria-pressed", x === b));
-      if (narrow() && !home.classList.contains("open")) { home.classList.add("open"); setSheet(); }
-      draw();
-    });
-    // a card open on the map keeps the list and its pins as they were: the map moved to show it
-    // (a type chosen: once more when the creeks of the new view are in)
-    const again = () => { if (window.streamFilter && streamFilter.state().ty) M.once("idle", () => { if (!popped) draw(); }); };
-    M.on("moveend", () => { if (!popped) { draw(); again(); } });
-    // (one switch or filter says several of these at once: drawn once, in the next frame)
-    let due = 0;
-    const soon = () => { cancelAnimationFrame(due); due = requestAnimationFrame(draw); };
-    document.addEventListener("map-act", soon);
-    document.addEventListener("streamfilter", () => { soon(); again(); });
-    document.addEventListener("mapkey", soon);
-    // a card opened from the list gives the list back
-    document.addEventListener("card-shut", () => { cur = -1; mark(); if (fromList && narrow()) { fromList = false; home.classList.add("open"); setSheet(); } });
-    const get = () => {
-      box.innerHTML = `<div class="rk-hd" role="status">Loading the creeks…</div>`;
-      streamSearch.names().then(x => { E = x; draw(); }, () => { box.innerHTML = `<div class="rk-none" role="alert">The creek list didn't load. Check your connection.<br><button type="button" class="sh-chip on rk-again">Try again</button></div>`; $(".rk-again", box).onclick = get; });
-    };
-    get();
-    streamSearch.names().catch(() => {}).then(() => StreamsTiles.index()).then(x => { idx = x; draw(); }, () => {});
+    key.innerHTML = creek.TYPES.map(t => `<span><i style="background:${t[2]}"></i>${t[1]}</span>`).join(""); notes.appendChild(key);
+    document.addEventListener("mapkey", sync); sync();
   }
 
   // ---- saved creeks: kept in this browser only, never in a link or sent anywhere ----
@@ -2972,13 +2839,14 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
   }
   function saved() {
     const box = $(".sv", home), list = svAll();
-    box.innerHTML = `<h2>Saved creeks</h2><div class="rk-hd">Kept on this device only.</div>` +
+    box.innerHTML = `<button type="button" class="sh-back" aria-label="Back"></button><h2>Saved creeks</h2><div class="rk-hd">Kept on this device only.</div>` +
       (list.map((x, i) => `<div class="sv-r"><button type="button" class="rk-r" data-i="${i}"><span class="rk-pin rk-any">★</span><span><b>${esc(x.n)}</b><small>${esc(x.d || "")}</small></span></button>` +
         `<button type="button" class="sh-i" data-x="${i}" aria-label="Remove ${esc(x.n)}">${ic("x")}</button></div>`).join("") || `<div class="rk-none">None yet. Tap a creek, then Save.</div>`) +
       ($(".mwbtn") ? `<button type="button" class="sh-chip sv-mw" style="margin:12px 0">${ic("star")}My Waters: gauges you follow</button>` : "");
     box.onclick = e => {
       const r = e.target.closest("[data-i]"), x = e.target.closest("[data-x]");
-      if (x) { const l = svAll(); l.splice(+x.dataset.x, 1); svSet(l); }
+      if (e.target.closest(".sh-back")) { document.body.classList.remove("sh-saved"); panelSync(); }
+      else if (x) { const l = svAll(); l.splice(+x.dataset.x, 1); svSet(l); }
       else if (e.target.closest(".sv-mw")) $(".mwbtn").click();
       else if (r) {
         const ll = new maplibregl.LngLat(...list[+r.dataset.i].ll);
@@ -3008,10 +2876,10 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const lay = make("button", "sh-fab", ic("layers")); lay.type = "button"; lay.setAttribute("aria-label", "Layers"); lay.title = "Layers"; tg.setAttribute("aria-label", "Layers");
     lay.addEventListener("click", () => { if (panel.classList.contains("min")) tg.click(); });
     f.appendChild(lay);
-    // satellite/topo and the chat link: here on a phone, under the zoom buttons on a wider screen
+    // satellite/topo: here on a phone (a computer has it in Layers); where am I: here, else over the zoom buttons
     // (MapLibre draws the location button a moment after its box: the box moves)
-    const geo = (M._controls || []).find(c => c instanceof maplibregl.GeolocateControl), own = $$(".bsw").map(b => b.closest(".maplibregl-ctrl-group")).concat(geo ? geo._container : []);
-    const put = () => { const to = narrow() ? f : $(".maplibregl-ctrl-top-left"); if (own[0].parentNode !== to) to === f ? lay.after(...own) : to.append(...own); };
+    const geo = (M._controls || []).find(c => c instanceof maplibregl.GeolocateControl), base = $(".bsw").closest(".maplibregl-ctrl-group");
+    const put = () => { if (narrow()) lay.after(base, ...(geo ? [geo._container] : [])); else { base.remove(); if (geo) $(".maplibregl-ctrl-top-left").prepend(geo._container); } };
     document.body.appendChild(f);
     put(); addEventListener("resize", put);
   }
@@ -3116,6 +2984,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const acts = make("div", "sh-acts",
       `<button type="button" class="sh-act sh-a-route" hidden>${ic("route")}Route</button>` +
       `<button type="button" class="sh-act sh-a-save"></button>` +
+      (mapAct.on ? "" : `<button type="button" class="sh-act sh-a-log">${ic("log")}Log</button>`) +
       `<button type="button" class="sh-act sh-a-share">${ic("share")}Share</button>` +
       (prof ? `<a class="sh-act" href="${esc(prof.getAttribute("href"))}" target="_blank">${ic("prof")}Profile</a>` : "") +
       ($(".lkb", tbl) ? `<button type="button" class="sh-act sh-a-like">${ic("like")}Similar</button>` : ""));
@@ -3198,6 +3067,17 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const saveV = () => { const on = has(); save.innerHTML = ic("star") + (on ? "Saved" : "Save"); save.classList.toggle("on", on); save.setAttribute("aria-pressed", on); };
     save.addEventListener("click", () => { const l = svAll(); if (svSet(has() ? l.filter(x => svKey(x) !== svKey(me)) : [me, ...l])) saveV(); });
     saveV();
+    const log = $(".sh-a-log", el);
+    if (log) log.addEventListener("click", () => { shutCard(popped); findTrout.log(me.n); });
+    // what was checked by hand here: the water now, where to start, parking and rules; what a big trout would need
+    const checked = () => {
+      const h = !mapAct.on && el.isConnected && fishList.find(+info.fid); if (!h || $(".ft-c", pp)) return;
+      const [now, spot] = h.f ? findTrout.spot(h.f, {shut: () => popped && shutCard(popped)}) : [], big = h.b && bigTrout.about(h.b, mapUI.state.sort === "big");
+      if (now) $(".sh-acts", pp).after(now);
+      ($(".cr-t", pp) || $(".sh-acts", pp)).after(...[spot, big].filter(Boolean));
+    };
+    findTrout.forget(); checked();
+    document.addEventListener("results-data", checked, {once: true});
     const like = $(".sh-a-like", el);
     if (like) like.addEventListener("click", () => { const b = $(".lkb", el); if (b) b.click(); });
   }
@@ -3444,7 +3324,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     if (popped && popped !== pop) popped.remove();
     popped = pop; openInfo = info;
     const x = $(".maplibregl-popup-close-button", el);
-    if (x) x.addEventListener("click", cardShut);
+    if (x) { x.addEventListener("click", cardShut); if (!narrow()) x.setAttribute("aria-label", "Back"); }
     document.body.classList.add("pop-open");
     if (info.id === "streams") card(el, info.p, info);
     if (info.id === "falls" || info.id === "unmapped") fallCard(el, info.p, info, pop);
@@ -3455,13 +3335,11 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       const c = phoneMap.clear(phoneMap.half()), q = info.point || !M.isMoving() && M.project(pop.getLngLat());
       const dx = q && (q.x < c.l + 10 || q.x > c.r) ? q.x - (c.l + c.r) / 2 : 0, dy = q && (q.y < c.t + 10 || q.y > c.b - 10) ? q.y - (c.t + c.b) / 2 : 0;
       if (dx || dy) M.panBy([Math.round(dx), Math.round(dy)], {duration: 300});
-    } else if (info.point) {      // out from under the card
-      const over = $(".maplibregl-popup-content", el).getBoundingClientRect().right - M.getContainer().getBoundingClientRect().left;
-      if (over > 0 && info.point.x < over + 18) M.panBy([Math.round(info.point.x - over - 58), 0], {duration: 300});
     }
+    only("creek");
     cardAt = info.id === "streams" && !(info.p || {}).__err ? atPart(info.lngLat, info.fid) : "";
     setSheet();
-    pop.on("close", () => { if (popped === pop) { popped = null; cardAt = ""; document.body.classList.remove("pop-open"); setSheet(); document.dispatchEvent(new Event("streamsearch")); } });
+    pop.on("close", () => { if (popped === pop) { popped = null; cardAt = ""; document.body.classList.remove("pop-open"); setSheet(); panelSync(); document.dispatchEvent(new Event("streamsearch")); } });
     document.dispatchEvent(new Event("streamsearch"));      // the address takes the open creek
     document.dispatchEvent(new CustomEvent("shell-popup"));
   }
@@ -3488,8 +3366,9 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       if (mm) notes.appendChild(mm);      // with the notes (CSS: .shell .mt-measure)
       foldCredits();
       hint();
+      new MutationObserver(panelSync).observe($("#layers"), {attributes: true, attributeFilter: ["class"]});
       phoneMap.init(M, {toast, popped: () => popped, shut: moved => popped && shutCard(popped, moved)});
-      setSheet();
+      setSheet(); panelSync();
       this.on = true;
       // the creek a link carries, its card open again; the map moves only where it would be out of sight
       const at = /[#&]at=(-?[\d.]+),(-?[\d.]+)(?:,(\d+))?/.exec(o.link || "");
@@ -3501,15 +3380,17 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       }
     },
     popup,
-    // the open creek, for the page's address (never while Find my trout is open: its spots are private)
-    at: () => window.findTrout && findTrout.on ? "" : cardAt,
+    // the open creek, for the page's address (never while the log is open or the list shows hidden spots: those are private)
+    at: () => mapShell.hush() ? "" : cardAt,
+    hush: () => findTrout.on || !!popped && streamFilter.state().kind === "hidden",
+    only, panelSync,
     // for offline.js: its line about this map stands in the menu only (offlineNote: "Save for offline", its second line)
     status() {},
     offlineNote(text) { const e = $("#shell-menu .sh-oflst"); if (e) { e.textContent = text || ""; e.hidden = !text; } },
     openOffline() { openOffline(); },
     toast,
-    // for find_trout.js: the Saved list drawn again, and the tabs marked
-    savedList: () => saved(), tabSync: () => tabSync(),
+    // for find_trout.js: the tabs marked
+    tabSync: () => tabSync(),
     // a feature found by the map search (map_search.js), which has already moved the map to it: its sheet opens as a
     // tap's would, and the map stays where it is (a phone's sheet covers the screen's lower 56 %: the search keeps the
     // result above it; body's --sheet is the home sheet's height)
@@ -3806,7 +3687,10 @@ window.streamFilter = (function () {
     lwf: ["whitefish", "lake whitefish", "Coregonus clupeaformis"], blw: ["whitefish", "Bear Lake whitefish", "Prosopium abyssicola"],
     bwf: ["whitefish", "Bonneville whitefish", "Prosopium spilonotus"], hwf: ["whitefish", "humpback whitefish", "Coregonus pidschian"],
     rwf: ["whitefish", "round whitefish", "Prosopium cylindraceum"], bci: ["cisco", "Bonneville cisco", "Prosopium gemmifer"]};
-  const NONE = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: "", ty: "", cf: "", pa: 0, dr: 0, kind: ""};      // 0 or "": no limit
+  const NONE = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: "", ty: "", cf: "", pa: 0, dr: 0, kind: "", wk: 0, co: "", bt: "", bc: ""};      // 0 or "": no limit
+  // the last five are the list's own (results.js): Proven, Stocked or Hidden, the longest walk, and the county, spot type and confidence of the
+  // stretches checked for big trout. No tile carries the last four or Hidden: with one on, the map draws the list's creeks
+  const KINDN = {proven: "Proven", stocked: "Stocked", hidden: "Hidden"}, SPOTN = {R: "Resident", S: "Seasonal", C: "Confluence"}, LISTED = () => !!(st.kind === "hidden" || st.wk || st.co || st.bt || st.bc);
   const st = Object.assign({}, NONE);      // the filters of the page's one state (map_state.js reads and sets them here)
   // the chosen score: "" wild (the fish score), "s" stocked, "b" the better of the two; its value on a reach (null:
   // none, a reach with no stocked score under "s"), its MapLibre expression (-1: none) and its name
@@ -3821,7 +3705,7 @@ window.streamFilter = (function () {
   let o = null, el = null, note = null, timer = 0, turn = 0, applied = "", have = [], hasFlow = false;
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-  const on = () => !!(st.fish || st.sqmi || st.sqmax || st.cfs || st.cfsmax || st.sp || st.ty || st.cf || st.pa || st.dr || st.kind);
+  const on = () => !!(st.fish || st.sqmi || st.sqmax || st.cfs || st.cfsmax || st.sp || st.ty || st.cf || st.pa || st.dr || st.kind || LISTED());
   // a reach has the chosen species: a record on the reach names it (the capital), or, unless "recorded here only", a
   // designation does (small) or a record reported nearby along like water does (06_map.py's "spn", spread.py)
   const recorded = (p, k) => (p.sp || "").includes(SPC[k]);
@@ -3866,7 +3750,7 @@ window.streamFilter = (function () {
   const sizeWords = () => rangeWords("sqmi");
   const spWords = () => own() ? `wild ${SPN[st.sp]} score${st.rec ? ", confirmed only" : ""}` : st.sp ? selName() + (st.rec ? " (confirmed)" : "") : "";
   const words = () => [st.fish ? `${SCORES[fishKey()]} ${st.fish}+` : "", sizeWords() && `drainage ${sizeWords()}`,
-                        rangeWords("cfs") && `mean flow ${rangeWords("cfs")}`, spWords(), st.ty ? creek.name(st.ty).toLowerCase() : "", st.cf ? CFN[st.cf] : "", st.pa ? "some public access" : "", st.dr ? `${st.dr} min drive or less` : ""]
+                        rangeWords("cfs") && `mean flow ${rangeWords("cfs")}`, spWords(), st.ty ? creek.name(st.ty).toLowerCase() : "", st.cf ? CFN[st.cf] : "", st.pa ? "some public access" : "", st.dr ? `${st.dr} min drive or less` : "", st.kind ? KINDN[st.kind].toLowerCase() : "", st.wk ? `${st.wk} min walk or less` : "", st.co, st.bt ? SPOTN[st.bt].toLowerCase() + " spots" : "", st.bc ? `${st.bc.toLowerCase()} confidence` : ""]
     .filter(Boolean).join(", ");
   // a two-thumb slider's thumbs as places on its track: the least (0: none) and the most (its TOP: none)
   const places = k => { const R = RANGES[k];
@@ -3884,6 +3768,11 @@ window.streamFilter = (function () {
       else if (k === "type") { if (window.creek && /^[SFTL]$/.test(v)) r.ty = v; }
       else if (k === "sure") { if (CF[v]) r.cf = v; }
       else if (k === "open") r.pa = v === "1" ? 1 : 0;
+      else if (k === "kind") { if (KINDN[v]) r.kind = v; }
+      else if (k === "walk") { if ([10, 20, 30, 45, 60, 90].includes(+v)) r.wk = +v; }
+      else if (k === "county") { let c = ""; try { c = decodeURIComponent(v); } catch (_) {} if (/^[\w .'()-]{1,40}$/.test(c)) r.co = c; }
+      else if (k === "spot") { if (SPOTN[v]) r.bt = v; }
+      else if (k === "conf") { if (/^(High|Medium|Low)$/.test(v)) r.bc = v; }
       else if (k === "drive") { if ([30, 45, 60, 90, 120].includes(+v)) r.dr = +v; }
       else if (k === "fish") {
         const f = parseFloat(v);
@@ -3966,7 +3855,7 @@ window.streamFilter = (function () {
   // hide and show the streams (the page's own way), then tell the page (its links to the other map: "streamfilter")
   function apply() {
     clearTimeout(timer); timer = 0;
-    const key = [st.fish, st.sqmi, st.sqmax, st.cfs, st.cfsmax, st.sp, st.kd, st.rec, st.score, st.ty, st.cf, st.pa, st.dr, st.kind].join("|");
+    const key = [st.fish, st.sqmi, st.sqmax, st.cfs, st.cfsmax, st.sp, st.kd, st.rec, st.score, st.ty, st.cf, st.pa, st.dr, st.kind, st.wk, st.co, st.bt, st.bc].join("|");
     if (key !== applied) { applied = key; o.apply(on() ? pass : null); }
     render();
     document.dispatchEvent(new CustomEvent("streamfilter", {detail: Object.assign({}, st)}));
@@ -4259,14 +4148,16 @@ window.streamFilter = (function () {
                       (st.fish ? "&fish=" + st.fish : "") +
                       (st.sqmi || st.sqmax ? "&sqmi=" + st.sqmi + (st.sqmax ? "-" + st.sqmax : "") : "") +
                       (st.cfs || st.cfsmax ? "&cfs=" + st.cfs + (st.cfsmax ? "-" + st.cfsmax : "") : "") +
-                      (st.sp ? "&trout=" + st.sp + (st.kd ? "." + st.kd : "") + (st.rec ? "-recorded" : "") : "") + (st.ty ? "&type=" + st.ty : "") + (st.cf ? "&sure=" + st.cf : "") + (st.pa ? "&open=1" : "") + (st.dr ? "&drive=" + st.dr : ""),
+                      (st.sp ? "&trout=" + st.sp + (st.kd ? "." + st.kd : "") + (st.rec ? "-recorded" : "") : "") + (st.ty ? "&type=" + st.ty : "") + (st.cf ? "&sure=" + st.cf : "") + (st.pa ? "&open=1" : "") + (st.dr ? "&drive=" + st.dr : "") +
+                      (st.kind ? "&kind=" + st.kind : "") + (st.wk ? "&walk=" + st.wk : "") + (st.co ? "&county=" + encodeURIComponent(st.co) : "") + (st.bt ? "&spot=" + st.bt : "") + (st.bc ? "&conf=" + st.bc : ""),
           // the filter as a MapLibre expression (map3d.html): ["all"] unfiltered
           expr: () => ["all", ...(st.fish ? [[">=", scoreExpr(fishKey()), st.fish]] : []),
                               ...(st.sqmi ? [[">=", ["to-number", ["get", "a"], 0], minKm2(st.sqmi)]] : []),
                               ...(st.sqmax ? [["<", ["to-number", ["get", "a"], 0], maxKm2(st.sqmax)]] : []),
                               ...(st.cfs ? [["all", ["has", "q"], [">=", ["to-number", ["get", "q"], -1], st.cfs]]] : []),
                               ...(st.cfsmax ? [["all", ["has", "q"], ["<=", ["to-number", ["get", "q"], 1e12], st.cfsmax]]] : []),
-                              ...(st.sp ? [spExpr()] : []), ...(st.ty ? [creek.expr(st.ty)] : []), ...(st.cf ? [wildSp.sureExpr(st.cf)] : []), ...(st.pa ? [["==", ["to-number", ["get", "pa"], 0], 1]] : []), ...(st.dr ? [["<=", ["to-number", ["get", "dm"], 999], st.dr]] : [])],
+                              ...(st.sp ? [spExpr()] : []), ...(st.ty ? [creek.expr(st.ty)] : []), ...(st.cf ? [wildSp.sureExpr(st.cf)] : []), ...(st.pa ? [["==", ["to-number", ["get", "pa"], 0], 1]] : []), ...(st.dr ? [["<=", ["to-number", ["get", "dm"], 999], st.dr]] : []),
+                              ...(st.kind === "proven" ? [wildSp.sureExpr("c")] : st.kind === "stocked" ? [[">=", SSF(), 75]] : []), ...(LISTED() ? [["boolean", false]] : [])],
           state: () => Object.assign({}, st),
           // the filters that are on, each its words and the change that takes it off (map_shell.js: a chip each under
           // "Filter creeks", its × taking it off); update(change) sets the filter, clear() takes them all off
@@ -4276,7 +4167,12 @@ window.streamFilter = (function () {
                          st.sp ? {t: spWords()[0].toUpperCase() + spWords().slice(1), off: {sp: "", kd: "", rec: false}} : null,
                          st.ty ? {t: creek.name(st.ty), off: {ty: ""}} : null,
                          st.cf ? {t: CFN[st.cf][0].toUpperCase() + CFN[st.cf].slice(1), off: {cf: ""}} : null,
-                         st.pa ? {t: "Public access", off: {pa: 0}} : null, st.dr ? {t: `${st.dr} min drive or less`, off: {dr: 0}} : null].filter(Boolean),
+                         st.pa ? {t: "Public access", off: {pa: 0}} : null, st.dr ? {t: `${st.dr} min drive or less`, off: {dr: 0}} : null,
+                         st.kind ? {t: KINDN[st.kind], off: {kind: ""}} : null, st.wk ? {t: `${st.wk} min walk or less`, off: {wk: 0}} : null, st.co ? {t: st.co, off: {co: ""}} : null,
+                         st.bt ? {t: `${SPOTN[st.bt]} spots`, off: {bt: ""}} : null, st.bc ? {t: `${st.bc} confidence`, off: {bc: ""}} : null].filter(Boolean),
+          listed: LISTED, stock: ssFor,
+          // f() with other filters in place, for a count: nothing is shown or kept
+          trial: (change, f) => { const was = Object.assign({}, st); Object.assign(st, change); try { return f(); } finally { Object.assign(st, was); } },
           update: change => { if (o) set(change, true); }, clear: () => { if (o) clear(); },
           // the chosen score (above): "" wild, "s" stocked, "b" the better; setScore changes it and filters again
           score: () => st.score, scoreOf, scoreExpr, stockExpr: () => SSF(), scoreName: k => SCORES[k === undefined ? st.score : k],
@@ -5302,9 +5198,11 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     location.replace(location.pathname + location.search); }};
   (function restoreState() {
     const saved = stRead();
+    // the first visit: brown trout on open water, each a tap to take off
+    if (!saved && !location.hash && !mapAct.on) return setAddress("&trout=brown&open=1");
     if (!saved || typeof saved.h !== "string") return;
     const now = splitHash(location.hash), was = splitHash(saved.h);
-    const GROUPS = [["fish", "sqmi", "cfs", "trout", "type", "sure", "open", "drive"], ["like"], ["q", "sel"], ["mode"], ["when"], ["focus", "fork"]];
+    const GROUPS = [["fish", "sqmi", "cfs", "trout", "type", "sure", "open", "drive", "kind", "walk", "county", "spot", "conf"], ["sort"], ["like"], ["q", "sel"], ["mode"], ["when"], ["focus", "fork"]];
     let ps = now.ps.filter(p => !["on", "off", "base"].includes(partKey(p)));
     GROUPS.forEach(ks => { if (!now.ps.some(p => ks.includes(partKey(p)))) ps = ps.concat(was.ps.filter(p => ks.includes(partKey(p)))); });
     // the kept Wild / Stocked / Best, unless the address says which (a "mode" or "fish" with no "score" means wild)
@@ -5577,7 +5475,6 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     // a tap inside the isolated result's drainage keeps it (its creeks open as any tap's do); outside, it ends
     inside: pt => { const a = drainAt(pt); return !!(iso && iso.d) && (a === null || a === iso.d); }}) : null;
   map.addControl(new maplibregl.NavigationControl({visualizePitch: !FLAT, showCompass: !FLAT}), "top-left");
-  map.addControl(new maplibregl.FullscreenControl(), "top-left");
   // "my location", as on the 2D map: a dot that follows you once the browser has a fix
   map.addControl(new maplibregl.GeolocateControl({positionOptions: {enableHighAccuracy: true}, trackUserLocation: true}),
                  "top-left");
@@ -5609,14 +5506,6 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   };
   map.addControl({onAdd: () => { const d = document.createElement("div"); d.className = "maplibregl-ctrl maplibregl-ctrl-group"; d.append(baseBtn); return d; },
                   onRemove: () => baseBtn.parentNode.remove()}, "top-left");
-  // the creek chat: a plain link to a private page on claude.ai, for the people it is shared with
-  const chat = document.createElement("a");
-  chat.className = "bsw chatl"; chat.href = "https://claude.ai/artifact/Mnr1LbWBYH54QKeEyJeyDd"; chat.target = "_blank"; chat.rel = "noopener";
-  chat.title = "Creek chat: ask about these creeks (private test, opens for invited people only)";
-  chat.setAttribute("aria-label", chat.title + ", new tab");
-  chat.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>Chat';
-  map.addControl({onAdd: () => { const d = document.createElement("div"); d.className = "maplibregl-ctrl maplibregl-ctrl-group"; d.append(chat); return d; },
-                  onRemove: () => chat.parentNode.remove()}, "top-left");
   // the credits start folded behind their "i" button (MapLibre shows them open until the map is first dragged, which
   // on a phone covers the corner of the map)
   map.once("idle", () => document.querySelectorAll(".maplibregl-ctrl-attrib.maplibregl-compact-show").forEach(e => {
@@ -6476,11 +6365,9 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       labels: on => { const c = document.getElementById("lbl");
                       if (c) { c.checked = on; c.dispatchEvent(new Event("change")); } }});
     // the page's layout, phone first (map_shell.js): the panels, buttons and popups above move into it
-    if (window.mapShell) mapShell.init({map, D, FLAT, link: LINK, open: (...a) => openAt && openAt(...a)});
-    // "Big Trout" (big_trout.js): its button heads the Find sheet; its stretches stay bright while the rest fades
-    if (window.bigTrout) bigTrout.init({map, isolate: s => { iso = s; if (s) focus = fork = null; restyle(); }});
-    // "Find my trout" (find_trout.js): its button heads the Find sheet, and its private log adds the Log tab
-    if (window.findTrout) findTrout.init({map, isolate: s => { iso = s; if (s) focus = fork = null; restyle(); }});
+    if (window.mapShell) mapShell.init({map, D, FLAT, link: LINK, restyle, open: (...a) => openAt && openAt(...a)});
+    // the private log's tab (find_trout.js)
+    findTrout.init();
   });
 
   // the marks that are page elements (home, the list's pins, the search's, my location) keep names off themselves: a point
@@ -6784,10 +6671,12 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     // the reaches lying in a lake (lk) show only while the Lakes layer is off: the lake draws that water; and those under
     // the stream filters (map_filter.js) not at all, nor their names
     let lakesShown = false;
+    // the list's creeks are always drawn: their access was checked by hand, where the tiles' own can differ
+    const drawn = x => { const ids = window.fishList ? fishList.ids() : []; return ids.length && streamFilter.on() ? ["any", x, ["in", ["id"], ["literal", ids]]] : x; };
     const lakeFilter = lakesOn => {
       fullTiles();
       lakesShown = lakesOn;
-      const k = ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], window.streamFilter ? streamFilter.expr() : ["all"]];
+      const k = ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], window.streamFilter ? drawn(streamFilter.expr()) : ["all"]];
       const set = (id, f) => { if (map.getLayer(id)) only(id, f); };
       set("streams", k);
       set("streams-lo", loX());   // a filter on: the reaches it lets through only
@@ -7013,6 +6902,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       if (hovered && (!h || h.source !== hovered.source || h.id !== hovered.id)) map.setFeatureState(hovered, {hover: false});
       if (h) map.setFeatureState(h, {hover: true});
       hovered = h;
+      if (window.fishList) fishList.light(h && h.sourceLayer ? h.id : null, true);      // its row and pin with it
     };
     // Hover is for a mouse. A phone sends a mousemove just before each tap's click (iOS's compatibility events), and
     // the hover, run a frame later, put the desktop label back over the map after the tap's sheet had opened, and
@@ -7029,7 +6919,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       map.getCanvas().style.cursor = f ? "pointer" : "";
       if (!f) { tip.remove(); setHover(null); return; }
       tip.setLngLat(e.lngLat).setHTML(tipHtml(f.layer.id, f.properties, f.id)).addTo(map);
-      setHover(["streams", "trails", "roads"].includes(f.source) && f.id != null ? {source: f.source, id: f.id} : null);
+      setHover(f.id == null ? null : f.sourceLayer === "streams" ? {source: f.source, sourceLayer: "streams", id: f.id} : ["trails", "roads"].includes(f.source) ? {source: f.source, id: f.id} : null);
     };
     map.on("mousemove", e => {
       if (!canHover || e.originalEvent.timeStamp - touchAt < 1500) return;
@@ -7338,7 +7228,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     const shown = () => layerPart() + (window.streamFilter ? streamFilter.part() : "") +
       (window.streamSpecs ? streamSpecs.part() : "") + (window.streamSearch ? streamSearch.part() : "") +
       mapAct.part() + (mapAct.on ? "" : "&mode=" + {d: "drainage", o: "order", f: "fish", t: "type"}[mode] + (calH !== null ? "&when=" + calH : "")) +
-      (focus ? "&focus=" + layerLink.enc(focus) + (fork ? "&fork=" + layerLink.enc(fork) : "") : "") + (window.mapShell && mapShell.at ? mapShell.at() : "");
+      (focus ? "&focus=" + layerLink.enc(focus) + (fork ? "&fork=" + layerLink.enc(fork) : "") : "") + (!mapAct.on && mapUI.state.sort !== "best" ? "&sort=" + mapUI.state.sort : "") + (window.mapShell && mapShell.at ? mapShell.at() : "");
     const viewNow = () => { const c = map.getCenter();
       return `${c.lat.toFixed(5)},${c.lng.toFixed(5)},${+(map.getZoom() + 1).toFixed(2)}`; };
     let saveT = 0;
@@ -7348,7 +7238,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     mapAct.page = {
       leave() {
         clearTimeout(saveT);
-        ["ft", "bt"].forEach(id => { const e = document.getElementById(id); if (e && !e.hidden) e.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape"})); });
+        findTrout.close();
         keepNow();
       },
       enter() {
@@ -7361,7 +7251,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
         restyle(); sync();
       }};
     saveState = () => {
-      if (!restored || (window.findTrout && findTrout.on)) return;   // a private spot stays out of the address
+      if (!restored || (window.mapShell && mapShell.on && mapShell.hush())) return;   // a private spot stays out of the address
       clearTimeout(saveT);
       saveT = setTimeout(() => {
         const v = viewNow(), p = shown();

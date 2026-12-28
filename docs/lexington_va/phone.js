@@ -112,8 +112,7 @@
     () => O.popped && O.popped() && (() => O.shut()),
     // a searched creek: Back clears the search, also while its card is still on its way
     () => { const i = $("#shell-search input"); return i && i.value && (() => { $("#shell-search .ssx").click(); i.blur(); }); },
-    () => shown($("#ft")) && (() => ($("#ft .x[data-a=back]") || $("#ft .x[data-a=close]")).click()),
-    () => shown($("#bt")) && (() => $("#bt .x").click()),
+    () => shown($("#ft")) && (() => $("#ft .x").click()),
     () => phone.matches && $("#shell-home.open") && (() => $("#shell-tabs [data-t=map]").click())];
   const topmost = () => { for (const t of tops) { const f = t(); if (f) return f; } return null; };
   let armed = false, quiet = 0;
@@ -201,16 +200,15 @@
     f.lastChild.onclick = () => { $(".tg", L).click(); if (phone.matches) $("#shell-tabs [data-t=find]").click(); };
     L.appendChild(f);
     new MutationObserver(() => { if (L.classList.contains("min") && L.classList.contains("only-f")) { L.classList.remove("only-f"); $(".ph b", L).textContent = "Layers"; } }).observe(L, {attributes: true, attributeFilter: ["class"]});
-    // Find my trout and Big Trout: sheets like the others
+    // the log: a sheet like the others
     const dress = p => {
       const s = sheet(p, {head: ".h", size: h => { p.style.height = h ? h + "px" : ""; }, most: () => innerHeight - tabsH() - barFoot() - 8, peek: () => 120, at: p.classList.contains("tall") ? "full" : "half"});
       let was = p.classList.contains("tall");
       new MutationObserver(() => { const t = p.classList.contains("tall"); if (t !== was) { was = t; s.set(t ? "full" : "half"); } }).observe(p, {attributes: true, attributeFilter: ["class"]});
     };
-    new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(p => /^(ft|bt)$/.test(p.id) && dress(p)))).observe($("#shell-side"), {childList: true});
+    new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(p => p.id === "ft" && dress(p)))).observe($("#shell-side"), {childList: true});
     // a pinch on a panel must not zoom the page (iPhone); the map has its own
     document.addEventListener("gesturestart", e => { if (!e.target.closest(".maplibregl-canvas-container")) e.preventDefault(); }, {passive: false});
-    $("#shell-tabs").addEventListener("click", () => { const b = $("#bt"); if (shown(b)) $(".x", b).click(); }, true);
     // moving the map: the card steps down to its peek, and goes once its creek is well off the screen
     M.on("dragstart", e => { if (phone.matches && e.originalEvent && O.popped() && cardSheet && cardSheet.at !== "peek") cardSheet.set("peek"); });
     M.on("moveend", e => {
@@ -223,7 +221,7 @@
 
   const CSS_ = `
 /* wild, stocked and hidden differ in shape as well as in color */
-.rk-pin.rk-blue,.sh-seg .rk-blue,.sh-kp.rk-blue{border-radius:5px}.rk-pin.rk-gold,.sh-seg .rk-gold,.sh-kp.rk-gold{border-radius:50% 50% 50% 2px}
+.rk-pin.rk-blue{border-radius:5px}.rk-pin.rk-gold{border-radius:50% 50% 50% 2px}
 /* the scores: a row each, the name, the label and the number never side by side with another score's */
 .shell .sh-scs{flex-direction:column;gap:6px}.shell .sh-sc,.shell .sh-sc:has(em){flex:none;width:100%;height:auto;min-height:48px;padding:6px 14px}
 .shell .sh-sc>span{flex:1;min-width:0}.shell .sh-sc>b{flex:none;white-space:nowrap}.shell .sh-sc.none{min-height:44px}.shell .sh-sc.top{margin:2px 0;box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #10231f}
@@ -276,14 +274,9 @@
   .shell #shell-home{max-height:none;padding-bottom:0}.shell #shell-home.open{height:auto}
   .shell #shell-home .sh-frow{display:flex;flex:none;align-items:center;gap:8px;margin:0 -14px;padding:3px 14px 7px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x}
   .sh-frow::-webkit-scrollbar{display:none}.shell .sh-frow>*{flex:none}
-  .shell #shell-home .sh-frow .sh-quick,.shell #shell-home:not(.open):not(.drag) .sh-frow .sh-quick{display:contents}.shell .sh-quick>*{order:3}.shell .sh-quick .sh-fbtn{order:1}.shell .sh-quick :is(.sh-fp,.sh-fclr){order:2}.shell .sh-quick select.sh-chip{font-size:16px}
-  .shell .sh-frow .sh-seg{order:4}.shell .sh-frow .sh-seg button{min-width:48px;padding:3px 12px 0}
-  .shell #shell-home .sh-frow #ft-open,.shell #shell-home:not(.open) .sh-frow #ft-open{display:block;order:0;width:auto;min-height:44px;margin:0;font-size:16px}
-  .shell #shell-home .sh-frow #bt-open,.shell #shell-home:not(.open) .sh-frow #bt-open{display:block;order:5;width:auto;margin:0}
   .shell.sh-saved .sh-frow{display:none!important}
   .shell #shell-home .sh-body{flex:1;padding-bottom:14px;overscroll-behavior:contain}
-  .shell .rk{display:flex;flex-direction:column}.shell .rk-hd{order:9;margin-top:10px}.shell .sv .rk-hd{margin-top:0}
-  .shell .rk .rk-r{min-height:56px;padding:5px 0;gap:10px}.shell .rk .rk-r b{line-height:1.2}.shell .rk .rk-r small{line-height:1.25}
+    .shell .rk .rk-r{min-height:56px;padding:5px 0;gap:10px}.shell .rk .rk-r b{line-height:1.2}.shell .rk .rk-r small{line-height:1.25}
   .shell #shell-home:not(.full) .rk .rk-r small~small{display:none}.shell .rk .rk-r .rk-s{font-size:20px;border-bottom-width:5px}
   .shell #shell-home:not(.open) .sh-more{flex-wrap:nowrap;min-height:44px;padding:0 0 4px}.shell #shell-home .sh-more{flex:none;width:100%}
   .shell #shell-home:not(.open) .sh-more>span:first-child{font-size:14px;line-height:1.2}.shell #shell-home:not(.open) .sh-kl{display:none}
@@ -310,7 +303,7 @@
   .shell #layers.only-f :is(.sh-grp,.sh-grp .sh-grp){background:none;padding:0;margin:0}.shell #layers.only-f .sf .sfg{flex-wrap:wrap}.shell #layers.only-f .sf .sfl{margin-top:8px}
   .shell #layers.only-f:not(.min) .sh-ffoot{display:flex;flex:none;gap:10px;margin:0 -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #cfd8c0;background:#fff}.shell .sh-ffoot .sh-chip{flex:1;justify-content:center;min-height:50px;border-radius:25px}
   .shell #shell-menu{padding-top:calc(var(--top) + 6px);padding-left:calc(16px + env(safe-area-inset-left))}.shell #shell-menu .sh-x{top:var(--top)}
-  /* Find my trout, Big Trout: over the tabs, not under them */
+  /* the log: over the tabs, not under them */
   .shell :is(#ft,#ft.tall,.ft-log #ft,#bt){bottom:var(--tabs);height:50vh;max-height:none}.shell.ft-log #ft{bottom:var(--tabs)}
   .shell:is(.ft-on,.bt-on) #shell-tabs{visibility:visible!important}.shell :is(#ft,#bt) .h{position:relative;padding-top:20px}
   .shell :is(#ft,#bt) .h::before{content:"";position:absolute;left:50%;top:8px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#8a979d}.shell :is(#ft,#bt) .b{flex:1;overscroll-behavior:contain;padding-bottom:16px}
@@ -334,12 +327,8 @@
 }
 @media (min-width:641px){
   /* the SANDBOX tag: at the map's foot, clear of the search, the card and the buttons */
-  #test-site-bar{top:auto!important;bottom:0!important;left:calc(50% + 200px)!important;border-radius:7px 7px 0 0!important}
+  #test-site-bar{top:auto!important;bottom:0!important;left:calc(50% + var(--side) / 2)!important;border-radius:7px 7px 0 0!important}
 }
-@media (min-width:641px) and (min-height:501px) and (max-width:1000px){
-  /* a tablet: a card lies over the panel, not over the map */
-  .shell .maplibregl-popup.sh-pop{left:0;top:72px;bottom:60px;width:320px;z-index:7}.shell .sh-pop .maplibregl-popup-content{height:100%!important;max-height:none!important;border-radius:0;box-shadow:none}
-  #test-site-bar{left:calc(50% + 160px)!important}
 }`;
   // its styles come after the shell's own, so they stand over them
   const css = () => { if ($("#phone-css")) return; const s = document.createElement("style"); s.id = "phone-css"; s.textContent = media(CSS_).replaceAll("env(safe-area-inset-left)", "env(safe-area-inset-left, 0px)").replaceAll("env(safe-area-inset-right)", "env(safe-area-inset-right, 0px)"); document.head.appendChild(s); };

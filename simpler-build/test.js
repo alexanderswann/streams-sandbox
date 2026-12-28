@@ -23,3 +23,28 @@ const {split} = require("../docs/lexington_va/map_state.js");
 assert.deepEqual(split({panel: "layers", fish: "brown", drive: "60", access: "public"}), [{panel: "layers"}, {sp: "brown", kd: "", rec: false, dr: 60, pa: 1}]);
 assert.deepEqual(split({filters: {cf: "c"}, fish: ""}), [{}, {cf: "c", sp: "", kd: "", rec: false}]);
 assert.throws(() => split({fsh: "brown"}));
+// the merged list (results.js) on the published data
+const zlib = require("zlib"), MAP = path.join(__dirname, "../docs/lexington_va"), R = require(MAP + "/results.js"), FT = require(MAP + "/find_trout.js");
+global.window = global;
+for (const f of ["find_data", "big_trout_data"]) (0, eval)(zlib.gunzipSync(fs.readFileSync(`${MAP}/${f}.js.gz`)).toString());
+const facts = {acc: "", near: {2: 1}}, P = (o, p, f = 0) => String.fromCharCode(48 + o, 48 + p, 48 + f);
+facts.acc = P(20, 0) + P(8, 0) + P(0, 5) + P(0, 14) + P(0, 2);
+assert.deepEqual([0, 1, 2, 3, 4].map(i => R.access(i, 0, null, null, facts)), ["public", "part", "point", "private", "unknown"]);
+// what was checked by hand comes before the land layer; a public stretch that is only partly open says so
+assert.deepEqual([R.access(3, 0, null, {acc: "permit"}, facts), R.access(0, 1, null, {acc: "private"}, facts), R.access(1, 1, null, {acc: "public"}, facts), R.access(3, 0, {c: "L"}, null, facts), R.access(3, 0, {c: "A"}, null, facts)], ["permit", "private", "part", "permit", "point"]);
+assert(!R.OPEN.has("private") && !R.OPEN.has("unknown"));
+const I = {}; let top = 0; [...FIND.rows, ...BIG.rows].forEach(r => { top = Math.max(top, r.id); I[r.id] = {properties: {fs: r.fs || 0, sN: r.bb ? 60 : 20, sB: 0, sR: 0, w3: (r.pv || "").includes("n") ? "ncn" : "npn", wl: r.wl || "p", pa: 1, dm: r.dr || 0, ss: r.ss || 0}}; });
+const ks = R.creeks([], I, FIND, BIG, null), S0 = {sp: "brown", kind: "", score: "", fish: 0, wk: 0, co: "", bt: "", bc: ""};
+const page = s => ({pass: p => (!s.pa || p.pa === 1) && (!s.dr || p.dm <= s.dr), stock: p => p.ss, hidden: FT.hidden, penalty: FT.penalty});
+const list = (c, sort = "best", no = []) => { const s = {...S0, ...c}; return R.rank(ks, s, sort, page(s), no); };
+const big = list({}, "big"); assert(big.length > 100);
+big.forEach((x, i) => { assert(x.c.b && x.v === x.c.b.s[0] && x.w === "g"); assert(!i || big[i - 1].v >= x.v); });
+assert.equal(new Set(big.map(x => x.k)).size, big.length);      // one row a creek
+assert(list({pa: 1}, "big").every(x => R.OPEN.has(x.c.a)) && list({pa: 1}, "big").length < big.length);      // Public access never lets private or unknown land in
+const h = list({kind: "hidden"}); assert(h.length && h.every((x, i) => x.h >= 60 && !"un".includes(x.c.f.wl) && R.OPEN.has(x.c.a) && x.w === "w" && (!i || h[i - 1].h >= x.h)));
+assert(list({kind: "hidden"}, "big").every(x => x.v >= 70));
+assert(list({kind: "proven"}, "big").every(x => x.l === "c"));
+const near = list({kind: "hidden", wk: 30, dr: 60}, "close"); assert(near.length && near.every((x, i) => x.walk <= 30 && x.d <= 60 && (!i || near[i - 1].d <= x.d)));
+const a = h[0], no = [{id: a.c.id, n: a.c.f.n, u: a.c.f.u, why: "far", t: 999}]; assert(!list({kind: "hidden"}, "best", no).some(x => x.c.id === a.c.id));
+assert(list({co: BIG.rows[0].co}, "big").every(x => x.c.b.co === BIG.rows[0].co));
+console.log("list ok");
