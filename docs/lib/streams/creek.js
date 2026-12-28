@@ -4,6 +4,8 @@
 //                         evidence, .cr-h the fish history (creek_history.js: surveys, stocking, dry and flood years).
 //                         Where permission is needed "go" moves into the access, and "Check access first" stands in its place
 //   creek.color / expr    the "Stream type" colors and filter as MapLibre expressions, on the reach's number (its id)
+//   creek.title(id)       the type with its second traits: "Freestone, spring-fed" (creek_facts.js "also": one digit per reach,
+//                         1 spring-fed + 2 limestone-influenced + 4 below a dam)
 // The rules that set each type are in creek_facts.js itself (rule). The type is never part of a fish score.
 (function () {
   "use strict";
@@ -21,6 +23,7 @@
     .catch(e => { wait = null; throw e; }));
   const at = (s, id) => s.charCodeAt(id) - 48;
   const type = id => F ? F.type[id] || "U" : "";
+  const title = id => { const a = F && F.also ? +F.also[id] : 0; return [T[type(id) || "U"][1], a & 1 && "spring-fed", a & 2 && "limestone-influenced", a & 4 && "below a dam"].filter(Boolean).join(", "); };
   // the letter of a reach, in the style itself: its place in the string is the reach's number
   const letter = () => ["slice", F ? F.type : "", ["to-number", ["id"], 0], ["+", ["to-number", ["id"], 0], 1]];
   const color = () => F ? ["match", letter(), ...TYPES.slice(0, 4).flatMap(t => [t[0], t[2]]), TYPES[4][2]] : TYPES[4][2];
@@ -29,8 +32,10 @@
   function evidence(id, p) {
     const e = F.ev[id] || {}, lime = at(F.lime, id) * 2, t = type(id), out = [];
     if (e.p != null) out.push(`${esc(F.pub[e.p][0])} (<a href="${esc(F.pub[e.p][1])}" target="_blank" rel="noopener">source</a>).`);
-    if (e.d) out.push(`${esc(e.d[0])} dam, ${e.d[1]} ft high, is ${e.d[2] < 0.3 ? "just" : `about ${Math.round(e.d[2])} mi`} upstream (National Inventory of Dams, Dec 2026). How deep it releases from isn't recorded, so the water may not be cold.`);
-    if (e.g != null) out.push(esc(F.tag[e.g]) + ".");
+    if (e.d) out.push(`${esc(e.d[0])} dam, ${e.d[1]} ft high, is ${e.d[2] < 0.3 ? "just" : `about ${Math.round(e.d[2])} mi`} upstream (National Inventory of Dams, Dec 2026).${e.t == null ? " How deep it releases from isn't recorded, so the water may not be cold." : ""}`);
+    if (e.t != null) { const [, u, w, s] = F.sites[e.t]; out.push(`Water measured nearby averages ${w}°F in winter and ${s}°F in summer (<a href="${esc(u)}" target="_blank" rel="noopener">source</a>).${s - w <= 23 ? " That's steady: creeks fed by runoff here usually swing about 30°F." : ""}`); }
+    if (e.q) out.push(`Measured springs upstream add about ${e.q[0]} cubic feet a second, ${e.q[1] > 100 ? "more than" : `about ${e.q[1]}% of`} its estimated August flow (state spring records).`);
+    if (e.a != null) out.push(`Lime dissolved in the water: ${e.a} mg/L, ${e.a >= 80 ? "high, as in limestone country" : e.a < 40 ? "low, so limestone has little effect here" : "in between"} (Water Quality Portal).`);
     if (e.s != null) out.push(`A mapped spring is within ${e.s < 100 ? "100" : e.s.toLocaleString("en-US")} ft (USGS).`);
     if (lime) out.push(`About ${lime}% of its watershed is limestone or dolomite (USGS)${t === "L" && e.s == null ? ". That alone doesn't make it a spring creek" : ""}.`);
     else if (t === "F" || t === "U") out.push("Little or no limestone is mapped in its watershed (USGS).");
@@ -99,7 +104,7 @@
     A.innerHTML = `<div class="dm" role="status">Checking access…</div>`; Y.innerHTML = `<div class="dm">Loading the stream type…</div>`;
     const fill = () => {
       const k = type(id), t = T[k], c = CONF[F.conf[id]], a = access(id, p);
-      Y.innerHTML = `<details class="cr-d"><summary><i style="background:${t[2]}"></i><span>${t[1]}${c ? " · " + c : ""}</span></summary><ul>${evidence(id, p).map(x => `<li>${x}</li>`).join("")}</ul>` +
+      Y.innerHTML = `<details class="cr-d"><summary><i style="background:${t[2]}"></i><span>${title(id)}${c ? " · " + c : ""}</span></summary><ul>${evidence(id, p).map(x => `<li>${x}</li>`).join("")}</ul>` +
         (t[3] ? `<p><b>How this type fishes:</b> ${t[3]} <span class="dm">A general guide. It doesn't mean big browns are recorded here.</span></p>` : "") + `</details>`;
       A.innerHTML = `<details class="cr-d"><summary><i class="cr-${a.need ? "ask" : "ok"}"></i><span>${a.head}</span></summary><ul>${a.say.map(x => `<li>${x}</li>`).join("")}</ul>` +
         `<button type="button" class="prop-b" data-c="list">List the parcels along this stretch</button><div class="cr-l"></div></details>`;
@@ -126,5 +131,5 @@
 .cr-l h4{margin:8px 0 2px;font-size:14px}.cr-l button.cr-p{display:flex;width:100%;min-height:44px;gap:8px;align-items:center;justify-content:space-between;text-align:left;border:0;border-top:1px solid #eef1f3;background:none;font:inherit;color:inherit;cursor:pointer;padding:4px 0}
 .cr-l button.cr-p[aria-pressed=true]{background:#fff3bf}.cr-k{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:4px 0}.cr-k div{display:flex;gap:6px;align-items:center}.cr-k i{flex:none;width:22px;height:6px;border-radius:3px}`;
   document.head.appendChild(css);
-  window.creek = {load, box, type, color, expr, key, TYPES, ready: () => !!F, name: k => (T[k] || T.U)[1]};
+  window.creek = {load, box, title, type, color, expr, key, TYPES, ready: () => !!F, name: k => (T[k] || T.U)[1]};
 })();
