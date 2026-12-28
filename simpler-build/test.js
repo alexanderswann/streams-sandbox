@@ -18,3 +18,8 @@ function net(answers) {      // answers: ms until each request in turn is answer
   assert.deepEqual([d[0], bad.asked.length], ["tile 1", 2]);      // a server error is still asked again
   console.log("ok");
 })();
+// the one state (map_state.js): names go to the filter's own fields, the rest to the page
+const {split} = require("../docs/lexington_va/map_state.js");
+assert.deepEqual(split({panel: "layers", fish: "brown", drive: "60", access: "public"}), [{panel: "layers"}, {sp: "brown", kd: "", rec: false, dr: 60, pa: 1}]);
+assert.deepEqual(split({filters: {cf: "c"}, fish: ""}), [{}, {cf: "c", sp: "", kd: "", rec: false}]);
+assert.throws(() => split({fsh: "brown"}));

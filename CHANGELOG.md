@@ -2,6 +2,12 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map*.html, explore.js, one new file map_state.js). Simpler map, step 2 of 7: no new look
+
+- 2026-12-27: one shared state for what is open, chosen and filtered (map_state.js, mapUI). It sits on the filter that was there (streamFilter), which is still the only thing that turns the choices into a map filter. Older links open as before (test: node simpler-build/test.js)
+- 2026-12-27: a filter shows as pressed at once, and the map and list follow in the next frame. A second click drops the first one's work. The click itself held the page for 219 ms and now holds it for 17 ms, on a laptop
+- 2026-12-27: the "29,245 of 29,245 mi shown" count is gone. It never changed for brook, brown or rainbow, and it was the slowest part of each click
+
 Lexington (docs/lexington_va/stream_map.html and stream_map_3d.html), plus docs/offline.js, which Central Vermont shares and which looks the same there. Simpler map, step 1 of 7: speed, no new look
 
 - 2026-12-27: a creek tile that gets no answer for 1.5 s is asked for a second time on another connection, and the first answer wins. One already arriving is never cut off, and the old limit on tries stays. With one request stuck, the creeks came in 1.7 s in 2D and 2.5 s in 3D, not 9 s (streamsNet; test: node simpler-build/test.js)

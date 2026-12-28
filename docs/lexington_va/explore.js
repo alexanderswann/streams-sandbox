@@ -34,7 +34,7 @@
     document.dispatchEvent(new Event("map-act"));
   }
   const api = window.mapAct = {
-    get on() { return act === "explore"; },
+    get on() { return act === "explore"; }, get mode() { return act; }, set,
     key: k => k + (act === "explore" ? ".explore" : ""), part: () => "&act=" + act,
     layer: (id, was) => act === "explore" ? ON.includes(id) || was : was, hides: id => act === "explore" && FISH.includes(id),
     forget() { try { localStorage.removeItem(KEY); } catch (e) { /* none kept */ } },

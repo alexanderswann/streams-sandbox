@@ -57,6 +57,7 @@
 <script src="../lib/streams/labels.js"></script>
 <script src="phone.js"></script>
 <script src="explore.js"></script>
+<script src="map_state.js"></script>
 <script src="../lib/streams/species.js"></script>
 <script>// Cell coverage on the map pages (the user, 2026-11-25, a feature of onWater's: where each carrier has signal, to know
 // where to save an offline map before heading out). 11e_coverage.py writes a map's coverage to coverage_data.js
@@ -2815,6 +2816,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       };
       setSheet();
     };
+    document.addEventListener("ui-state", () => { fst = F.state(); sync(); });
     document.addEventListener("streamfilter", e => { fst = e.detail; sync(); });
     fst = F.parse(location.hash);
     // the note's tap opens the filters here (its own handler would only open Layers)
@@ -2837,7 +2839,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     row.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
       if (b.classList.contains("ty-c")) $(`#modes [data-m=${colored() ? "f" : "t"}]`).click(); else F.update({ty: b.dataset.ty}); sync(); setSheet(); });
     put(); addEventListener("resize", put); sync();
-    document.addEventListener("streamfilter", sync); document.addEventListener("mapkey", sync);
+    document.addEventListener("ui-state", sync); document.addEventListener("streamfilter", sync); document.addEventListener("mapkey", sync);
   }
 
   // ---- the ranked list: the named creeks in view, by the score the colours show (wild, stocked or the better), each at its
@@ -3802,8 +3804,8 @@ window.streamFilter = (function () {
     lwf: ["whitefish", "lake whitefish", "Coregonus clupeaformis"], blw: ["whitefish", "Bear Lake whitefish", "Prosopium abyssicola"],
     bwf: ["whitefish", "Bonneville whitefish", "Prosopium spilonotus"], hwf: ["whitefish", "humpback whitefish", "Coregonus pidschian"],
     rwf: ["whitefish", "round whitefish", "Prosopium cylindraceum"], bci: ["cisco", "Bonneville cisco", "Prosopium gemmifer"]};
-  const st = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: "", ty: "", cf: "", pa: 0, dr: 0};   // 0 or "": no limit
-  const NONE = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: "", ty: "", cf: "", pa: 0, dr: 0};
+  const NONE = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: "", ty: "", cf: "", pa: 0, dr: 0, kind: ""};      // 0 or "": no limit
+  const st = Object.assign({}, NONE);      // the filters of the page's one state (map_state.js reads and sets them here)
   // the chosen score: "" wild (the fish score), "s" stocked, "b" the better of the two; its value on a reach (null:
   // none, a reach with no stocked score under "s"), its MapLibre expression (-1: none) and its name
   const SCORES = {"": "wild score", s: "stocked score", b: "best score"};
@@ -3814,10 +3816,10 @@ window.streamFilter = (function () {
   const SSX = ["to-number", ["get", "ss"], -1];
   const SSF = () => wildSp.pick() ? (window.troutLabel && troutLabel.ready() ? ["case", troutLabel.expr("s", SPC[st.sp]), SSX, -1] : -1) : SSX;
   const scoreExpr = k => { const W = wildSp.expr(wildSp.pick()); return (k === undefined ? st.score : k) === "s" ? SSX : (k === undefined ? st.score : k) === "b" ? ["max", W, SSF()] : W; };
-  let o = null, el = null, note = null, miles = null, timer = 0, applied = "", have = [], hasFlow = false;
+  let o = null, el = null, note = null, timer = 0, turn = 0, applied = "", have = [], hasFlow = false;
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-  const on = () => !!(st.fish || st.sqmi || st.sqmax || st.cfs || st.cfsmax || st.sp || st.ty || st.cf || st.pa || st.dr);
+  const on = () => !!(st.fish || st.sqmi || st.sqmax || st.cfs || st.cfsmax || st.sp || st.ty || st.cf || st.pa || st.dr || st.kind);
   // a reach has the chosen species: a record on the reach names it (the capital), or, unless "recorded here only", a
   // designation does (small) or a record reported nearby along like water does (06_map.py's "spn", spread.py)
   const recorded = (p, k) => (p.sp || "").includes(SPC[k]);
@@ -3899,29 +3901,6 @@ window.streamFilter = (function () {
     return r;
   }
 
-  // the miles of the streams the filter keeps, of all of them, and of those kept a record names the chosen species on
-  // (each reach's length worked out once, when first needed: a fresh, unfiltered open never does it)
-  function count() {
-    const F = o.features || [];
-    if (!miles || miles.length !== F.length) miles = F.map(f => {
-      if (f.mi != null) return f.mi;      // index.js (tiles.py): the same sum, worked out at build
-      const g = f.geometry || {}, parts = g.type === "MultiLineString" ? g.coordinates : g.type === "LineString" ? [g.coordinates] : [];
-      let s = 0;
-      parts.forEach(c => { for (let i = 1; i < c.length; i++) {
-        const k = Math.cos((c[i - 1][1] + c[i][1]) * Math.PI / 360);
-        s += Math.hypot((c[i][0] - c[i - 1][0]) * 69.172 * k, (c[i][1] - c[i - 1][1]) * 68.703);
-      } });
-      return s;
-    });
-    let all = 0, kept = 0, rec = 0;
-    F.forEach((f, i) => {
-      all += miles[i];
-      if (pass(f.properties)) { kept += miles[i]; if (st.sp && recSel(f.properties)) rec += miles[i]; }
-    });
-    return [kept, all, rec];
-  }
-  const mi = v => !v ? "0" : v >= 10 ? Math.round(v).toLocaleString("en-US") : v.toFixed(1);
-
   // the sliders, their values and ticks, the line under them, and the note by the panel
   function render() {
     if (!el) return;
@@ -3976,37 +3955,30 @@ window.streamFilter = (function () {
     el.querySelector(".sfclr").hidden = !on();
     const n = el.querySelector(".sfn");
     if (!on()) { n.textContent = "All streams shown"; note.hidden = true; return; }
-    const [kept, all, rec] = count(), nl = lakeN(), nm = st.sp ? esc(selName()) : "";
-    // the page's per-reach table (index.js) not here yet: no miles to count, so none are said (not "0 of 0 mi")
-    if (!all) {
-      n.textContent = "Counting the miles of streams…";
-      note.querySelector(".sfnt").innerHTML = `<b>Streams filtered:</b> ${esc(words())}`;
-      note.hidden = false;
-      return;
-    }
-    n.innerHTML = `Showing <b>${mi(kept)}</b> of ${mi(all)} mi of streams` +
-      (own() ? "" : st.sp && !(st.kd ? streamKd.has(st.kd) : streamSp.has(SPC[st.sp])) ? `<br>no stream here names ${nm}` :
-       st.sp && !st.rec && kept ? `<br>${nm}: recorded here on ${mi(rec)} mi, reported nearby or designated on ${mi(Math.max(0, kept - rec))}` :
-       st.sp && st.rec && !kept ? `<br>no record names ${nm} on these streams` : "") +
+    const nl = lakeN(), nm = st.sp ? esc(selName()) : "";
+    n.innerHTML = (!own() && st.sp && !(st.kd ? streamKd.has(st.kd) : streamSp.has(SPC[st.sp])) ? `No stream here names ${nm}` : `Showing ${esc(words())}`) +
       (nl ? `<br>${nm}${st.rec ? " recorded" : ""} in <b>${lakesWord(nl)}</b>; the other lakes dimmed` : "");
-    note.querySelector(".sfnt").innerHTML = `<b>${own() ? "Showing:" : "Streams filtered:"}</b> ${esc(words())}<br><span>${mi(kept)} of ${mi(all)} mi shown` +
-      (nl ? ` · ${lakesWord(nl)}` : "") + `</span>`;
+    note.querySelector(".sfnt").innerHTML = `<b>${own() ? "Showing:" : "Streams filtered:"}</b> ${esc(words())}` + (nl ? `<br><span>${lakesWord(nl)}</span>` : "");
     note.hidden = false;
   }
   // hide and show the streams (the page's own way), then tell the page (its links to the other map: "streamfilter")
   function apply() {
     clearTimeout(timer); timer = 0;
-    const key = [st.fish, st.sqmi, st.sqmax, st.cfs, st.cfsmax, st.sp, st.kd, st.rec, st.score, st.ty, st.cf, st.pa, st.dr].join("|");
+    const key = [st.fish, st.sqmi, st.sqmax, st.cfs, st.cfsmax, st.sp, st.kd, st.rec, st.score, st.ty, st.cf, st.pa, st.dr, st.kind].join("|");
     if (key !== applied) { applied = key; o.apply(on() ? pass : null); }
     render();
     document.dispatchEvent(new CustomEvent("streamfilter", {detail: Object.assign({}, st)}));
   }
-  const clear = () => { Object.assign(st, NONE, {score: st.score}); apply(); };      // (the score chosen stays)
+  const clear = () => set(Object.assign({}, NONE, {score: st.score}), true);      // (the score chosen stays)
+  // what was pressed shows at once ("ui-state"), the map and the list follow once that is drawn; only the newest press counts
   function set(change, now) {
     Object.assign(st, change);
     render();
+    document.dispatchEvent(new Event("ui-state"));
     clearTimeout(timer);
-    if (now) apply(); else timer = setTimeout(apply, 160);   // while a slider moves, once it rests a moment
+    const my = ++turn, go = () => setTimeout(() => { if (my === turn) apply(); });
+    if (!now) timer = setTimeout(go, 160);   // while a slider moves, once it rests a moment
+    else if (document.hidden) go(); else requestAnimationFrame(go);
   }
 
   // init({features, section, note, open, apply}): features = the drawn reaches (GeoJSON, for the miles); section = the
@@ -4306,7 +4278,7 @@ window.streamFilter = (function () {
           update: change => { if (o) set(change, true); }, clear: () => { if (o) clear(); },
           // the chosen score (above): "" wild, "s" stocked, "b" the better; setScore changes it and filters again
           score: () => st.score, scoreOf, scoreExpr, stockExpr: () => SSF(), scoreName: k => SCORES[k === undefined ? st.score : k],
-          setScore: k => { st.score = k || ""; if (o) apply(); }};
+          setScore: k => { if (o) set({score: k || ""}, true); }};
 })();
 </script>
 <script>// Stream specs in the stream popups, and "Similar streams" (the user, 2026-11-25, after an r/bluelining thread on an
@@ -6573,42 +6545,47 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
         const g = f.geometry; seen.set(f.id + ":" + JSON.stringify(g.coordinates[0]), {type: "Feature", id: f.id, properties: f.properties, geometry: g}); });
     if (seen.size !== n) map.getSource("kept").setData({type: "FeatureCollection", features: [...seen.values()]});
   }
+  // the styles restyle and lakeFilter set, each kept as last set: the same again is no work for the map
+  const styled = new Map();
+  const changed = (k, v) => { const s = JSON.stringify(v); return styled.get(k) !== s && !!styled.set(k, s); };
+  const paint = (id, p, v) => { if (changed(id + "|" + p, v)) map.setPaintProperty(id, p, v, {validate: false}); };
+  const only = (id, f) => { if (changed(id, f)) map.setFilter(id, f, {validate: false}); };
   function restyle() {
     const cal = mode === "f" && calH !== null && !!window.troutCal;
     const k = mapAct.on ? "x" : cal ? "m" : {d: "d", o: "o", f: "f", t: "t"}[mode];
-    map.setPaintProperty("streams", "line-color", PX("c" + k));
-    map.setPaintProperty("streams", "line-width", zw("w" + k, iso && iso.m ? ["+", HOVER(3), ["case", iso.m, 1.5, 0]] : HOVER(3)));
-    map.setPaintProperty("streams", "line-opacity", byZoom(v => ["*", PX("o" + k), focusMul(), likeMul(0.12), isoMul(), v]));
-    map.setPaintProperty("kept", "line-color", PX("c" + k));
-    map.setPaintProperty("kept", "line-width", loW("w" + k));
-    map.setPaintProperty("like-glow", "line-width", zw("w" + k, 7));
-    map.setPaintProperty("iso-glow", "line-width", zw("w" + k, 6));
-    map.setFilter("iso-glow", iso && iso.m ? ["all", iso.m, ["!", ["has", "lk"]]] : ["boolean", false]);
+    paint("streams", "line-color", PX("c" + k));
+    paint("streams", "line-width", zw("w" + k, iso && iso.m ? ["+", HOVER(3), ["case", iso.m, 1.5, 0]] : HOVER(3)));
+    paint("streams", "line-opacity", byZoom(v => ["*", PX("o" + k), focusMul(), likeMul(0.12), isoMul(), v]));
+    paint("kept", "line-color", PX("c" + k));
+    paint("kept", "line-width", loW("w" + k));
+    paint("like-glow", "line-width", zw("w" + k, 7));
+    paint("iso-glow", "line-width", zw("w" + k, 6));
+    only("iso-glow", iso && iso.m ? ["all", iso.m, ["!", ["has", "lk"]]] : ["boolean", false]);
     const open = sel && sel.n ? ["all", ["==", ["get", "u"], sel.n], ["==", ["get", "d"], sel.d]] : ["boolean", false];
-    map.setFilter("creek-names", ["!", open]);       // the open card's creek has its name in a layer of its own, placed first
-    map.setFilter("creek-name-open", open);
+    only("creek-names", ["!", open]);       // the open card's creek has its name in a layer of its own, placed first
+    only("creek-name-open", open);
     lakePaint();
-    map.setPaintProperty("halo", "line-width", zw("w" + k, 2.6));
+    paint("halo", "line-width", zw("w" + k, 2.6));
     if (map.getLayer("streams-lo")) {
-      map.setPaintProperty("streams-lo", "line-color", PX("c" + k));
-      map.setPaintProperty("streams-lo", "line-width", loW("w" + k));
+      paint("streams-lo", "line-color", PX("c" + k));
+      paint("streams-lo", "line-width", loW("w" + k));
       // (its reaches carry no name: a stream isolated, its drainage's at 0.45)
-      map.setPaintProperty("streams-lo", "line-opacity", ["*", LO_OP, focusMul(), likeMul(0) === 1 ? 1 : 0.12,
+      paint("streams-lo", "line-opacity", ["*", LO_OP, focusMul(), likeMul(0) === 1 ? 1 : 0.12,
                                                           iso ? (iso.d ? ["case", ["==", ["get", "d"], iso.d], 0.45, 0.1] : 0.1) : 1]);
     }
-    map.setPaintProperty("halo", "line-opacity", byZoom(v => ["*", 0.85, focusMul(1, 0), likeMul(0), isoMul(0, 0), v]));
+    paint("halo", "line-opacity", byZoom(v => ["*", 0.85, focusMul(1, 0), likeMul(0), isoMul(0, 0), v]));
     if (zoomFilters) zoomFilters();
     zoomLabel();
     keepSeen();
     // the drainage tinted: the one in focus, or the isolated result's (in every colour mode: it says where the result is)
     const dd = iso ? iso.d : focus;
-    map.setPaintProperty("fork-fill", "fill-opacity", iso ? (dd ? ["case", ["==", ["get", "drainage"], dd], 0.1, mode === "d" ? 0.02 : 0] : 0.02)
+    paint("fork-fill", "fill-opacity", iso ? (dd ? ["case", ["==", ["get", "drainage"], dd], 0.1, mode === "d" ? 0.02 : 0] : 0.02)
       : mode !== "d" ? 0 : focus ? ["case", ...(fork ? [["all", ["==", ["get", "drainage"], focus], ["==", ["get", "fork"], fork]], 0.16] : []),
                                     ["==", ["get", "drainage"], focus], fork ? 0.05 : 0.1, 0.02] : 0.08);
-    map.setPaintProperty("divide", "line-opacity", dd ? ["case", ["==", ["get", "drainage"], dd], 0.7, 0.2] : iso ? 0.2 : 0.6);
+    paint("divide", "line-opacity", dd ? ["case", ["==", ["get", "drainage"], dd], 0.7, 0.2] : iso ? 0.2 : 0.6);
     const lf = dd ? ["==", ["get", "d"], dd] : true;
-    map.setFilter("dlab", ["all", ["==", ["get", "kind"], "drainage"], lf]);
-    map.setFilter("flab", ["all", ["==", ["get", "kind"], "fork"], lf]);
+    only("dlab", ["all", ["==", ["get", "kind"], "drainage"], lf]);
+    only("flab", ["all", ["==", ["get", "kind"], "fork"], lf]);
     renderKey();
     saveState();
   }
@@ -6633,7 +6610,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
           (calH === null || !tc ? `Gray = ${sk === "s" ? "not stocked or " : ""}under ${LOW}${sk ? "" : ", or not enough data"}. Wider = better.`
           : `The score × how ${tc.name(calH)} rates on each creek (trout calendar, in its popup)` +
             (sk ? "; stocked water out of its season counts a third" : "") + `. Gray = under ${LOW}.`)}</div>`;
-      key.querySelectorAll(".sco button").forEach(b => b.onclick = () => { streamFilter.setScore(b.dataset.k); restyle(); });
+      key.querySelectorAll(".sco button").forEach(b => b.onclick = () => streamFilter.setScore(b.dataset.k));
       const sel = key.querySelector(".calwhen select");
       if (sel) sel.onchange = () => { calH = sel.value === "" ? null : +sel.value; restyle(); };
     } else if (mode === "t" && window.creek) {
@@ -6763,7 +6740,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     const lakeFilter = lakesOn => {
       lakesShown = lakesOn;
       const k = ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], window.streamFilter ? streamFilter.expr() : ["all"]];
-      const set = (id, f) => { if (map.getLayer(id)) map.setFilter(id, f); };
+      const set = (id, f) => { if (map.getLayer(id)) only(id, f); };
       set("streams", k);
       set("streams-lo", loX());   // a filter on: the reaches it lets through only
       const sat = (document.querySelector("input[name=base]:checked") || {}).value === "sat";
