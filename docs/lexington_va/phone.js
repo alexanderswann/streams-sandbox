@@ -288,12 +288,13 @@
   .shell #shell-home:not(.open) .sh-kb:not([hidden]){display:block;flex:none;min-height:44px;margin-bottom:4px;border:0;background:none;color:var(--river);font-size:16px;font-weight:600;text-align:left;padding:0}
   /* cards */
   .shell .sh-pop .maplibregl-popup-content{max-height:none!important;height:var(--pop-h,50vh);overscroll-behavior:contain;padding-bottom:18px}
-  .shell .sh-pop .sh-grab{z-index:1}.shell .sh-pop .maplibregl-popup-close-button{z-index:3;margin:6px -6px 0 4px}
+  /* (a block, not a flex box: Safari puts a flex box under the floating close button) */
+  .shell .sh-pop .sh-grab{z-index:1;display:block}.shell .sh-pop .sh-grab::before{position:absolute;left:50%;top:10px;margin-left:-22px}.shell .sh-pop .maplibregl-popup-close-button{z-index:3;margin:6px -6px 0 4px}
   .shell .sh-card .sh-name{padding-right:0}
   .shell .sh-pop[data-at=peek] :is(.sh-hd .dw,.sh-rank,.sh-sc.none,.sw>.sw-r~.sw-r,.sw~.sw){display:none}
   .shell .sh-pop[data-at=peek] .maplibregl-popup-content{overflow:hidden}
   /* Layers, and the filters alone: the whole screen, a switch each */
-  .shell #layers:not(.min){inset:0;height:auto;max-height:none;border-radius:0;z-index:13;padding:calc(var(--top) - 4px) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left))}
+  .shell #layers:not(.min){background:#fff;opacity:1;inset:0;height:auto;max-height:none;border-radius:0;z-index:13;padding:calc(var(--top) - 4px) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left))}
   .shell #layers .pb{flex:1;display:flex;flex-direction:column;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom))}.shell #layers .pb>*{flex:none}
   .shell #layers .pb>[data-g=land]{order:1}.shell #layers .pb>[data-g=access]{order:2}.shell #layers .pb>[data-g=fish]{order:3}.shell #layers .pb>[data-g=water]{order:4}.shell #layers .pb>details.sh-grp{order:5}.shell #layers .pb>[data-g=names]{order:6}.shell #layers .pb>details.sh-grp~details.sh-grp{order:7}
   .shell #layers:not(.min) .tg{width:auto;height:44px;padding:0 18px;font-size:0;background:var(--spruce);color:#fff}.shell #layers:not(.min) .tg::before{content:"Done";font-size:16px;font-weight:700}
