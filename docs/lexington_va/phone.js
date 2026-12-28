@@ -265,6 +265,7 @@
   .shell :is(.sh-hd,.sh-pop .pp > b,#ft .h){touch-action:none}
   /* what is filtered, in two lines; not over a card's map */
   .shell .sfnote .sfnt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.shell .sfnote .sfnt br{display:none}.shell .sfnote .sfx{width:44px;height:44px}.shell:has(.sh-pop) .sfnote{display:none}
+  .shell:has(#shell-home.full) #net-note{display:none}      /* (it is about the map, under the sheet: it shows again when the sheet folds) */
   .shell #net-note{left:10px;transform:none;max-width:calc(100% - 92px);flex-wrap:wrap;gap:6px}.shell #net-note span{flex:1 1 150px}
   .prop-letter .prop-row{position:sticky;bottom:0;background:#fff;padding:8px 0}
   /* the whole screen's sheet: nothing floats over it */

@@ -9,7 +9,7 @@ Lexington only (docs/lexington_va/results.js, explore.js, stream_map*.html, docs
 - 2026-12-28: nothing of the list floats over the map: "Search this area" is in the list's head, and the "Filtered creeks" label is gone. In a low window and on a phone the buttons scroll away with the list, and the count, Sort and Clear all stay
 - 2026-12-28: a creek row is its number, name, one line of facts and score. A second line shows only when there is something the red pin doesn't say (not confirmed, stocked, too warm and so on). Pointing at a row shows its numbered pin, also one hidden under another
 - 2026-12-28: a creek card starts with its number in the list, then score, drive and access side by side. "Back to list" gives back the filters, the place in the list and the map as it was, unless the map was moved by hand. Opening a creek no longer puts its name in the search box
-- 2026-12-28: on a phone the folded sheet has one row that swipes (trout, Proven, Stocked, Hidden, Public access); pulled up it has every row, and Results opens it full
+- 2026-12-28: on a phone the folded sheet has one row that swipes (trout, Proven, Stocked, Hidden, Public access); pulled up it has every row, and Results opens it full. The note that some of the map did not load waits until the sheet folds, so it never covers the buttons
 - 2026-12-28: faster: a stream type filter kept the map busy for up to 26 seconds, because the map read a 70,000 letter string for every creek. It reads pieces of 64 now, about 2 seconds. A card no longer waits for the whole map to finish loading
 - Test: node simpler-build/test.js
 
