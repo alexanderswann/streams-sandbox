@@ -2,6 +2,12 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (new folders data-check, land-and-type-build and dwr-sections-build). No map page or data file changed. Not visual
+
+- 2026-12-27: one check that the add-on files (creek_facts, creek_history, creek_labels, big_trout_data, find_data and the wild trout scores) still point to the right creeks: node data-check/check.js. It fails with a plain message if a file was made for another map build, if creeks are missing or if counts don't match, and it looks up five known creeks by name (test: node data-check/test.js, 21 broken copies)
+- 2026-12-27: the build scripts that were only on Andrew's PC are here now, so the files can be rebuilt. creek_facts, creek_history and creek_labels came out identical to the live ones. No private names are in them
+- For the pipeline: run the check after every map build, rebuild the files it names, then run it with --stamp
+
 Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus one new file, docs/lexington_va/map_lo.pmtiles (9 MB, in offline.json; read in parts); map.pmtiles is unchanged
 
 - 2026-12-27: the zoomed-out map loads faster: up to zoom 10 its tiles come from map_lo.pmtiles, which leaves out the creeks the map hides there. A phone's first screen needs about 0.3 MB of creek tiles, not 2.3 MB. The creeks drawn are the same, and a filter, search, focus or open card brings the full tiles back (page script fullTiles)

@@ -1,0 +1,1 @@
+export const csv=t=>{const o=[];let r=[],c='',q=0;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=0}else c+=ch}else if(ch==='"')q=1;else if(ch===','){r.push(c);c=''}else if(ch==='\n'){r.push(c.replace(/\r$/,''));o.push(r);r=[];c=''}else c+=ch}if(c||r.length){r.push(c);o.push(r)}return o};

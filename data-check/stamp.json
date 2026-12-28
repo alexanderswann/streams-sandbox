@@ -1,0 +1,31 @@
+{
+ "files": {
+  "creek_facts.js.gz": {
+   "file": "ec70cee668649f04",
+   "map": "4a7602b57aed2286"
+  },
+  "creek_history.js.gz": {
+   "file": "e9867bcb95a0f931",
+   "map": "4a7602b57aed2286"
+  },
+  "creek_labels.js.gz": {
+   "file": "124208add865eddd",
+   "map": "4a7602b57aed2286"
+  },
+  "big_trout_data.js.gz": {
+   "file": "b8a450ca9a3f0e0a",
+   "map": "4a7602b57aed2286"
+  },
+  "find_data.js.gz": {
+   "file": "2d13818607a0c650",
+   "map": "4a7602b57aed2286"
+  },
+  "wild trout scores": {
+   "file": "52c70e67ff11c9ac",
+   "map": "4a7602b57aed2286"
+  }
+ },
+ "map": "4a7602b57aed2286",
+ "stretches": 67353,
+ "records": 71336
+}

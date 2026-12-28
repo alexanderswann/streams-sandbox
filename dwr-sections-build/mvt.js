@@ -1,0 +1,13 @@
+// tiny PMTiles v3 + MVT reader
+const fs=require("fs"),zlib=require("zlib");
+class PB{constructor(b){this.b=b;this.p=0}vi(){let r=0,s=1,b;do{b=this.b[this.p++];r+=(b&127)*s;s*=128}while(b&128);return r}}
+function dir(b){const p=new PB(b),n=p.vi(),e=[];let t=0;for(let i=0;i<n;i++){t+=p.vi();e.push({id:t})}for(const x of e)x.run=p.vi();for(const x of e)x.len=p.vi();e.forEach((x,i)=>{const o=p.vi();x.off=o===0&&i?e[i-1].off+e[i-1].len:o-1});return e}
+function open(f){const d=fs.openSync(f,"r"),rd=(o,l)=>{const b=Buffer.alloc(l);fs.readSync(d,b,0,l,o);return b};const h=rd(0,127),u=o=>Number(h.readBigUInt64LE(o));const uz=b=>b[0]===31&&b[1]===139?zlib.gunzipSync(b):b;
+ const H={root:[u(8),u(16)],meta:[u(24),u(32)],leaf:u(40),data:u(56),min:h[100],max:h[101]};const all=[];const walk=es=>{for(const e of es)if(e.run===0)walk(dir(uz(rd(H.leaf+e.off,e.len))));else all.push(e)};walk(dir(uz(rd(...H.root))));
+ return{H,meta:JSON.parse(uz(rd(...H.meta))),all,tile:e=>uz(rd(H.data+e.off,e.len))}}
+function zxy(id){let acc=0,z=0;for(;;z++){const n=4**z;if(acc+n>id)break;acc+=n}let t=id-acc,x=0,y=0;for(let s=1;s<2**z;s*=2){const rx=1&(t/2),ry=1&(t^rx);if(ry===0){if(rx===1){x=s-1-x;y=s-1-y}[x,y]=[y,x]}x+=s*rx;y+=s*ry;t=Math.floor(t/4)}return[z,x,y]}
+function layer(buf,name,Z,X,Y){const p=new PB(buf),out=[];while(p.p<buf.length){const t=p.vi();if(t>>3!==3){skip(p,t&7);continue}const end=p.vi()+p.p;let nm="",ext=4096;const keys=[],vals=[],fe=[];while(p.p<end){const t=p.vi();const k=t>>3;if((t&7)===2){const l=p.vi(),s=buf.subarray(p.p,p.p+l);p.p+=l;if(k===1)nm=s.toString();else if(k===2)fe.push(s);else if(k===3)keys.push(s.toString());else if(k===4)vals.push(val(s))}else{const v=p.vi();if(k===5)ext=v}}
+ if(nm!==name)continue;for(const s of fe){const q=new PB(s),o={id:null,props:{},lines:[]};while(q.p<s.length){const t=q.vi(),k=t>>3;if(k===1)o.id=q.vi();else if(k===2){const e=q.vi()+q.p;while(q.p<e){const a=q.vi();o.props[keys[a]]=vals[q.vi()]}}else if(k===3)q.vi();else if(k===4){const e=q.vi()+q.p;let x=0,y=0,cur=null;const n=2**Z;while(q.p<e){const c=q.vi(),cmd=c&7;for(let i=c>>3;i--;){if(cmd===7)continue;const a=q.vi(),b=q.vi();x+=a%2?-(a+1)/2:a/2;y+=b%2?-(b+1)/2:b/2;if(cmd===1){cur=[];o.lines.push(cur)}const lon=(X+x/ext)/n*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*(Y+y/ext)/n)))*180/Math.PI;cur.push([lon,lat])}}}}out.push(o)}}return out}
+function skip(p,w){if(w===0)p.vi();else if(w===2){const l=p.vi();p.p+=l}else if(w===5)p.p+=4;else p.p+=8}
+function val(s){const p=new PB(s),t=p.vi(),k=t>>3;if(k===1){const l=p.vi();return s.subarray(p.p,p.p+l).toString()}if(k===2)return s.readFloatLE(p.p);if(k===3)return s.readDoubleLE(p.p);const v=p.vi();if(k===6)return v%2?-(v+1)/2:v/2;if(k===7)return!!v;return v}
+module.exports={open,zxy,layer};
