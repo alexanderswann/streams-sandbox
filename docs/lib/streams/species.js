@@ -39,10 +39,10 @@
   if (typeof document === "undefined") { module.exports = {best, val, lab, words, sure}; return; }
   const css = document.createElement("style");
   css.textContent = `.sw{margin:8px 0}.sw p.sw-0{margin:0 0 6px;font-weight:600}.sw-r,.sw-w{border-top:1px solid #dde3e6}.sw summary{cursor:pointer;list-style:none;min-height:44px}.sw summary::-webkit-details-marker{display:none}
-.sw-r>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:5px 0}.sw-n{font-weight:600}.sw-s{grid-row:1/3;grid-column:2;min-width:44px;text-align:center;border:3px solid;border-radius:9px;padding:4px 5px;font-size:17px;line-height:1.2}.sw-l{font-size:13px;color:#47545c;overflow-wrap:anywhere}
+.sw-r>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:5px 0}.sw-n{font-weight:600}.sw-s{grid-row:1/3;grid-column:2;min-width:44px;text-align:center;border:3px solid;border-radius:var(--r1);padding:4px 5px;font-size:var(--t3);line-height:1.2}.sw-l{font-size:var(--t1);color:#47545c;overflow-wrap:anywhere}
 .sw-c{display:inline-block;margin-left:7px;font-style:normal;color:#56606b;transform:rotate(90deg)}.sw details[open]>summary .sw-c{transform:rotate(-90deg)}
-.sw-r[data-on]>summary .sw-n{text-decoration:underline;text-underline-offset:3px}.sw-w>summary{display:flex;align-items:center;font-size:14px;font-weight:600}.sw-b{padding:0 0 10px;font-size:14px;line-height:1.45}.sw-b>div{margin:4px 0}.sw-x{border-top:1px solid #dde3e6;padding-top:8px;font-size:14px}.sw-x>div{margin:3px 0}
-.sw-h{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.sh-quick select.sh-chip{appearance:auto;font:inherit}`;
+.sw-r[data-on]>summary .sw-n{text-decoration:underline;text-underline-offset:3px}.sw-w>summary{display:flex;align-items:center;font-size:var(--t1);font-weight:600}.sw-b{padding:0 0 10px;font-size:var(--t1);line-height:1.45}.sw-b>div{margin:4px 0}.sw-x{border-top:1px solid #dde3e6;padding-top:8px;font-size:var(--t1)}.sw-x>div{margin:3px 0}
+.sw-h{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}`;
   document.head.appendChild(css);
   window.wildSp = {K, NAME, LAB, pick, best, val, lab, words, expr, sure, sureExpr, rows};
 })();

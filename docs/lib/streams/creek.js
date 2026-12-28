@@ -1,8 +1,11 @@
 // What kind of stream a creek is and who owns its banks, on the Lexington map's creek card (2D and 3D).
 //   creek.load()          creek_facts.js beside the page: one letter per reach for its type, its confidence, its access
-//   creek.box(p, id, go)  the card's part: the type with its evidence, the access with the parcels, and a note by "go"
-//                         and the fish history (creek_history.js: surveys, stocking, dry and flood years)
+//   creek.box(p, id)      the card's three parts, each a .cr: .cr-a the access with the parcels, .cr-t the type with its
+//                         evidence, .cr-h the fish history (creek_history.js: surveys, stocking, dry and flood years).
+//   creek.access(id, p)   {head, say, need, walk, warn}: who may fish the stretch, in words; the card shows warn in the open
 //   creek.color / expr    the "Stream type" colors and filter as MapLibre expressions, on the reach's number (its id)
+//   creek.title(id)       the type with its second traits: "Freestone, spring-fed" (creek_facts.js "also": one digit per reach,
+//                         1 spring-fed + 2 limestone-influenced + 4 below a dam)
 // The rules that set each type are in creek_facts.js itself (rule). The type is never part of a fish score.
 (function () {
   "use strict";
@@ -20,6 +23,7 @@
     .catch(e => { wait = null; throw e; }));
   const at = (s, id) => s.charCodeAt(id) - 48;
   const type = id => F ? F.type[id] || "U" : "";
+  const title = id => { const a = F && F.also ? +F.also[id] : 0; return [T[type(id) || "U"][1], a & 1 && "spring-fed", a & 2 && "limestone-influenced", a & 4 && "below a dam"].filter(Boolean).join(", "); };
   // the letter of a reach, in the style itself: its place in the string is the reach's number
   const letter = () => ["slice", F ? F.type : "", ["to-number", ["id"], 0], ["+", ["to-number", ["id"], 0], 1]];
   const color = () => F ? ["match", letter(), ...TYPES.slice(0, 4).flatMap(t => [t[0], t[2]]), TYPES[4][2]] : TYPES[4][2];
@@ -28,8 +32,10 @@
   function evidence(id, p) {
     const e = F.ev[id] || {}, lime = at(F.lime, id) * 2, t = type(id), out = [];
     if (e.p != null) out.push(`${esc(F.pub[e.p][0])} (<a href="${esc(F.pub[e.p][1])}" target="_blank" rel="noopener">source</a>).`);
-    if (e.d) out.push(`${esc(e.d[0])} dam, ${e.d[1]} ft high, is ${e.d[2] < 0.3 ? "just" : `about ${Math.round(e.d[2])} mi`} upstream (National Inventory of Dams, Dec 2026). How deep it releases from isn't recorded, so the water may not be cold.`);
-    if (e.g != null) out.push(esc(F.tag[e.g]) + ".");
+    if (e.d) out.push(`${esc(e.d[0])} dam, ${e.d[1]} ft high, is ${e.d[2] < 0.3 ? "just" : `about ${Math.round(e.d[2])} mi`} upstream (National Inventory of Dams, Dec 2026).${e.t == null ? " How deep it releases from isn't recorded, so the water may not be cold." : ""}`);
+    if (e.t != null) { const [, u, w, s] = F.sites[e.t]; out.push(`Water measured nearby averages ${w}°F in winter and ${s}°F in summer (<a href="${esc(u)}" target="_blank" rel="noopener">source</a>).${s - w <= 23 ? " That's steady: creeks fed by runoff here usually swing about 30°F." : ""}`); }
+    if (e.q) out.push(`Measured springs upstream add about ${e.q[0]} cubic feet a second, ${e.q[1] > 100 ? "more than" : `about ${e.q[1]}% of`} its estimated August flow (state spring records).`);
+    if (e.a != null) out.push(`Lime dissolved in the water: ${e.a} mg/L, ${e.a >= 80 ? "high, as in limestone country" : e.a < 40 ? "low, so limestone has little effect here" : "in between"} (Water Quality Portal).`);
     if (e.s != null) out.push(`A mapped spring is within ${e.s < 100 ? "100" : e.s.toLocaleString("en-US")} ft (USGS).`);
     if (lime) out.push(`About ${lime}% of its watershed is limestone or dolomite (USGS)${t === "L" && e.s == null ? ". That alone doesn't make it a spring creek" : ""}.`);
     else if (t === "F" || t === "U") out.push("Little or no limestone is mapped in its watershed (USGS).");
@@ -46,7 +52,7 @@
     if (f & 2) say.push("Some of the public land here is closed or restricted.");
     if (f & 1) say.push("The mapped walk in crosses land that isn't listed as public.");
     if ((F.ev[id] || {}).p === F.jackson) say.push(`Virginia DWR advises asking riverfront owners first on parts of this river, because of court rulings (<a href="https://dwr.virginia.gov/waterbody/jackson-river/" target="_blank" rel="noopener">DWR</a>).`);
-    return {head, say, need: o < 20 || !!(f & 1), warn: o === 0 ? (near ? `Permission needed away from ${near.map(esc).join(" and ")}` : "Permission needed: no open public land is recorded along this stretch") + ". These directions only get you to the road."
+    return {head, say, need: o < 20 || !!(f & 1), walk: !!(f & 1), warn: o === 0 ? (near ? `Permission needed away from ${near.map(esc).join(" and ")}` : "Permission needed: no open public land is recorded along this stretch") + "."
       : f & 1 ? "Permission needed: the mapped walk in crosses land that isn't listed as public." : o < 20 ? "Part of this stretch is private. Ask before you leave the public land." : ""};
   }
   // ---- fish history: brook trout surveys by year, Virginia's stocking by year, dry and flood years (creek_history.js) ----
@@ -93,31 +99,32 @@
     out += `<div class="dm">Sources: ${s ? `<a href="https://doi.org/10.5066/P9DQID6G" target="_blank" rel="noopener">USGS brook trout survey file</a>, which counts brook trout only and stops in 2020. Nearly every survey in it found some, so it can't show where they're missing. ${s[4].length > 2 ? `Dry and flood years: USGS gauge, ${esc(H.gage[s[2]][0].toLowerCase().replace(/(^|\s)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/, (..)$/, m => m.toUpperCase()).replace(/ (Near|At) /, m => m.toLowerCase()))}.` : ""} ` : ""}${w || off ? `<a href="https://dwr.virginia.gov/fishing/trout-stocking-schedule/" target="_blank" rel="noopener">Virginia DWR stocking schedule</a>, read Dec 26, 2026. ` : ""}${s || w || off ? "" : `<a href="https://doi.org/10.5066/P9DQID6G" target="_blank" rel="noopener">USGS brook trout survey file</a>, 1982 to 2020 here. `}Not part of any score.</div>`;
     return {head, out};
   }
-  function box(p, id, go) {
-    const d = document.createElement("div");
-    d.className = "cr"; d.innerHTML = `<div class="dm" role="status">Loading the stream type…</div>`;
+  function box(p, id) {
+    const d = document.createDocumentFragment(), [A, Y, H_] = ["cr-a", "cr-t", "cr-h"].map(k => { const e = document.createElement("div"); e.className = "cr " + k; d.appendChild(e); return e; });
+    A.innerHTML = `<div class="dm" role="status">Checking access…</div>`; Y.innerHTML = `<div class="dm">Loading the stream type…</div>`;
     const fill = () => {
       const k = type(id), t = T[k], c = CONF[F.conf[id]], a = access(id, p);
-      d.innerHTML = `<details class="cr-d"><summary><i style="background:${t[2]}"></i><span>${t[1]}${c ? " · " + c : ""}</span></summary><ul>${evidence(id, p).map(x => `<li>${x}</li>`).join("")}</ul>` +
-        (t[3] ? `<p><b>How this type fishes:</b> ${t[3]} <span class="dm">A general guide. It doesn't mean big browns are recorded here.</span></p>` : "") + `</details>` +
-        `<details class="cr-d"><summary><i class="cr-${a.need ? "ask" : "ok"}"></i><span>${a.head}</span></summary><ul>${a.say.map(x => `<li>${x}</li>`).join("")}</ul>` +
-        `<button type="button" class="prop-b" data-c="list">List the parcels along this stretch</button><div class="cr-l"></div></details><div class="cr-h"></div>`;
-      past().then(() => { const o = story(id); d.querySelector(".cr-h").innerHTML = `<details class="cr-d"><summary><i class="cr-hi"></i><span>History: ${o.head}</span></summary>${o.out}</details>`; },
-        () => { d.querySelector(".cr-h").innerHTML = `<div class="dm">The fish history didn't load.</div>`; });
-      if (a.warn && go) setTimeout(() => { const w = document.createElement("div"); w.className = "sh-warn cr-w"; w.innerHTML = `<div>${a.warn}</div>`; go.before(w); });     // (the button is in the card by then)
-      const b = d.querySelector("[data-c=list]");
-      if (window.property && property.along) b.onclick = () => property.along(id, d.querySelector(".cr-l"), b); else b.remove();
+      Y.innerHTML = `<details class="cr-d"><summary><i style="background:${t[2]}"></i><span>${title(id)}${c ? " · " + c : ""}</span></summary><ul>${evidence(id, p).map(x => `<li>${x}</li>`).join("")}</ul>` +
+        (t[3] ? `<p><b>How this type fishes:</b> ${t[3]} <span class="dm">A general guide. It doesn't mean big browns are recorded here.</span></p>` : "") + `</details>`;
+      A.innerHTML = `<details class="cr-d"><summary><i class="cr-${a.need ? "ask" : "ok"}"></i><span>${a.head}</span></summary><ul>${a.say.map(x => `<li>${x}</li>`).join("")}</ul>` +
+        `<button type="button" class="prop-b" data-c="list">List the parcels along this stretch</button><div class="cr-l"></div></details>`;
+      past().then(() => { const o = story(id); H_.innerHTML = `<details class="cr-d"><summary><i class="cr-hi"></i><span>History: ${o.head}</span></summary>${o.out}</details>`; },
+        () => { H_.innerHTML = `<div class="dm">The fish history didn't load.</div>`; });
+      const b = A.querySelector("[data-c=list]");
+      if (window.property && property.along) b.onclick = () => property.along(id, A.querySelector(".cr-l"), b); else b.remove();
     };
-    if (F) fill(); else load().then(fill, () => { d.innerHTML = `<div class="dm">The stream type didn't load.</div>`; });
+    if (F) fill(); else load().then(fill, () => { A.innerHTML = `<div class="dm">Access: the land record didn't load. Treat it as private until you can check.</div>`; Y.innerHTML = `<div class="dm">The stream type didn't load.</div>`; });
     return d;
   }
   const key = () => `<div class="cr-k">${TYPES.map(t => `<div><i style="background:${t[2]}"></i>${t[1]}</div>`).join("")}</div><div class="dm">Tap a creek for its evidence and confidence. Most creeks are sorted by rock, springs, slope and dams, not by a field visit.</div>`;
   const css = document.createElement("style");
   css.textContent = `.cr{margin:8px 0}.cr-d{border-top:1px solid #dde3e6}.cr-h .cr-d{border-bottom:1px solid #dde3e6}.cr-d>summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:600;list-style:none}
-.cr-d>summary::-webkit-details-marker{display:none}.cr-d>summary::after{content:"›";margin-left:auto;transform:rotate(90deg);color:#56606b}.cr-d[open]>summary::after{transform:rotate(-90deg)}
-.cr i{flex:none;width:14px;height:14px;border-radius:50%}.cr-ask{background:#c92a2a}.cr-ok{background:#2f9e44}.cr-hi{background:#0b4f6c}.cr svg{display:block;width:100%;height:auto;margin:2px 0}.cr svg text{font-size:12px;fill:#33454c}.cr-dot{display:inline-block;width:8px;height:8px;border-radius:50%}.cr ul{margin:0 0 6px;padding-left:20px}.cr p{margin:0 0 8px}.cr-w{margin-bottom:0}
-.cr-l h4{margin:8px 0 2px;font-size:14px}.cr-l button.cr-p{display:flex;width:100%;min-height:44px;gap:8px;align-items:center;justify-content:space-between;text-align:left;border:0;border-top:1px solid #eef1f3;background:none;font:inherit;color:inherit;cursor:pointer;padding:4px 0}
+.cr-d>summary::-webkit-details-marker{display:none}.cr-d>summary::after{content:"›";margin-left:auto;font-size:var(--t3);line-height:1;color:#40524d}.cr-d[open]>summary::after{transform:rotate(90deg)}
+.cr i{flex:none;width:14px;height:14px;border-radius:50%}.cr-ask{background:#c92a2a}.cr-ok{background:#2f9e44}.cr-hi{background:#0b4f6c}.cr svg{display:block;width:100%;height:auto;margin:2px 0}.cr svg text{font-size:var(--t1);fill:#33454c}.cr-dot{display:inline-block;width:8px;height:8px;border-radius:50%}.cr ul{margin:0 0 6px;padding-left:20px}.cr p{margin:0 0 8px}
+.cr-l h4{margin:8px 0 2px;font-size:var(--t1)}.cr-l button.cr-p{display:flex;width:100%;min-height:44px;gap:8px;align-items:center;justify-content:space-between;text-align:left;border:0;border-top:1px solid #eef1f3;background:none;font:inherit;color:inherit;cursor:pointer;padding:4px 0}
 .cr-l button.cr-p[aria-pressed=true]{background:#fff3bf}.cr-k{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:4px 0}.cr-k div{display:flex;gap:6px;align-items:center}.cr-k i{flex:none;width:22px;height:6px;border-radius:3px}`;
   document.head.appendChild(css);
-  window.creek = {load, box, type, color, expr, key, TYPES, ready: () => !!F, name: k => (T[k] || T.U)[1]};
+  // the card's badge: the type in color and words, and how sure ("low": a dashed border)
+  const badge = id => { const k = type(id) || "U", c = F ? F.conf[id] : ""; return {name: title(id), color: T[k][2], conf: k === "U" ? "the evidence is mixed or thin" : CONF[c] || "", low: k === "U" || c === "l"}; };
+  window.creek = {load, box, access, badge, title, type, color, expr, key, TYPES, ready: () => !!F, name: k => (T[k] || T.U)[1]};
 })();

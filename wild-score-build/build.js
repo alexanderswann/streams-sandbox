@@ -10,6 +10,8 @@ const F=c=>c*1.8+32,clip=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),num=(s,re)=>{con
 const med=a=>{a=[...a].sort((x,y)=>x-y);return a.length%2?a[a.length>>1]:(a[a.length/2-1]+a[a.length/2])/2};
 const Phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
 const {R,falls}=read("R.json"),dn=read("bt/dn.json"),n=R.length,up=Array.from({length:n},()=>[]);dn.forEach((d,i)=>{if(d>=0)up[d].push(i)});
+// the stocking words by county and section, not by creek name (stocking-build/words.js)
+const STOCK=JSON.parse(require("zlib").gunzipSync(fs.readFileSync(__dirname+"/../stocking-build/words.json.gz")));for(const i in STOCK)R[i].tr=STOCK[i][0];
 const order=[...R.keys()].sort((a,b)=>R[a].a-R[b].a||R[b].el-R[a].el);
 
 // ---- nearest stretches to a point, by distance to the line (m)
@@ -67,9 +69,9 @@ const CD={RBT:"rainbow",BNT:"brown",BKT:"brook"},spIn=t=>SP.filter(s=>new RegExp
  for(const x of w.CREEK_HISTORY.stock){const e=W_[x[1]+"|"+x[0]]||[],c={};let any=0;for(const v of e){const y=Math.floor(v.d/1e4),l=spIn(v.s);if(!v.s)any=Math.max(any,y);for(const s of l)c[s]=Math.max(c[s]||0,y)}
   for(const k of[4,5])x[k].reduce((v,d)=>{const r=R[v+d];if(r&&!far(r,x[0])){for(const s in c)r.sk[s]=Math.max(r.sk[s]||0,c[s]);if(!Object.keys(c).length)r.skAny=Math.max(r.skAny,any)}return v+d},0)}
  for(const r of R)r.skh=[{...r.sk},r.skAny];                                 // the history's part alone, for pack.js
- for(const r of R){const t=r.tr||"";let m;for(const x of t.matchAll(/VA DWR stocked it [^·]*? in (\d{4})(?:[^·(]*\(([^)]*Trout)\))?(?:[^·:]*: ([^·]*))?/g)){if(x[3]&&far(r,x[3].trim())){misplaced++;continue}const l=spIn(x[2]);if(l.length)for(const s of l)r.sk[s]=Math.max(r.sk[s]||0,+x[1]);else r.skAny=Math.max(r.skAny,+x[1])}
+ for(const r of R){const t=r.tr||"";let m;for(const x of t.matchAll(/VA DWR stocked it [^·]*? in (\d{4})(?:[^·(]*\(([^)]*Trout)\))?(?:[^·:]*: ([^·]*))?/g)){if(/, [^,]*(County|City)\b/.test(x[3])?+(/another stretch, about ([\d.]+) mi/.exec(x[0])||[0,0])[1]>E.stocked_line_miles:x[3]&&far(r,x[3].trim())){misplaced++;continue}const l=spIn(x[2]);if(l.length)for(const s of l)r.sk[s]=Math.max(r.sk[s]||0,+x[1]);else r.skAny=Math.max(r.skAny,+x[1])}
   if((m=/stocking plan \(([^)]*)\)/.exec(t))&&/^special/.test(m[1]))r.special=m[1].split(", ").slice(1).map(k=>CD[k]).filter(Boolean);else if(m){const l=m[1].split(", ").map(k=>CD[k]).filter(Boolean);for(const s of l)r.sk[s]??=1;if(!l.length&&!Object.keys(r.sk).length)r.skAny||=1}
-  for(const x of t.matchAll(/WVDNR stocked (?:it [^·]*? in (\d{4})|trout stream)/g))r.skAny=Math.max(r.skAny,+x[1]||1);r.stk=Object.keys(r.sk).length>0||r.skAny>0}}
+  for(const x of t.matchAll(/WVDNR stocked (?:it [^·]*? in (\d{4})|trout stream)/g))if(+(/another stretch, about ([\d.]+) mi/.exec(x[0])||[0,0])[1]<=E.stocked_line_miles)r.skAny=Math.max(r.skAny,+x[1]||1);r.stk=Object.keys(r.sk).length>0||r.skAny>0}}
 console.log("stocking records far from DWR's own line, left out",misplaced);
 // the same species stocked here, or (near) along the same creek or a short way off by water
 const stockedHere=(r,s)=>r.sk[s]||r.skAny||0;
@@ -187,5 +189,5 @@ function score(r,X,useNone){
  // the species shown when none is picked: the highest score; ties go to the stronger label
  const rk={confirmed:0,mixed:1,likely:2,possible:3,unlikely:4,nodata:5,lake:6};r.ord=[...SP].sort((a,b)=>rk[r.S[a].lab]-rk[r.S[b].lab]||(r.S[b].ws??-1)-(r.S[a].ws??-1));
  r.bs=SP.filter(s=>r.S[s].ws!=null).sort((a,b)=>r.S[b].ws-r.S[a].ws||rk[r.S[a].lab]-rk[r.S[b].lab])[0]||null;r.ws=r.bs?r.S[r.bs].ws:null;r.lab=r.lake?"lake":r.bs?r.S[r.bs].lab:"nodata"}
-module.exports={R,dn,up,run,K,C0,bestLim,bestT,limF,D,receiving,nearby,along,SP,stockedHere};
+module.exports={STOCK,R,dn,up,run,K,C0,bestLim,bestT,limF,D,receiving,nearby,along,SP,stockedHere};
 if(require.main===module){run();for(const s of SP){const c={};for(const r of R)c[r.S[s].lab]=(c[r.S[s].lab]||0)+1;console.log(s,JSON.stringify(c))}}

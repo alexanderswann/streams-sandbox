@@ -2,6 +2,123 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (map data in docs/lexington_va, the STOCKED_BEST line of stream_map*.html, stocking-build/README.md). No layout change
+
+- 2026-12-28: the wild scores now read the corrected stocking history too. They had been built just before that file was. 234 stretches change score and 54 species labels change, mostly around North River, Beaver Creek and East Hawksbill Creek; the formula is the same
+- Test: node data-check/check.js
+
+Lexington only (map data in docs/lexington_va, and the STOCKED_BEST line of stream_map*.html; stocking-build/, wild-score-build/, land-and-type-build/history.mjs). Okayed by Alexander, topic 12. Phone: changelog/2026-12-27-stocking-counts.jpg
+
+- 2026-12-28: stocking counts no longer add up creeks that share a name (there are several South Rivers). Each state record is matched by county and by the state's mapped stocked section. The card names the county, says when the stocking was on another stretch, and says "unknown" where no record fits. 5,017 stretches changed
+- 2026-12-28: what was built from those words changed too: 421 stretches lose a stocked score that belonged to another creek, 3,593 get another wild score (most by a point or two; the formula is the same), the stocking history covers 86 waters instead of 72, and the Best creeks list, labels, search and light map tiles are rebuilt
+- 2026-12-28: a stocking on another stretch in West Virginia counts against wild trout only within 2 miles, as in Virginia
+- Test: node stocking-build/test.js, node data-check/check.js. How to rebuild: stocking-build/README.md
+
+Lexington only (docs/lexington_va/stream_map*.html, phone.js, explore.js, results.js, find_trout.js, docs/lib/streams/creek.js and species.js). Simpler map, step 7 of 7: clean up. After: changelog/2026-12-28-after-1108.jpg, -after-1440-3d.jpg, -after-375.jpg
+
+- 2026-12-28: text is four sizes (13, 15, 17, 22 px) and two weights; corners are 8, 14 or a full pill; panels share one shadow. They are variables on body.shell (--t1 to --t4, --r1 to --r3, --shadow). With reduced motion set, nothing in the panels moves
+- 2026-12-28: style rules for things that no longer exist are out (the old filter box, status box, chat and 2D buttons, the Big Trout panel)
+- 2026-12-28: "Clear" shows once three filters are on; each filter has its own ×
+- 2026-12-28: a link with a stream type could list creeks of other types (114 instead of 65), when the list was ready before the types were. Fixed
+- Test: node simpler-build/test.js
+
+Lexington only (docs/lexington_va/stream_map*.html, phone.js, results.js, explore.js, find_trout.js). Simpler map, step 6 of 7: the phone. Picture: changelog/2026-12-28-phone.jpg
+
+- 2026-12-28: the folded sheet shows the filters, how many creeks fit, the first of them and what the colors mean. The three heights and the tabs are as they were
+- 2026-12-28: the filters on a phone are the computer's, in the same order: Fish, Stream, Type, Drive, Public, More filters. The separate row of stream types is gone; it and "Color creeks by stream type" are in Stream
+- 2026-12-28: a card's lowest height shows the name, the one-sentence answer and Directions, Save and Log. Closing a card gives the list back at the same place
+- 2026-12-28: every button in the sheet, the cards, the log and the menu is at least 44 px to tap, links in a card too. The sheets' drag handles are lower to look at. "Directions to parking" is gone from a card's text: its Directions button goes there
+
+Lexington only (docs/lexington_va/stream_map*.html, results.js, phone.js, docs/lib/streams/creek.js, simpler-build/test.js). Simpler map, step 5 of 7: the creek card and Layers. Phone: changelog/2026-12-28-card.jpg
+
+- 2026-12-28: a creek's card reads in this order: name, one sentence (is it proven, who may fish it, the drive), Directions with Save and Log beside it, the water today with the time of the reading, warnings, why it ranks, then everything else folded. Scores of zero, or none, are in the folded Trout part. Route, Share, Profile and Similar are under "Share, profile and more"
+- 2026-12-28: Directions go to the parking checked by hand where there is one, else to the mapped trailhead. Private and unknown water gets no Directions, only "Check access first". Where the walk in crosses land not listed as public, or only an access point is open and no parking was checked, Directions wait inside the access, under its warning. The access warning is always in sight
+- 2026-12-28: Layers is layers only: the base map as a row of choices, what is on now, then closed groups. "On now" is sorted when the panel opens, so a row never moves under a finger. More filters and Creek colors open alone, from the filter bar and the color key
+- 2026-12-28: the land color key is folded to one line, so Access & land shows its list. On a computer, a click on a row in Layers closed the panel (the Back button's touch area covered it). Fixed
+- Test: node simpler-build/test.js
+
+Lexington only (docs/lexington_va/stream_map*.html, explore.js, explore-build/test.js). Simpler map, step 4 of 7: what the map draws. Phone: changelog/2026-12-28-modes.jpg
+
+- 2026-12-28: a third mode beside Fish and Swim & Explore: Access & land (act=land). It keeps Fish's list and filters and turns on who owns the land, parking, access points and trailheads. Each mode remembers its own layers, and a layer changed by hand beats the mode
+- 2026-12-28: Fish is quiet until you zoom in. No gauges, waterfalls or drops zoomed out; gauges, parking and access points come at zoom 12, or at every zoom if you turn them on by hand. Drainage outlines and the Appalachian Trail start off in Fish and are still in Layers. River names stay, in one color. Roads are fainter zoomed out
+- 2026-12-28: creeks that match the filters now show on the opening view too, with a light outline on every one and wider lines for higher scores. Creeks that don't match are thin and pale, and still open when tapped. The map uses the list's rule: where the chosen trout are unlikely, or not known, a creek doesn't match
+- 2026-12-28: river section names (Upper Jackson, Jackson River Tailwater) come in at zoom 9, not 11
+- 2026-12-28: gauges, parking, access points and trailheads are smaller. A hover label is a name and one fact, with nothing said twice
+- Test: node explore-build/test.js
+
+Lexington only (docs/lexington_va/stream_map*.html, find_trout.js, big_trout.js, phone.js, explore.js, one new file results.js). Simpler map, step 3 of 7: the new layout. Phone: changelog/2026-12-28-results.jpg
+
+- 2026-12-28: one Results list takes the place of the ranked list, Find my trout and Big Trout (results.js). One row a creek, at its best stretch that passes the filters: name and score, drive time and access, and one reason. One Sort menu: Best match, Biggest browns, Closest. The scores are never mixed, and the list always says which one it shows. No score changed
+- 2026-12-28: one filter bar over the map: Fish, Stream, Type, Drive, Public, More filters. A filter that is on shows its value and an ×. A first visit opens with brown trout and public access on; older links open as before. When nothing fits, a button takes off the filter that gives the most back
+- 2026-12-28: "Public access" goes by what was checked by hand where that exists, then the land layer. Buffalo Creek and Mossy Creek are in it now. Private and unknown stay in the list when it is off, marked in red
+- 2026-12-28: on a computer everything opens in one 360 px panel at the left, one view at a time, and Back returns to the same place in the list. The map's buttons are together at the bottom right. Layers, Saved, the log, 3D, full screen, chat and measure are in the menu. The satellite and topo button is in Layers under Base map; a phone keeps it on the map
+- 2026-12-28: a creek's card carries what Find my trout and Big Trout knew: where to start, parking, rules, warnings, "More like this" and "Not for me"
+- 2026-12-28: pointing at a row lights its creek and pin, and pointing at a creek lights its row. The highlight on creek lines had stopped working and is back. After the map moves, "Search this area" narrows the list; it never reshuffles by itself
+- Tests: node simpler-build/test.js and node find-trout-build/test.js
+
+Lexington only (new folders data-check, land-and-type-build and dwr-sections-build). No map page or data file changed. Not visual
+
+- 2026-12-27: one check that the add-on files (creek_facts, creek_history, creek_labels, big_trout_data, find_data and the wild trout scores) still point to the right creeks: node data-check/check.js. It fails with a plain message if a file was made for another map build, if creeks are missing or if counts don't match, and it looks up five known creeks by name (test: node data-check/test.js, 22 broken copies)
+- 2026-12-27: it also fails if map.pmtiles changed and the zoomed-out map's light tiles (map_lo.pmtiles) were not cut again
+- 2026-12-27: the build scripts that were only on Andrew's PC are here now, so the files can be rebuilt. creek_facts, creek_history and creek_labels came out identical to the live ones. No private names are in them
+- For the pipeline: run the check after every map build, rebuild the files it names, then run it with --stamp
+
+Lexington only (docs/lexington_va/stream_map.html and stream_map_3d.html), plus one new file, docs/lexington_va/map_lo.pmtiles (9 MB, in offline.json; read in parts); map.pmtiles is unchanged
+
+- 2026-12-27: the zoomed-out map loads faster: up to zoom 10 its tiles come from map_lo.pmtiles, which leaves out the creeks the map hides there. A phone's first screen needs about 0.3 MB of creek tiles, not 2.3 MB. The creeks drawn are the same, and a filter, search, focus or open card brings the full tiles back (page script fullTiles)
+- For the pipeline: rebuild map_lo.pmtiles after every change to map.pmtiles or CREEK_ZOOM, or the zoomed-out map keeps the old scores: low-zoom-build/README.md
+
+Lexington only (docs/lexington_va/stream_map*.html, explore.js, one new file map_state.js). Simpler map, step 2 of 7: no new look
+
+- 2026-12-27: one shared state for what is open, chosen and filtered (map_state.js, mapUI). It sits on the filter that was there (streamFilter), which is still the only thing that turns the choices into a map filter. Older links open as before (test: node simpler-build/test.js)
+- 2026-12-27: a filter shows as pressed at once, and the map and list follow in the next frame. A second click drops the first one's work. The click itself held the page for 219 ms and now holds it for 17 ms, on a laptop
+- 2026-12-27: the "29,245 of 29,245 mi shown" count is gone. It never changed for brook, brown or rainbow, and it was the slowest part of each click
+
+Lexington (docs/lexington_va/stream_map.html and stream_map_3d.html), plus docs/offline.js, which Central Vermont shares and which looks the same there. Simpler map, step 1 of 7: speed, no new look
+
+- 2026-12-27: a creek tile that gets no answer for 1.5 s is asked for a second time on another connection, and the first answer wins. One already arriving is never cut off, and the old limit on tries stays. With one request stuck, the creeks came in 1.7 s in 2D and 2.5 s in 3D, not 9 s (streamsNet; test: node simpler-build/test.js)
+- 2026-12-27: "Loading creeks…" shows while close-up creeks are missing, not only at the start
+- 2026-12-27: the map no longer saves itself for offline where saving is off, as in this sandbox. On the real site, if the files and their list don't match, it stops at once and doesn't try again in that visit (offline.js works(), mixed)
+- 2026-12-27: the opening view's creeks load first, then the creek list, then the filters' table. Live gauge readings are asked for four at a time. A saved map's gauges are refreshed after the map is drawn, not during it
+- For the pipeline: at zooms 5 to 7, please leave stream orders 1 and 2 out of map.pmtiles (about 24,000 of the 44,500 streams-lo pieces in the largest tile), and any field the overview doesn't use. The aim is under 500 KB a tile; one is 1.9 MB now
+
+Lexington only (docs/lexington_va/big_trout.js). Phone: changelog/2026-12-27-big-trout-switch.jpg
+
+- 2026-12-27: "Big Trout: the top 25" is an on/off switch, and it says which. While it's on the same switch heads the list. Turning it off (or the X) clears the list, its pins and lines, and puts the map back where it was
+
+Lexington only (docs/lexington_va/stream_map*.html, two new files explore.js and fall_facts.js.gz (1.5 KB), docs/lib/streams/creek.js, explore-build). Central Vermont was left out: it has no stream types. Alexander okayed the new file, Andrew says. Phone: changelog/2026-12-27-fish-explore.jpg
+
+- 2026-12-27: a Fish / Swim & Explore switch under the search bar. Fish is the map as it was. Swim & Explore hides everything about trout, draws the creeks in one blue, turns on waterfalls, pools, trails, trailheads and public land, and leads with the waterfall and swimming list
+- 2026-12-27: each side keeps its own layers and filters. The map's place, base map and open creek stay put. The address says act=fish or act=explore; an older link opens in Fish, and a link beats what the browser remembers
+- 2026-12-27: in Swim & Explore a creek's card starts with its falls and pools, access, the way there, the flow at a gauge and a high-water warning. The trout details are one folded row
+- 2026-12-27: the waterfall list has two filters, public access and drive time from Lexington. They change the list, not the icons on the map
+- 2026-12-27: stream type in sight: a colored badge under the creek's name (a tap shows the evidence), a one-tap row All / Spring creek / Limestone / Freestone / Tailwater, "Color by type" with its key on the map, and a type tag on each creek in the list. No fish score changed
+- 2026-12-27: with a type chosen, the list and pins use each creek's best stretch of that type in view, so they match the lines
+- 2026-12-27: fixed: "≈34 ft" on the map asked for letters the map's fonts don't have. It now says "about 34 ft"
+- For the pipeline: fall_facts.js holds each fall's drive minutes and whether it is on open public land, gathered from detail.pmtiles and land.pmtiles by explore-build/build.js, in fs_list's order. Run it again after a new base build
+
+Lexington only (docs/lexington_va/land.pmtiles). Alexander okayed it, Andrew says. Not visual
+
+- 2026-12-27: private owners' names are out of land.pmtiles (320,454 parcel entries across the tiles, and 47 land labels that named a person, family, business or private group). Names that clearly read as a public body stay. Every shape and every other field is as it was, checked tile by tile. The map never drew these parcel names; a tap still looks up one parcel's owner from the official source. The file goes from 20.7 to 15.4 MB
+- For the pipeline: a rebuild of the land tiles puts the names back unless it leaves out "nm" and "n" on private parcels, and their labels. Older versions in this repository's history still hold them
+
+Lexington only (docs/lexington_va/creek_facts.js.gz and docs/lib/streams/creek.js, which only the Lexington maps use). Alexander okayed it, Andrew says. Phone: changelog/2026-12-27-stream-type-evidence.jpg
+
+- 2026-12-27: stream types worked out again, stretch by stretch, from measured water temperature, measured spring flow, dissolved lime, dams, the rock and what the state agencies say. 6,180 of 71,336 stretches change type. Spring creeks go from 49 to 107 stretches, tailwaters from 262 to 75, unclassified from 9,101 to 5,995. The rivers below the Bath County, Claytor, Bluestone, Smith Mountain and Leesville dams are no longer called tailwaters: gauges don't show the dams steadying their temperature
+- 2026-12-27: a type can carry a second trait: "Freestone, spring-fed", "Spring creek, limestone-influenced", "below a dam". The card gives the measurements behind the type, with a link to the site they come from
+- For the pipeline: creek_facts.js gains "also" (one digit per reach: 1 spring-fed + 2 limestone-influenced + 4 below a dam), "sites" (temperature sites) and, in "ev", t (site), q (spring flow, share of August flow) and a (mg/L of lime); "tag" is empty now. Every threshold is in "rule". No fish score reads any of it
+
+Lexington only (docs/lexington_va/stream_map*.html, find_trout.js, big_trout.js, one new file phone.js, and docs/lib/streams/creek.js and property.js, which only the Lexington maps use). Central Vermont was left out on purpose. Phone: changelog/2026-12-27-phone-layout.jpg
+
+- 2026-12-27: on a phone every card and list is a sheet with three heights, peek, half and full, dragged by its handle only. A phone held sideways gets a column at the left with the map beside it. The rules are in phone.js
+- 2026-12-27: Back closes what is open (a card, filters, the menu, a list) before it leaves the page. A card closes once the map has moved well away from its creek
+- 2026-12-27: the card's order, desktop too: name, scores, access, Directions or "Check access first", actions, now, stream type, then the rest, folded
+- 2026-12-27: Find has its filters in one row that swipes, the creeks first and the color key under them. More filters and Layers take the whole screen, with "Show results" and "Clear all"
+- 2026-12-27: a tap that could mean a creek, a pin or the land asks which. Two fingers turn the flat map, and an N button turns it back
+- 2026-12-27: the location button says why when location is off, slow or rough, and tracking stops while the page is out of sight
+- 2026-12-27: a creek's link opens the same view, layers, filters and card (a new "at=" part in the address; old links still work)
+- 2026-12-27: "Loading the map" shows at once, a creek list that fails has a Try again button, and a newer version of the page is offered on return
+
 Lexington only (docs/lexington_va map pages, tiles and data files, wild-score-build), plus one new file, docs/lib/streams/species.js (6 KB). Phone: changelog/2026-12-27-species-scores.jpg
 
 - 2026-12-27: the single wild score is now three: wild brook, wild brown and wild rainbow, each with its own score, label, evidence with source and year, limiting factor and confidence. One species' record never counts for another. Limits and sources are in wild-score-build/config.json

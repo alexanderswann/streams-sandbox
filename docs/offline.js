@@ -287,6 +287,9 @@
       c.postMessage({ask: "worker"}, [ch.port2]);
     });
   }
+  // a worker that answers from what is saved is in charge (the kill switch and the sandbox have one that doesn't)
+  const works = async () => { if (!CAN) return false; await navigator.serviceWorker.ready; return !!(await askWorker()); };
+  let mixed = false;      // the site's files and their list didn't match in this visit: nothing is saved by itself
   const runsSaved = () => askWorker().then(a => !!(a && a.set === "saved"));
   // The first load after the publish that brings sw.js 2026-12-03a, on a phone with this map saved: the worker before it
   // answered the page from the saved copy (it ran every saved map on its saved copy, connection or not), and the new one
@@ -371,7 +374,7 @@
   async function pool(items, n, fn) {
     let i = 0;
     await Promise.all(Array.from({length: Math.min(n, items.length)}, async () => {
-      while (i < items.length) { const it = items[i++]; await fn(it); }
+      while (i < items.length) { const it = items[i++]; try { await fn(it); } catch (e) { i = items.length; throw e; } }   // one failed: no more are started
     }));
   }
   // Saves (or updates) an area: the files that differ go to a staging cache first, each checked against its hash, and
@@ -405,8 +408,9 @@
           await stage.put(k, new Response(blob, {headers: {"Content-Type": type, "x-offline-hash": h}}));
           return;
         }
-        // the site is being published right now: its files and their list don't match yet
-        if (attempt >= 1) throw new Error("changing");
+        // the site is being published right now: its files and their list don't match yet. A save by itself isn't tried
+        // again in this visit
+        if (attempt >= 1 || job.auto || job.once) { mixed = true; throw new Error("changing"); }
         await sleep(4000);
       }
     });
@@ -633,7 +637,8 @@
   addEventListener("beforeinstallprompt", e => { e.preventDefault(); bip = e; panels.forEach(p => p.refresh()); });
   addEventListener("appinstalled", () => { bip = null; panels.forEach(p => p.refresh()); });
   async function autoKeep(key, lat, lon, kind) {
-    if (!CAN || !key || !net.on || job || autoBusy || (iOS && !standalone)) return null;
+    if (!CAN || !key || !net.on || job || autoBusy || mixed || (iOS && !standalone) || !(await works())) return null;
+    if (job || autoBusy) return null;
     const s = await settings();
     if (!s.keep) return null;
     const now = Date.now();
@@ -1081,8 +1086,9 @@
     let updErr = "", offering = null, updRun = false;
     function offerUpdate(Lx, mx, st) {     // one at a time (a draw can start while the last one's offer is deciding)
       return offering || (offering = (async () => {
+        if (!(await works())) return updNote(null);
         const p = await updatePlan(Lx, mx), tag = key + "@" + Lx.version;
-        if (st.update && !updTried.has(tag) && p.bytes <= (onWifi() ? Infinity : st.maxUpdate)) {
+        if (st.update && !mixed && !updTried.has(tag) && p.bytes <= (onWifi() ? Infinity : st.maxUpdate)) {
           updTried.add(tag);
           offering = null;
           return updateSaved(Lx, mx, p, true);
@@ -1099,6 +1105,7 @@
       updErr = "";
       updRun = !auto;
       try { await run(async j => {
+        j.once = auto;
         try {
           const r = await saveArea(key, mx.lite ? null : opts.label, j, mx.lite);
           for (const v of p.views) await StreamsTiles.saveView(v.b, j);
@@ -1545,6 +1552,6 @@
   window.StreamsOffline = {map2d, map3d, overview, page, check, onNet, test: setTest, root: ROOT, area: areaKey, tool,
                            auto: {settings, keep: autoKeep, here, busy: () => autoBusy, total: autoTotal,
                                   reset: () => { autoRuns = []; updTried.clear(); }},   // reset: tests (the hourly limits)
-                           net: () => net.on, canSave: CAN,
+                           net: () => net.on, canSave: CAN, works,
                            saved: async key => !!(CAN && await getMeta("area", key || areaKey))};   // (map_gauges.js)
 })();

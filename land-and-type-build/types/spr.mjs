@@ -1,0 +1,7 @@
+import fs from 'fs';const U='https://services2.arcgis.com/SbxFMy5nFd6wmwCw/arcgis/rest/services/Springs_Groundwater_Layers/FeatureServer/',W='https://services6.arcgis.com/cGI8zn9Oo7U9dF6z/arcgis/rest/services/WV_Springs_ACP_Counties_20170524/FeatureServer/0';
+const all=async(u,f)=>{const o=[];for(let i=0;;i+=1000){const j=await(await fetch(u+'/query?'+new URLSearchParams({f:'json',where:'1=1',outFields:f,returnGeometry:'false',resultOffset:i,resultRecordCount:1000,orderByFields:f.split(',')[0]}))).json();if(j.error)throw JSON.stringify(j.error);o.push(...j.features.map(x=>x.attributes));if(j.features.length<1000)return o}};
+const a=await all(U+'1','OBJECTID,DEQ_NUM,DATE_MEASU,DISCHARGE_,DISCHARGE1,DISCHARG_1,DATA_SOURC,Temp_Water,LATNAD83DD,LONGNAD83D,COUNTY,FIELD_COMM,USGS_SITE_');
+console.log(a.length,JSON.stringify(a.slice(0,3)));const m=await(await fetch(U+'1?f=json')).json();console.log(m.fields.filter(f=>/DISCH|DATA_S/.test(f.name)).map(f=>f.name+'='+f.alias));
+const w=await all(W,'FID,No,Spring,County,Area,Geology,Latitude,Longitude,gal_min,ft3_sec,Comment');console.log(w.length,JSON.stringify(w.slice(0,3)));fs.writeFileSync('deq.json',JSON.stringify(a));fs.writeFileSync('wv.json',JSON.stringify(w));
+const by={};for(const r of a)(by[r.DEQ_NUM]??=[]).push(r);console.log('springs',Object.keys(by).length,'with discharge',Object.values(by).filter(v=>v.some(r=>r.DISCHARGE_!=null)).length);
+const c={};for(const r of a)c[r.DATA_SOURC]=(c[r.DATA_SOURC]||0)+1;console.log(c);

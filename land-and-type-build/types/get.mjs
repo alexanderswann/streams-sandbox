@@ -1,0 +1,15 @@
+import fs from 'fs';
+const rdb=f=>{const l=fs.readFileSync(f,'utf8').split(/\r?\n/).filter(x=>x&&x[0]!=='#'),h=l[0].split('\t');return l.slice(2).map(x=>Object.fromEntries(x.split('\t').map((v,i)=>[h[i],v])))};
+const get=async u=>{for(let i=0;i<4;i++)try{const r=await fetch(u,{signal:AbortSignal.timeout(120000)});if(r.status===404)return'';if(r.ok)return await r.text();await new Promise(k=>setTimeout(k,3000*(i+1)))}catch{}return null};
+const med=a=>{a=[...a].sort((x,y)=>x-y);return a.length?a[a.length>>1]:null},q=(a,p)=>a[Math.min(a.length-1,Math.floor(a.length*p))];
+const run=async(list,n,f)=>{const it=[...list];await Promise.all(Array.from({length:n},async()=>{let s;while(s=it.shift())await f(s)}))};
+const base=s=>({id:s.site_no,n:s.station_nm,lat:+s.dec_lat_va,lon:+s.dec_long_va,mi2:+s.drain_area_va||null,tp:s.site_tp_cd});
+const T=[],Q=[];let bad=0;
+await run(rdb('temp.rdb'),4,async s=>{const t=await get(`https://waterservices.usgs.gov/nwis/dv/?format=json&sites=${s.site_no}&parameterCd=00010&startDT=1950-01-01&statCd=00003,00001,00002`);if(t===null){bad++;return}if(!t)return;const j=JSON.parse(t).value.timeSeries;const by={};for(const ts of j){const st=ts.variable.options.option[0].optionCode;for(const v of ts.values.flatMap(x=>x.value)){const x=+v.value;if(x>-5&&x<45)(by[v.dateTime.slice(0,10)]??={})[st]=x}}
+ const m=Array.from({length:12},()=>[]),mx=[],yrs=new Set();for(const d in by){const o=by[d],x=o['00003']??(o['00001']!=null&&o['00002']!=null?(o['00001']+o['00002'])/2:null);if(x==null)continue;m[+d.slice(5,7)-1].push(x);yrs.add(d.slice(0,4));if(o['00001']!=null&&+d.slice(5,7)>=6&&+d.slice(5,7)<=8)mx.push(o['00001'])}
+ T.push({...base(s),y:[[...yrs][0],[...yrs].at(-1)],days:m.reduce((a,b)=>a+b.length,0),m:m.map(a=>a.length>=10?+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1):null),mx:mx.length>20?+q(mx.sort((a,b)=>a-b),.9).toFixed(1):null})});
+await run(rdb('flow.rdb'),4,async s=>{const t=await get(`https://waterservices.usgs.gov/nwis/dv/?format=json&sites=${s.site_no}&parameterCd=00060&statCd=00003&startDT=1960-01-01`);if(t===null){bad++;return}if(!t)return;const j=JSON.parse(t).value.timeSeries;const v=j.flatMap(x=>x.values.flatMap(y=>y.value)).map(x=>[x.dateTime.slice(0,10),+x.value]).filter(x=>x[1]>=0);if(v.length<330)return;const a=v.map(x=>x[1]).sort((x,y)=>x-y);
+ // UKIH smoothed-minima base flow share
+ const mn=[];for(let i=0;i+5<=v.length;i+=5){let k=i;for(let z=i;z<i+5;z++)if(v[z][1]<v[k][1])k=z;mn.push([k,v[k][1]])}const tp=[];for(let i=1;i+1<mn.length;i++)if(.9*mn[i][1]<=mn[i-1][1]&&.9*mn[i][1]<=mn[i+1][1])tp.push(mn[i]);let bf=0,tot=0;for(let i=0;i+1<tp.length;i++){const[a0,b0]=tp[i],[a1,b1]=tp[i+1];for(let z=a0;z<a1;z++){const b=b0+(b1-b0)*(z-a0)/(a1-a0);bf+=Math.min(b,v[z][1]);tot+=v[z][1]}}
+ Q.push({...base(s),y:[v[0][0].slice(0,4),v.at(-1)[0].slice(0,4)],days:v.length,q10:q(a,.1),q50:q(a,.5),q90:q(a,.9),bfi:tot?+(bf/tot).toFixed(2):null})});
+fs.writeFileSync('T.json',JSON.stringify(T));fs.writeFileSync('Q.json',JSON.stringify(Q));console.log('temp',T.length,'flow',Q.length,'failed',bad);
