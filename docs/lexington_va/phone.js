@@ -110,6 +110,8 @@
     () => { const x = $(".mw .mwh button[aria-label*=lose], .mw .mwx"); return shown(x) && (() => x.click()); },
     () => shown($("#shell-results .ssl")) && (() => $("#shell-search .ssc").click()),
     () => O.popped && O.popped() && (() => O.shut()),
+    // a searched creek: Back clears the search, also while its card is still on its way
+    () => { const i = $("#shell-search input"); return i && i.value && (() => { $("#shell-search .ssx").click(); i.blur(); }); },
     () => shown($("#ft")) && (() => ($("#ft .x[data-a=back]") || $("#ft .x[data-a=close]")).click()),
     () => shown($("#bt")) && (() => $("#bt .x").click()),
     () => phone.matches && $("#shell-home.open") && (() => $("#shell-tabs [data-t=map]").click())];
