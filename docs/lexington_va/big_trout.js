@@ -42,9 +42,12 @@
     return `<table class="bt-m"><caption>${i ? "Rainbow" : "Brown"} trout score</caption>${Object.keys(NAME).map(k => `<tr><td>${NAME[k]}</td><td>${o.p[k][i] == null ? "not counted" : `${o.p[k][i].toFixed(1)} of ${BIG.W[k]}`}</td></tr>`).join("")}${o.pen ? `<tr><td>Water quality or ice</td><td>−${o.pen}</td></tr>` : ""}<tr><th>${o.av < 100 ? `Scaled up from the ${o.av} points that count here` : "Total"}</th><th>${o.s[i]}</th></tr></table>`; };
 
   // ---- the panel
-  let P = null, map = null, opts = null, marks = [], shown = [], opener = null, seq = 0;
+  let P = null, map = null, opts = null, marks = [], shown = [], opener = null, seq = 0, was = null;   // was: the map's view when the list was turned on
   const CSS = `
-#bt-open{flex:none;width:100%;min-height:44px;margin:8px 0 0;padding:3px 14px 0;border:0;border-radius:22px;background:var(--river);color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+:is(#bt-open,#bt-off){flex:none;width:100%;min-height:44px;margin:8px 0 0;padding:0 14px;border:2px solid var(--river);border-radius:22px;background:var(--river);color:#fff;font-weight:700;font-size:16px;white-space:nowrap;cursor:pointer}
+#bt #bt-off{width:auto;margin:0 16px 6px;background:#fff;color:var(--river)}
+:is(#bt-open,#bt-off) i{display:inline-block;vertical-align:-5px;margin:0 8px;width:40px;height:22px;border-radius:11px;border:2px solid currentColor;padding:2px;box-sizing:border-box}:is(#bt-open,#bt-off) i::before{content:"";display:block;width:14px;height:14px;border-radius:7px;background:currentColor}
+#bt-off i{background:var(--river);border-color:var(--river)}#bt-off i::before{background:#fff;margin-left:auto}
 @media (max-width:640px){#shell-home:not(.open) #bt-open{display:none}.bt-on #shell-home,.bt-on #shell-tabs{visibility:hidden}}
 #bt{position:fixed;z-index:8;left:0;right:0;bottom:0;height:60vh;display:flex;flex-direction:column;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -3px 16px rgba(0,0,0,.2);font-size:16px;line-height:1.4;color:var(--ink)}
 #bt[hidden],.pop-open #bt,.sh-saved #bt-open{display:none}
@@ -60,7 +63,7 @@
 #bt .go{min-height:44px;border:1.5px solid var(--spruce);border-radius:22px;background:#fff;color:var(--spruce);font-weight:600;padding:3px 14px 0}
 .rk-pin.shut{border-style:dashed}.bt-on .rk-m:not(.bt-p){display:none}
 @media (min-width:641px){#bt{top:72px;right:auto;width:400px;height:auto;border-radius:0;box-shadow:none;z-index:6}.bt-on #shell-home,.bt-on #shell-tabs{visibility:hidden}}`;
-  const $ = s => P.querySelector(s);
+  const $ = s => P.querySelector(s), SWITCH = on => `<span>Big Trout: the top ${TOP}</span><i aria-hidden="true"></i><span>${on ? "On" : "Off"}</span>`;
   const pin = (o, i) => `<span class="rk-pin ${isOpen(o) ? "rk-any" : "rk-gold shut"}">${i + 1}</span>`;
   const sel = (k, what, list) => `<label>${what}<select data-k="${k}">${list.map(([v, t]) => `<option value="${v}"${F[k] === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>`;
   function card(o, i) {
@@ -120,12 +123,13 @@ ${o.hw ? `<p><b>High water:</b> estimated from the ${esc(o.hw.gn)} gauge ${o.hw.
   async function open() {
     if (!P) {
       P = document.createElement("section"); P.id = "bt"; P.setAttribute("aria-label", "Big Trout");
-      P.innerHTML = `<div class="h"><h2 tabindex="-1">Big Trout, top ${TOP}</h2><button type="button" class="x" data-a="close" aria-label="Close Big Trout">✕</button></div><div class="b"><div class="top"><p role="status">Loading the list.</p></div><div class="list"></div></div>`;
+      P.innerHTML = `<div class="h"><h2 tabindex="-1">Big Trout, top ${TOP}</h2><button type="button" class="x" data-a="close" aria-label="Close Big Trout">✕</button></div><button type="button" id="bt-off" data-a="close" role="switch" aria-checked="true" aria-label="Big Trout, the top ${TOP}">${SWITCH(true)}</button><div class="b"><div class="top"><p role="status">Loading the list.</p></div><div class="list"></div></div>`;
       P.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b) return; b.dataset.a === "close" ? close() : b.dataset.a === "again" ? fill() : focus(+b.closest(".c").dataset.i); });
       P.addEventListener("change", e => { F[e.target.dataset.k] = e.target.value; draw(); });
       P.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
       document.getElementById("shell-side").appendChild(P);
     }
+    was = {center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), padding: map.getPadding()};
     P.hidden = false; document.body.classList.add("bt-on"); $("h2").focus({preventScroll: true}); fill();
   }
   async function fill() {
@@ -140,13 +144,13 @@ ${sel("c", "Confidence", [["", "Any"], ["High", "High"], ["Medium", "Medium"], [
 <details><summary>What the words mean</summary><p><b>Resident:</b> could support a big trout all year. <b>Seasonal:</b> a big trout from a connected river could use it part of the year. <b>Confluence:</b> the spot in a river where a cold creek comes in.</p><p>The rainbow summer limit is borrowed from brown trout studies in Michigan and Wisconsin.</p></details>`;
     draw();
   }
-  function close() { seq++; clear(); P.hidden = true; document.body.classList.remove("bt-on"); opener.focus(); }
+  function close() { seq++; clear(); P.hidden = true; document.body.classList.remove("bt-on"); map.easeTo({...was, duration: 700}); opener.focus(); }
   window.bigTrout = {
     // o: {map, isolate(s)}: the page's map, and what fades all but the reaches given
     init(o) {
       opts = o; map = o.map; const seg = document.querySelector("#shell-home .sh-seg"); if (!seg || opener) return;
       const st = document.createElement("style"); st.textContent = phoneMap.media(CSS); document.head.appendChild(st);
-      opener = document.createElement("button"); opener.type = "button"; opener.id = "bt-open"; opener.textContent = "Big Trout: the top 25"; opener.onclick = open; seg.after(opener);
+      opener = document.createElement("button"); opener.type = "button"; opener.id = "bt-open"; opener.setAttribute("role", "switch"); opener.setAttribute("aria-checked", "false"); opener.setAttribute("aria-label", `Big Trout, the top ${TOP}`); opener.innerHTML = SWITCH(false); opener.onclick = open; seg.after(opener);
     },
   };
 })();

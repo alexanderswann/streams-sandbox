@@ -10,6 +10,10 @@ Lexington (docs/lexington_va/stream_map.html and stream_map_3d.html), plus docs/
 - 2026-12-27: the opening view's creeks load first, then the creek list, then the filters' table. Live gauge readings are asked for four at a time. A saved map's gauges are refreshed after the map is drawn, not during it
 - For the pipeline: at zooms 5 to 7, please leave stream orders 1 and 2 out of map.pmtiles (about 24,000 of the 44,500 streams-lo pieces in the largest tile), and any field the overview doesn't use. The aim is under 500 KB a tile; one is 1.9 MB now
 
+Lexington only (docs/lexington_va/big_trout.js). Phone: changelog/2026-12-27-big-trout-switch.jpg
+
+- 2026-12-27: "Big Trout: the top 25" is an on/off switch, and it says which. While it's on the same switch heads the list. Turning it off (or the X) clears the list, its pins and lines, and puts the map back where it was
+
 Lexington only (docs/lexington_va/stream_map*.html, two new files explore.js and fall_facts.js.gz (1.5 KB), docs/lib/streams/creek.js, explore-build). Central Vermont was left out: it has no stream types. Alexander okayed the new file, Andrew says. Phone: changelog/2026-12-27-fish-explore.jpg
 
 - 2026-12-27: a Fish / Swim & Explore switch under the search bar. Fish is the map as it was. Swim & Explore hides everything about trout, draws the creeks in one blue, turns on waterfalls, pools, trails, trailheads and public land, and leads with the waterfall and swimming list
