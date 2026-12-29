@@ -150,11 +150,11 @@
     if (id && G) { [, up] = await Promise.all([Promise.race([G.refresh([id]).catch(e => console.warn("gauge", e)), new Promise(ok => setTimeout(ok, 8000))]), /^\d+$/.test(id) ? change(id) : null]); c = G.cur(id); }
     if (my !== seq) return;
     const ok = q => q && q[0] != null && Date.now() - q[1] < FRESH, q = c && ok(c.q) ? c.q : null, w = own && c && ok(c.w) ? c.w : null;
-    const st = !q ? null : c.src === "map" ? c.st : c.P ? G._rel(q[0], c.P) : null, high = /above normal/.test(st || ""), out = [], hot = w ? w[0] >= 68 : r.T[h] >= 68;
+    const st = !q ? null : c.src === "map" ? c.st : c.P ? G._rel(q[0], c.P) : null, over = /above normal/.test(st || ""), high = /much above/.test(st || "") || over && !!c.P && c.P[4] == null, out = [], hot = w ? w[0] >= 68 : r.T[h] >= 68;
     if (own) nowRead = {flow: q && q[0], temp: w && w[0]};
     const from = own ? "the gauge on this creek" : `the ${esc(r.pg ? r.pg[1] : "")} gauge ${r.pg ? r.pg[2] : ""} mi away, a different creek of a similar kind (estimated)`;
     // the warnings stand in the one verdict at the card's top (good_today.js)
-    tell({ft: {high, hot, up: up != null && up >= .2 ? Math.round(up * 100) : 0, deg: Math.round(w ? w[0] : r.T[h]), read: !!w, own, name: r.pg ? r.pg[1] : "", mi: r.pg ? r.pg[2] : ""}});
+    tell({ft: {high, up75: over && !high, hot, up: up != null && up >= .2 ? Math.round(up * 100) : 0, deg: Math.round(w ? w[0] : r.T[h]), read: !!w, own, name: r.pg ? r.pg[1] : "", mi: r.pg ? r.pg[2] : ""}});
     out.push(q ? `<p><b>Flow:</b> ${own ? `${q[0] < 10 ? +q[0].toFixed(1) : num(q[0])} cfs, ` : ""}${esc(st || "no history to compare with")}${/normal/.test(st || "") ? " for the date" : ""}${up == null ? "" : up >= .2 ? ", rising" : up <= -.15 ? ", dropping" : ", steady"}. <span class="dm">By ${from}, read ${clock(q[1])}.</span></p>`
       : `<p><b>Flow:</b> unknown.${id ? " No fresh gauge reading." : ""} Look before you wade.</p>`);
     out.push(`<p><b>Water:</b> ${water(w, r.T)}</p>`);

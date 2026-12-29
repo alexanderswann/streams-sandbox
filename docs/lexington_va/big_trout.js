@@ -61,7 +61,7 @@ ${!who.warn && o.hk != null ? `<p><b>Walk in:</b> about ${Math.max(1, o.hk)} min
     const c = G && g && G.cur(g), w = c && c.w && c.w[0] != null && Date.now() - c.w[1] < 6 * 3600e3 ? c.w : null, temp = `<p><b>Water temperature now:</b> ${findTrout.water(w, r && r.T)}</p>`;
     const f = G && o.hw && flow(o.hw.g, G), m = new Date().getMonth(), hot = m >= 5 && m <= 8 && o.t !== "C" && o.T[0] + o.T[1] >= 68;
     // what is dangerous goes into the one verdict at the card's top (good_today.js)
-    tell({bt: {high: !!f && f.k >= 5, dam: !o.hw, hot, name: o.hw && o.hw.gn, mi: o.hw && o.hw.km}});
+    tell({bt: {high: !!f && f.k >= 5, up75: !!f && f.k === 4, dam: !o.hw, hot, name: o.hw && o.hw.gn, mi: o.hw && o.hw.km}});
     d.long.querySelector(".now").innerHTML = (f && f.k >= 5 && o.t === "S" ? "<p>The water is up. A fish could be moving in, if it is deep enough: unknown.</p>" : r || !f || f.k >= 5 ? "" :
       `<p><b>Flow now:</b> ${["very low", "low", "a bit below normal", "normal to a bit high", "higher than normal"][f.k]} for the date, by the ${esc(o.hw.gn)} gauge ${o.hw.km} mi away (estimated).</p>`) + (r ? "" : temp);      // (the best spots have it on the page already: find_trout.js live)
   }

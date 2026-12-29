@@ -421,7 +421,7 @@ body.shell{--sage:#e9eedf;--ok:#0f6b34;--ask:#a8280f;--lift:0 1px 4px rgba(16,51
 .shell :is(#fb,.fmk) :is(button,select):not([aria-pressed=true]),.shell .rk-so select,.shell .rk-cs button:not(.rk-t),.shell .fm select{background:#fff;border-color:transparent;color:var(--ink);box-shadow:var(--lift)}
 .shell #fb .fb-fish [aria-pressed=true]{background:#fff;color:var(--ink);border-color:transparent;box-shadow:inset 0 0 0 2.5px var(--spruce)}
 .shell .rk .rk-r{gap:10px;min-height:0;margin:0 0 6px;padding:6px;border:0;border-radius:var(--r2);background:#fff;box-shadow:var(--lift);position:relative;align-items:stretch}
-.shell #shell-home .sh-more{padding-top:6px}.shell #layers.only-f,.shell #layers.only-f :is(.ph,.pb,.sh-ffoot){background:var(--sage)}.shell .sh-ffoot .sh-chip.on{background:var(--spruce);border-color:var(--spruce)}.shell .sh-ffoot .sh-chip:not(.on){background:#fff}.shell .rk .rk-r.hv{background:#f7f9f1}.shell .rk .rk-r.on{box-shadow:inset 0 0 0 2.5px var(--spruce)}
+.shell #shell-home .sh-more{padding-top:6px}.shell .sh-dwr{background:#fff;border-left:6px solid #FFD600;border-radius:var(--r2);box-shadow:var(--lift);padding:10px 12px;margin-top:10px;font-size:var(--t2);line-height:1.4}.sh-dwr[hidden]{display:none!important}.shell .sh-dwr p{margin:0 0 6px}.shell .sh-dwr b{display:block;font-size:var(--t3)}.shell .sh-dwr small{display:block;color:var(--soft);font-size:var(--t1)}.shell #layers.only-f,.shell #layers.only-f :is(.ph,.pb,.sh-ffoot){background:var(--sage)}.shell .sh-ffoot .sh-chip.on{background:var(--spruce);border-color:var(--spruce)}.shell .sh-ffoot .sh-chip:not(.on){background:#fff}.shell .rk .rk-r.hv{background:#f7f9f1}.shell .rk .rk-r.on{box-shadow:inset 0 0 0 2.5px var(--spruce)}
 .shell .rk .rk-r>span:nth-child(2){align-self:center}.shell .rk .rk-r b{font-weight:700}.shell .rk .rk-r b::before{content:"";float:right;width:28px;height:20px}.shell .rk .rk-r small{color:#2b3d37;line-height:1.35;letter-spacing:-.2px}
 .shell .rk .rk-s{order:-1;box-sizing:border-box;width:60px;display:flex;flex-direction:column;justify-content:center;padding:4px 0 3px;border-radius:var(--r1);background:#f1eff7;font-size:26px;font-weight:700;line-height:1}
 .shell .rk .rk-r .rk-s small{letter-spacing:-.4px;white-space:nowrap}
@@ -439,7 +439,22 @@ body.shell{--sage:#e9eedf;--ok:#0f6b34;--ask:#a8280f;--lift:0 1px 4px rgba(16,51
 @media (max-width:640px){.shell .rk-hd{column-gap:4px}.shell .rk-so{gap:6px}.shell .rk-so :is(select,.rk-t){font-size:var(--t1);padding:0 2px}.shell .rk-so select{padding-left:6px}.shell .rk-cs button:not(.rk-t){padding:2px 9px 0;font-size:var(--t1)}.rk-hd .rk-p summary{line-height:1.35;min-height:44px;display:flex;flex-direction:column;justify-content:center}}
 `;
 
+  // what Virginia DWR calls the section(s) this stretch is in, and what that means for a day there. The rules in short are DWR's:
+  // dwr.virginia.gov/fishing/trout, read 2026-12-29
+  const DWR_SAY = {PNT: "DWR stocks catchable trout here for people to keep.",
+    DH: "Stocked for the cool months. October 1 to May 31: catch and release, artificial lures only, no bait. DWR says summer water in these sections is often too warm for trout to last.",
+    SR: "This section has rules of its own.", YTH: "Stocked for youth. April 1 to June 15, only anglers 15 and under may fish.", FF: "Stocked often in the fee season, when a daily permit is needed."};
+  let dwrOf = null;
+  function dwrText(id) {
+    const S = window.DWR_STREAMS; if (!S || !S.sec) return "";
+    if (!dwrOf) { dwrOf = new Map(); let at = 0; S.ids.forEach((d, i) => dwrOf.set(at += d, [].concat(S.of[i]))); S.parts.forEach(p => dwrOf.set(p[0], p[4])); }
+    const part = S.parts.some(p => p[0] === id);
+    return (dwrOf.get(id) || []).map(i => { const [n, k, sched, note] = S.sec[i], wild = sched === "WT";
+      return `<p><b>${S.kinds[k]}${wild ? ", wild trout" : ""}</b> ${wild ? "DWR stocks nothing here. " : ""}${DWR_SAY[k]}${note ? ` DWR's note: ${esc(note.replace(/\(no stockings\)/i, " (no stockings)").replace(/\.? *$/, "."))}` : ""}</p>`; }).join("") +
+      (dwrOf.has(id) ? `<small>Virginia DWR's label for ${part ? "part of this stretch" : "this stretch"}, read ${S.read.slice(5).replace("-", "/")}/${S.read.slice(0, 4)}. The signs on the bank decide. <a href="https://dwr.virginia.gov/fishing/trout/" target="_blank" rel="noopener">DWR's trout rules</a></small>` : "");
+  }
   window.fishList = {
+    dwr: dwrText,
     ids: () => mapAct.on || !all.length ? [] : (F().listed() || sort === "big" ? now() : shown()).map(x => x.c.id),
     water, edges, verdict, facts, big: bigNow, access: who, way, light, named: id => { for (const k of all) if (k.i < 0 && k.c.some(c => c.id === id)) return {n: plainName({k}), where: k.n}; return null; }, redraw: () => { memo = ""; draw(); if (O.restyle) O.restyle(); }, find: id => { for (const k of all) for (const c of k.c) if (c.id === id && (c.f || c.b)) return c; return null; },
     // the stretches closest to this one (find_trout.js like): opened as a list row is

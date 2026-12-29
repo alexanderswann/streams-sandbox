@@ -16,17 +16,19 @@
         BEST = [52, 66],// °F. 11-16 °C (brook) and 12-19 °C (brown): the best range for growth, Michigan DNR Fisheries Report 47
         ICE = 33,       // °F, or USGS marks ice. No agency's limit: picked for this map, okayed by Andrew and Alexander, 2026-12-28
         AGE = 3 * 3600e3;                                   // an older reading says nothing about now
-  // flow: USGS' own classes. Under the 10th percentile "much below normal", over the 75th "above normal", over the 90th "much above"
+  // flow: USGS' own classes, against every year this gauge has for the date, so a dry last year doesn't make a normal flow look high.
+  // Under the 10th percentile "much below normal", over the 75th "above normal", over the 90th "much above". Andrew, 2026-12-29: above
+  // normal is usually good for trout, so only much above normal is "High water"; the raised flow keeps a wading note of its own (up)
   const SRC = [["Virginia DWR", "https://dwr.virginia.gov/blog/safe-practices-for-summer-trout-fishing/"], ["Maryland DNR", "https://dnr.maryland.gov/fisheries/Pages/trout/advisory.aspx"],
     ["Michigan DNR", "https://www2.dnr.state.mi.us/Publications/PDFS/DNRFishLibrary/FisheriesReports/FR047.pdf"], ["USGS flow percentiles", "https://waterdata.usgs.gov/statistics-documentation/"]];
   const RANK = {good: 5, cold: 4, easy: 3, unknown: 2, ice: 1.5, high: 1, warm: 0}, GROUP = {good: "Good today", cold: "Cold water", easy: "With care", unknown: "Not enough data", ice: "Not today", high: "Not today", warm: "Not today"}, COL = {ice: "#c92a2a", good: "#2b8a3e", cold: "#1971c2", easy: "#9a5b00", unknown: "#495057", high: "#c92a2a", warm: "#c92a2a"};
   const num = v => v >= 100 ? Math.round(v).toLocaleString("en-US") : String(+v.toFixed(v >= 10 ? 0 : 1)), deg = v => +v.toFixed(1) + " °F";
   const fresh = (x, now) => !!x && x[0] != null && isFinite(x[0]) && now - x[1] <= AGE && x[1] - now < 36e5;
   function judge(q, w, P, now) {
-    const Q = fresh(q, now), W = fresh(w, now), N = Q && P && P[2] != null, out = [], ans = (k, t, why) => ({k, t, why, rank: RANK[k], col: COL[k], flow: Q});
+    const Q = fresh(q, now), W = fresh(w, now), N = Q && P && P[2] != null, out = [], ans = (k, t, why) => ({k, t, why, rank: RANK[k], col: COL[k], flow: Q, up: raised ? `The flow is above normal for the date (${num(q[0])} cfs, usually about ${num(P[2])}).` : ""});
     const mark = !!q && now - q[1] <= AGE && (q[2] || []).some(x => /^ice$/i.test(x)), ice = mark || W && w[0] <= ICE;
     const above = i => N && P[i] != null && q[0] > P[i], below = i => N && P[i] != null && q[0] < P[i];
-    const warm = W && w[0] > WARM, high = above(4) || above(3);
+    const warm = W && w[0] > WARM, high = above(4) || P && P[4] == null && above(3), raised = !high && above(3);
     if (warm) out.push(`At ${deg(w[0])} the water is over ${WARM} °F, where a caught trout can die even if you let it go, so please fish somewhere colder`);
     if (high) out.push(`${warm ? "the" : "The"} flow is ${above(4) ? "much " : ""}above normal for the date (${num(q[0])} cfs, usually about ${num(P[2])}), so wading is dangerous`);
     if (out.length && ice) out.push("ice is possible too");
@@ -36,7 +38,7 @@
     if (miss) return ans("unknown", "Unknown", `Can't say, because ${miss}.`);
     if (w[0] >= EASY) return ans("easy", "Mornings only", `At ${deg(w[0])} trout are close to too warm, so fish early, land them fast and keep them in the water.`);
     if (below(0)) return ans("easy", "Very low water", `The flow is much below normal for the date (${num(q[0])} cfs, usually about ${num(P[2])}), so trout are crowded into what water is left.`);
-    const flow = `the flow is ${below(1) ? "a little low" : "normal"} for the date (${num(q[0])} cfs)`;
+    const flow = raised ? `the flow is above normal for the date (${num(q[0])} cfs, usually about ${num(P[2])}), which is usually good for trout unless the water is muddy` : `the flow is ${below(1) ? "a little low" : "normal"} for the date (${num(q[0])} cfs)`;
     if (w[0] < BEST[0]) return ans("cold", "Cold water", `At ${deg(w[0])} the water is colder than the ${BEST[0]} to ${BEST[1]} °F trout grow best in, so they are likely slow, and ${flow}.`);
     return ans("good", "Good today", `At ${deg(w[0])} the water suits trout, and ${flow}.`);
   }
@@ -49,7 +51,7 @@
     if (k === "high" || k === "warm") add(0, "Wait: " + low(a.t), a.why, red);
     // another creek's gauge says nothing where this stretch's own has a flow
     const e = [ft, bt].find(x => x && x.high && (x.own || !(a && a.flow)));
-    if (e && !/high water/i.test(a && a.t)) add(1, e.own ? "Wait: high water" : "Wait: likely high water", "Don't wade. " + (e.own ? "The flow is above normal for the date." : `Estimated from ${e.name}, ${e.mi} mi away. Not measured here.`), red);
+    if (e && !/high water/i.test(a && a.t)) add(1, e.own ? "Wait: high water" : "Wait: likely high water", "Don't wade. " + (e.own ? "The flow is much above normal for the date." : `Estimated from ${e.name}, ${e.mi} mi away. Not measured here.`), red);
     if (k !== "warm" && ft && ft.hot) add(1, ft.read ? "Wait: too warm to fish" : "Wait: likely too warm", `${ft.read ? `The water is ${ft.deg}` : `About ${ft.deg}`}°F${ft.read ? "" : " is usual for now, estimated and not measured here"}. Don't fish for trout at 68°F or warmer.`, red);
     else if (k !== "warm" && bt && bt.hot) add(4, "Careful in summer", "This water can pass 68°F. Don't fish for trout at 68 or warmer.", amber);
     if (ft && ft.up && (ft.own || !(a && a.flow))) add(2, ft.own ? "Wait: rising water" : "Wait: likely rising water", `Up about ${ft.up}% in 6 hours${ft.own || e === ft ? "" : `, estimated from ${ft.name}, ${ft.mi} mi away`}. Don't wade, and keep a way out. Fish only from a safe bank, or wait for it to drop.`, red);
@@ -61,10 +63,13 @@
     if ((!a || k === "unknown") && !(e && !e.own)) add(6, "Not enough data", a ? a.why : "No live gauge measures this stretch. Look before you wade.", COL.unknown);
     if (k === "cold") add(7, "Slow: cold water", a.why, COL.cold);
     if (k === "good" && !out.length) add(8, a.t, a.why, COL.good);
+    // a raised flow is no reason to stay home, but the wading note always stands, unless a stronger one does
+    const u = !out.some(x => /high water|rising water/i.test(x[1])) && (a && a.up || [ft, bt].find(x => x && x.up75 && (x.own || !(a && a.flow))));
+    if (u) add(9, "Careful wading: strong current", (typeof u === "string" ? u : u.own ? "The flow is above normal for the date." : `The flow is probably above normal for the date, estimated from ${u.name}, ${u.mi} mi away.`) + " Stay out where it's fast, deep or cloudy.", amber);
     return out.sort((x, y) => x[0] - y[0]).map(x => x.slice(1));
   }
   // a row of the list: good water where someone must ask first, or where trout may be nesting, is not simply "Good today"
-  const row = (a, ask, nest) => { const t = [ask && "check access first", nest && nest.toLowerCase() + " may be nesting"].filter(Boolean).join(", "), tag = t && t[0].toUpperCase() + t.slice(1); return a.k === "good" && tag ? {...a, k: "easy", rank: RANK.easy, t: "Good water", tag} : {...a, tag}; };
+  const row = (a, ask, nest) => { const t = [ask && "check access first", nest && nest.toLowerCase() + " may be nesting", a.up && "strong current, wade with care"].filter(Boolean).join(", "), tag = t && t[0].toUpperCase() + t.slice(1); return a.k === "good" && (ask || nest) ? {...a, k: "easy", rank: RANK.easy, t: "Good water", tag} : {...a, tag}; };
   if (typeof module !== "undefined" && module.exports) { module.exports = {judge, same, verdict, row, WARM, EASY}; return; }
 
   const name = s => { const l = (((root.LBL || (root.MAP3D || {}).lbl || {}).gauge_list) || []).find(r => String(r[0]) === s); return l ? l[1] : ""; };

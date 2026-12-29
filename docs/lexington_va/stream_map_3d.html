@@ -2111,6 +2111,7 @@ body.shell{--t1:13px;--t2:15px;--t3:17px;--t4:22px;--r1:8px;--r2:14px;--r3:99px;
 #shell-notes>[hidden],#shell-notes>:empty{display:none}
 #shell-fabs{position:fixed;z-index:7;right:10px;top:calc(var(--top) + 58px);display:flex;flex-direction:column;gap:10px;align-items:flex-end}
 #shell-fabs>*{margin:0!important}
+.dwr-k{display:flex;align-items:center;gap:8px}.dwr-k i{flex:none;width:26px;height:4px;background:#1c7ed6;border:solid #FFD600;border-width:3px 0;height:10px;box-sizing:border-box}
 .sh-fab,#shell-fabs .maplibregl-ctrl-group{width:46px;height:46px;border-radius:var(--r3)!important;background:#fff;box-shadow:var(--shadow)!important;
   border:0;display:flex;align-items:center;justify-content:center;color:#343a40;font:600 var(--t1) system-ui,sans-serif;text-decoration:none;cursor:pointer;overflow:hidden}
 #shell-fabs .maplibregl-ctrl-group button{width:46px;height:46px;border:0}
@@ -2701,7 +2702,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       : m === "t" ? "Colors show stream type" : m === "o" ? "Colors show stream order" : "Colors show drainages";
     const b = $(".sh-more", home), orange = sw("best") && sw("best").checked;
     b.innerHTML = `<span>${esc(t)} ›</span>` + (m === "f" ? `<span class="sh-rp">Low${big ? "" : `<i style="background:${LOWCOL}"></i>`}${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}High</span>` : "") +
-      (big ? `<span class="sh-kn"><i></i>Not rated</span>` : "") + (window.streamFilter && streamFilter.state().pa ? `<span class="sh-ko">Green: public access. Dashed: limited, or check first. None: private or unknown.</span>` : "") + (orange ? `<span class="sh-kl">Orange line: best remote water, wild score 55 or more</span>` : "");
+      (big ? `<span class="sh-kn"><i></i>Not rated</span>` : "") + (mapAct.on ? "" : `<span class="sh-ko">Green: public. Dashed: check first. No green: private or unknown. Yellow: DWR's trout list.</span>`) + (orange ? `<span class="sh-kl">Orange line: best remote water, wild score 55 or more</span>` : "");
     b.setAttribute("aria-label", t + (m === "f" ? (big ? ", green is low, purple is high, gray is not rated" : ", gray is low, purple is high") : "") + ". Change the creek colors");
     setSheet();
   }
@@ -3045,7 +3046,9 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       pp.prepend(...[hd, say, way, spots, now0, law, ...kid(".sh-warn"), ...kid(".cr-a"), by(0), there, by(5), fold, ...secs.slice(7), more].filter(Boolean));
     } else {      // the verdict, the facts, the warnings (before Directions), why it ranks, access and parking; everything else under Details
       rest1.lastChild.append(...tail.filter(d => d !== there && d !== best1), more);
-      pp.prepend(hd, say, facts, day, law, ...kid(".sh-warn"), way, why1, ...kid(".cr-a"), there, now0, best1, rest1);
+      const dwr = make("div", "sh-dwr"); dwr.hidden = true;
+      StreamsLoad.script("dwr_streams.js").then(() => { dwr.innerHTML = fishList.dwr(+info.fid); dwr.hidden = !dwr.innerHTML; }, () => {});
+      pp.prepend(hd, say, facts, dwr, day, law, ...kid(".sh-warn"), way, why1, ...kid(".cr-a"), there, now0, best1, rest1);
     }
     // Directions only where someone may fish: to the parking checked by hand, else to the mapped trailhead. Private or unknown
     // water gets none; where the walk in or the banks need a yes first, they wait inside the access, under its warning
@@ -4652,7 +4655,8 @@ window.streamSpecs = (function () {
   // series the daily mean's (statistic 00003), else the longest record.
   async function normals(sites, day) {
     const out = {};
-    for (const ids of chunks(sites, 20)) {
+    // a group USGS fails on is asked once more, then left out: the others keep their usual flows, and it is asked for next time
+    const asked = async ids => {
       let tok = null, page = 0;
       do {
         const q = new URLSearchParams();
@@ -4682,7 +4686,8 @@ window.streamSpecs = (function () {
         page++;
       } while (tok && page < 5);
       ids.forEach(s => { if (!(s in out)) out[s] = null; });
-    }
+    };
+    for (const ids of chunks(sites, 20)) await asked(ids).catch(e => e && e.status === 429 ? null : asked(ids)).catch(e => console.warn("usual flows", e));
     return out;
   }
   // the flow against the usual for its date: 11_context.py's rel(), word for word
@@ -5704,6 +5709,8 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   // with a filter on, the creeks it leaves are few: wider zoomed out, so the score reads by width too
   const ZW_ON = ZW.map(([z, b, g, fl, af]) => z < 11 ? [z, 0.9 + 0.12 * (z - 5), 0.5, 0, 0.6] : [z, b, g, fl, af]);
   const zw = (k, add = 0, T = filterOn() ? ZW_ON : ZW) => ["interpolate", ["exponential", 1.5], ["zoom"], ...T.flatMap(zwStop(k, add))];
+  // the state's trout sections' dashed edge: how far it stands off the creek
+  const DWR_W = ZW.map(([z, b, g, fl]) => [z, b, g, fl, z < 9 ? 0.65 : z < 11 ? 0.8 : 1]);
   // streams-lo (drawn below zoom 10) by the same widths, so a creek keeps its width when it gets its own line
   const loW = k => ["interpolate", ["exponential", 1.5], ["zoom"], ...ZW.filter(([z]) => z <= 10).flatMap(zwStop(k, 0))];
   // Trails and roads that run beside a creek are drawn shifted to its far side so they don't cover it. 06_map.py tags
@@ -5851,7 +5858,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     // the creeks the filters leave out, thin and pale: they say where the water is and don't compete (lakeFilter)
     map.addLayer({id: "pale", type: "line", source: "streams", filter: ["boolean", false], layout: {"line-cap": "round", "line-join": "round"},
       paint: {"line-color": PALE, "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.5, 12, 1, 16, 1.8], "line-opacity": 0.8}});
-    // who may fish, while Public access is on: a green outline under the creek's white edge, so the score's color stays as it is.
+    // who may fish: a green outline under the creek's white edge, so the score's color stays as it is.
     // Solid: public all along. Dashed: partly, by permit, at an access point, or the records differ (results.js edges)
     [["acc", {}], ["acc-part", {"line-dasharray": [1.1, 0.7]}]].forEach(([id, dash]) => map.addLayer({id, type: "line", source: "streams", filter: ["boolean", false],
       layout: {"line-cap": "butt", "line-join": "round"}, paint: {"line-color": "#12a150", "line-width": zw("wd", 6.5), ...dash}}));
@@ -5872,7 +5879,31 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     map.addLayer({id: "streams", type: "line", source: "streams",
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
       paint: {"line-color": ["get", "cd"], "line-width": zw("wd", HOVER(3)), "line-opacity": PX("od")}});
-    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#0b5068'>━</span>", ["streams-lo", "whole-lo", "match-lo", "big-lo", "pale", "acc", "acc-part", "halo", "like-glow", "iso-glow", "kept", "streams"], true],
+    // the sections on Virginia DWR's stocked / special regulation list, a yellow edge in place of the white one: whole
+    // reaches from the tiles by their id, and the part reaches where a section starts or ends (dwr_streams.js; mz: the
+    // first zoom the tiles have that reach). They follow the streams' filters and fades (lakeFilter, restyle)
+    map.addSource("dwr", {type: "geojson", data: {type: "FeatureCollection", features: []}});
+    [["dwr", "streams", "round"], ["dwr-part", "dwr", "butt"]].forEach(([id, source, cap]) => map.addLayer({id, type: "line", source,
+      filter: ["boolean", false], layout: {"line-cap": cap, "line-join": "round"}, paint: {"line-color": "#FFD600", "line-width": zw("wd", 4, DWR_W)}}));
+    [["dwr-in", "streams"], ["dwr-in-part", "dwr"]].forEach(([id, source]) => map.addLayer({id, type: "line", source, filter: ["boolean", false],
+      layout: {"line-cap": "round", "line-join": "round"}, paint: {"line-color": "#6b7f8a", "line-width": ["interpolate", ["linear"], ["zoom"], 7, 1, 12, 2, 16, 3.5]}}));
+    map.addSource("dwr-lab", {type: "geojson", data: {type: "FeatureCollection", features: []}});
+    map.addLayer({id: "dwr-lab", type: "symbol", source: "dwr-lab", filter: ["boolean", false],
+      layout: {"text-field": ["get", "lab"], "text-font": ["Noto Sans Medium"], "text-size": 12, "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.8, "text-justify": "auto", "text-padding": 3},
+      paint: {"text-color": "#3a2e00", "text-halo-color": "#FFE766", "text-halo-width": 2.2}});
+    StreamsLoad.script("dwr_streams.js").then(() => {
+      const S = window.DWR_STREAMS, open = l => { let x = 0, y = 0; const o = []; for (let i = 0; i < l.length; i += 2) o.push([(x += l[i]) / 1e5, (y += l[i + 1]) / 1e5]); return o; };
+      if (S.reaches !== D.tiles.n0) { console.warn("dwr_streams.js is for another build of the map"); return; }      // its ids are that build's
+      let at = 0;
+      dwrIds = S.ids.map(d => at += d);
+      map.getSource("dwr").setData({type: "FeatureCollection", features: S.parts.map(([id, mz, p, ls]) =>
+        ({type: "Feature", id, properties: Object.assign(StreamsTiles.props(p, "streams"), {mz}), geometry: {type: "MultiLineString", coordinates: ls.map(open)}}))});
+      // DWR's own label, at the middle of each section and every 2.5 miles from there once closer in
+      map.getSource("dwr-lab").setData({type: "FeatureCollection", features: S.labs.map(([id, mz, p, x, y, s]) =>
+        ({type: "Feature", id, properties: Object.assign(StreamsTiles.props(p, "streams"), {mz, lab: S.kinds[S.sec[s][1]]}), geometry: {type: "Point", coordinates: [x / 1e5, y / 1e5]}}))});
+      if (zoomFilters) zoomFilters();
+    }).catch(e => console.warn(e));
+    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#0b5068'>━</span>", ["streams-lo", "whole-lo", "match-lo", "big-lo", "pale", "acc", "acc-part", "halo", "like-glow", "iso-glow", "dwr", "dwr-part", "dwr-in", "dwr-in-part", "dwr-lab", "kept", "streams"], true],
                ["basins", "Drainage outlines &amp; names", "<span style='color:#3d4651'>▭</span>",
                 ["fork-fill", "fork-line", "divide", "dlab", "flab"], true]);
 
@@ -6352,7 +6383,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       // from the bottom: the land's names, road names, shields, creek names, the towns, the open creek's, the pins' room
       const creek = ["flab", "dlab", "creek-names", "section-names"], land2 = land ? land.ids.filter(id => map.getLayer(id).type === "symbol") : [];
       const nameIds = wayIds.filter(id => /^way-(names|shields)/.test(id)), local = nameIds.filter(id => /^way-names(-near)?$/.test(id));
-      const top = [...land2, ...local, ...creek, ...nameIds.filter(id => !local.includes(id)), "crossings", "towns", "creek-name-open",
+      const top = [...land2, ...local, "dwr-lab", ...creek, ...nameIds.filter(id => !local.includes(id)), "crossings", "towns", "creek-name-open",
                    "poi-parking", "poi-trailhead", "poi-access", "poi-ac-text", "poi-text", "ramps", "ramps-t", ...Object.values(pinRoom), "room-pins"];
       top.forEach(id => { if (map.getLayer(id)) map.moveLayer(id); });
       ov.forEach(o => { if (pinRoom[o[0]]) o[3].push(pinRoom[o[0]]); });
@@ -6555,7 +6586,11 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     only("creek-name-open", open);
     lakePaint();
     paint("halo", "line-width", zw("w" + k, 2.6));
-    ["acc", "acc-part"].forEach(id => { paint(id, "line-width", zw("w" + k, 6.5)); paint(id, "line-opacity", isoMul(0, 0)); });
+    ["acc", "acc-part"].forEach(id => { paint(id, "line-width", zw("w" + k, 6.5)); paint(id, "line-opacity", ["*", focusMul(1, 0), likeMul(0), isoMul(0.45, 0.45)]); });
+    ["dwr", "dwr-part"].forEach(id => {
+      paint(id, "line-width", zw("w" + k, ["+", 4, HOVER(2.4), iso && iso.m ? ["case", iso.m, 1.2, 0] : 0], DWR_W));
+      paint(id, "line-opacity", byZoom(v => ["*", focusMul(1, 0), likeMul(0), isoMul(0.45, 0.45), v]));
+    });
     if (map.getLayer("streams-lo")) {
       paint("streams-lo", "line-color", filterOn() ? PALE : PX("c" + k));
       paint("match-lo", "line-color", PX("c" + k));
@@ -6584,7 +6619,8 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     saveState();
   }
   const focusBar = () => focus ? `<div class="fbar">Showing <b>${esc(fork || focus)}</b>${fork ? ` in ${esc(focus)}` : ""} · <a href="#" class="clr">show all</a></div>` : "";
-  const ACC_SAY = "Green: public access. Dashed: limited, or check first. None: private or unknown.";
+  let dwrIds = null;            // the reaches wholly on the state's trout list (dwr_streams.js)
+  const ACC_SAY = "Green edge: public access. Dashed: limited, or check first. No green: private or unknown.";
   function renderKey() {
     document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === mode));
     const key = document.getElementById("key");
@@ -6659,7 +6695,8 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
         setTimeout(() => map.once("idle", () => { if (fork) fitTo(forkBounds(fork) || d.b, 9.05); }), 50);
       });
     }
-    if (window.streamFilter && streamFilter.state().pa && !mapAct.on) key.insertAdjacentHTML("beforeend", `<div class="dm acc-k"><i></i><span>${ACC_SAY}</span></div>`);
+    key.insertAdjacentHTML(mode === "d" ? "afterbegin" : "beforeend", `<div class="dm dwr-k"><i></i>Yellow edge = on Virginia DWR's trout list, with DWR's own label: put and take, delayed harvest, special regulation, youth or fee fishing</div>`);
+    if (!mapAct.on) key.insertAdjacentHTML("beforeend", `<div class="dm acc-k"><i></i><span>${ACC_SAY}</span></div>`);
     const clr = key.querySelector(".clr");
     if (clr) clr.onclick = e => { e.preventDefault(); focus = fork = null; restyle(); };
     document.dispatchEvent(new Event("mapkey"));      // map_shell.js: the short key on a phone's folded sheet
@@ -6763,7 +6800,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     const lakeFilter = lakesOn => {
       fullTiles();
       lakesShown = lakesOn;
-      const k = ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], window.streamFilter ? iso && iso.m ? ["any", iso.m, drawn(streamFilter.expr())] : drawn(streamFilter.expr()) : ["all"]], pub = window.streamFilter && streamFilter.state().pa && !mapAct.on;
+      const k = ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], window.streamFilter ? iso && iso.m ? ["any", iso.m, drawn(streamFilter.expr())] : drawn(streamFilter.expr()) : ["all"]], pub = !mapAct.on;      // the public outline needs no filter (Andrew, 2026-12-29)
       const set = (id, f) => { if (map.getLayer(id)) only(id, f); };
       set("streams", k);
       set("streams-lo", loX());
@@ -6777,6 +6814,10 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       set("acc-part", pub ? ["all", k, fishList.edges("p")] : ["boolean", false]);
       if (pub && iso && iso.m) set("iso-glow", ["all", iso.m, ["!", ["has", "lk"]], ["!", fishList.edges("f")], ["!", fishList.edges("p")]]);      // (its white edge would hide the green one)
       set("pale", filterOn() ? ["all", ["!", k], ["!", ["has", "lk"]], ["step", ["zoom"], ...CREEK_ZOOM.flatMap(([z, mi], i) => [...(i ? [z] : []), [">=", ["get", "a"], mi * KM2]])]] : ["boolean", false]);
+      // every section on DWR's list, also where the filters leave the creek out: there with a gray middle, as its own line is not drawn
+      const all = dwrIds && !mapAct.on ? ["all", ["in", ["id"], ["literal", dwrIds]], ["!", ["has", "lk"]]] : ["boolean", false], some = mapAct.on ? ["boolean", false] : ["<=", ["get", "mz"], ["zoom"]];
+      set("dwr", all); set("dwr-part", some); set("dwr-lab", some);
+      set("dwr-in", ["all", all, ["!", k]]); set("dwr-in-part", ["all", some, ["!", k]]);
       set("halo", ["all", filterOn() ? ["all"] : ["any", [">=", ["get", "o"], 3], [">=", ["to-number", ["get", "fs"], 0], LOW]], k]);
       const le = window.streamSpecs && streamSpecs.expr();
       set("like-glow", le ? ["all", k, le] : ["boolean", false]);

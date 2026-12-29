@@ -2,6 +2,15 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map*.html, results.js, good_today.js, find_trout.js, big_trout.js, dwr_streams.js.gz). Asked for by Andrew. Picture: changelog/2026-12-29-dwr-labels.jpg
+
+- 2026-12-29: Virginia DWR's own label stands beside the yellow edge: put and take, delayed harvest, special regulation, youth or fee fishing. The creek's page says it too, with DWR's note for the section and what the label means. Read again from DWR's TroutApp map on 2026-12-29 (114 sections on this map; Potts Creek in Craig County is left out, as DWR's line is too far off ours). The 3D map has the edge and labels now
+- 2026-12-29: every section on DWR's list is drawn, also where the filters leave its creek out: there with a gray middle
+- 2026-12-29: the green public access edge shows without the Public access filter, and other creeks keep a fainter one while a creek is open. Same data and same meaning: dashed is limited, or check first
+- 2026-12-29: "High water" now starts over the 90th percentile of the gauge's whole record for the date, not the 75th. From the 75th to the 90th the flow counts as good for trout, with a wading note of its own ("Careful wading: strong current"). Rising water, warm water, ice, access and nesting warnings are unchanged, and so is Swim & Explore's high water note. This changes a limit Alexander okayed on 2026-12-28
+- 2026-12-29: one failed answer from USGS no longer blanks the usual flow of every gauge asked for with it
+- Test: node good-today-build/test.js
+
 Lexington only (docs/lexington_va/stream_map*.html, results.js, phone.js). Asked for by Andrew. Picture: changelog/2026-12-29-layers-ramps.jpg
 
 - 2026-12-29: the list's numbers are off the map (2D and 3D). They stay in the side list. Pointing at a row still lights its whole creek
