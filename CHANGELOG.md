@@ -2,6 +2,17 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/results.js, good_today.js, phone.js, stream_map*.html). Five-phase brief, phase 5: the look. Andrew picked mockup B, "Quick answers". Pictures: changelog/2026-12-28-look-1108.jpg, -look-375.jpg
+
+- 2026-12-28: each creek in the list is a white card on a pale sage panel, its score first. The styles are in one block at the end of results.js's CSS ("the look")
+- 2026-12-28: who may fish has a mark, a word and a color: a check on green for public, a half circle for partly public, "!" on rust for anything to ask or check first. Gold stays for hidden spots. Dark green is only the main button and what is chosen
+- 2026-12-28: a creek's page opens with four questions: Big browns? Can I fish it? OK today? How far? "OK today?" shows the most cautious thing the verdict under it says, and names the others. The verdict and its warnings are unchanged and still open
+- 2026-12-28: a tap says what "Hidden 92 of 100" and a resident, seasonal or confluence spot mean
+- 2026-12-28: the nesting warning and "Could hold one, not proof" are one note, both lines in sight, full text a tap away. "Clear all" shows from two filters up
+- 2026-12-28: on a phone, a creek's page folds to its name, score and access. Its folded and half stops used to be the same height
+- 5 full cards fit at 1108x701 and 4 at 375x812, as before. No score, order or data changed
+- Test: node simpler-build/test.js, good-today-build/test.js
+
 Lexington only (docs/lexington_va/stream_map*.html, results.js, big_trout.js, find_trout.js, section_names.js, docs/lib/streams/creek.js). Five-phase brief, phase 4: the creek pages. Pictures: changelog/2026-12-28-creek-1108.jpg, -creek-375.jpg
 
 - 2026-12-28: a creek's page reads in one order: name, verdict, score, drive and access, the warnings, the buttons, why it ranks, access and parking, best time, Details. The warnings stay open and above Directions

@@ -3058,7 +3058,9 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       if (document.body.dataset.act === "fish") {
         const f = fishList.facts(id, p); let n = $(".rk-pin", hd);
         if (f.n && name) { if (!n) { n = make("span"); name.prepend(n); } n.className = "rk-pin " + f.pin; n.textContent = f.n; n.setAttribute("aria-label", "Number " + f.n + " in the list:"); } else if (n) n.remove();
-        facts.innerHTML = f.list.map(([v, t]) => [v, t === "Drive" && v !== "Unknown" ? "Drive to " + (park ? park[1] : "the nearest road") : t]).map(([v, t]) => `<div><dd>${esc(v)}</dd><dt>${esc(t)}</dt></div>`).join("");
+        const [fish, may, far] = f.list; if (far[1] !== "Unknown") far[2] = "Drive to " + (park ? park[1] : "the nearest road") + ".";
+        const tell = () => { const [t, k, more] = day.today, html = [fish, may, ["OK today?", t, more.length ? "Also: " + more.map(m => m.replace(/^(Careful|Wait|Slow): /, "")).map(m => m[0].toLowerCase() + m.slice(1)).join(", ") + "." : "", k], far].map(([q, v, m, k]) => `<div><dt>${esc(q)}</dt><dd><span class="${k ? "k-" + k : ""}">${esc(v)}</span>${m ? `<small>${esc(m)}</small>` : ""}</dd></div>`).join(""); if (facts._h !== html) facts.innerHTML = facts._h = html; };
+        day.onday = tell; tell(); say.hidden = true;
       }
       const to = fishList.way(a.a, window.creek && creek.ready() ? a : null, pk), ok = to === "go", chk = $(".sh-chk", way), box = $(".cr-a details", pp);
       law.textContent = a.warn && mapAct.on ? a.note : ""; law.hidden = !law.textContent; day.tell({acc: a, nest: findTrout.nest((fishList.find(id) || {}).f, p)});

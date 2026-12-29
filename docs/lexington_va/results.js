@@ -232,6 +232,7 @@
     for (let k = 1; k <= all.length; k++) { const l = sets(k).map(l => ({l, n: taken(l, () => listed()).length})).filter(a => a.n).sort((a, b) => a.l.some(x => x.fish) - b.l.some(x => x.fish) || b.n - a.n); if (l.length) return l.slice(0, k > 1 ? 2 : 5); }
     return [];
   }
+  const SPOTS = {R: ["resident", "Water that could support a big trout all year. It is an estimate from summer temperature, flow and size, not a record of one."], S: ["seasonal", "A big trout from a connected river could use it part of the year, not all of it."], C: ["confluence", "The spot in a river where a cold creek comes in. Trout can gather there when the river is warm. Don't fish for them then."]};
   const andWords = l => l.length > 1 ? l.slice(0, -1).join(", ") + " and " + l[l.length - 1] : l[0];
   const chips = () => F().active().filter(a => !("sp" in a.off && three(st())));
   const group = x => goodToday.GROUP[x.a.k];
@@ -244,11 +245,13 @@
     const s = st(), xs = shown(), n = rows.length, no = T().no().length, f = three(s), bigs = f === "rainbow" ? "rainbows" : f === "brown" ? "browns" : "trout", w = sort === "big" && window.bigTrout ? bigTrout.warn() : "", l = n ? null : loosen(), cs = chips(), W1 = /^(Brown|Rainbow) trout nest/.exec(w);
     const at = document.activeElement && document.activeElement.id === "rk-sort";
     box.innerHTML = `<div class="rk-hd"><div class="rk-h"><h2 role="status">${n ? heading(n, s).map(esc).join(`<span class="rk-x">`) + "</span>" : "No creek fits every filter"}</h2></div>` +
-      (cs.length ? `<div class="rk-cs" role="group" aria-label="Filters that are on">${cs.map((a, i) => `<button type="button" data-do="off" data-i="${i}" aria-label="Remove ${esc(a.t)}">${esc(a.t)} <span aria-hidden="true">×</span></button>`).join("")}<button type="button" class="rk-t" data-do="clear">Clear all</button></div>` : "") +
+      (cs.length ? `<div class="rk-cs" role="group" aria-label="Filters that are on">${cs.map((a, i) => `<button type="button" data-do="off" data-i="${i}" aria-label="Remove ${esc(a.t)}">${esc(a.t)} <span aria-hidden="true">×</span></button>`).join("")}${cs.length > 1 ? `<button type="button" class="rk-t" data-do="clear">Clear all</button>` : ""}</div>` : "") +
       `<div class="rk-so"><label for="rk-sort">Sort</label><select id="rk-sort">${[["best", "Best match"], ["big", `Biggest ${bigs}`], ["close", "Closest"], ["today", "Conditions today"]].map(([k, t]) => `<option value="${k}"${k === sort ? " selected" : ""}>${t}</option>`).join("")}</select>` +
       (n ? `<button type="button" class="rk-t" data-do="fit">Fit results</button>` : "") + (area ? `<button type="button" class="rk-t" data-do="whole">Whole map</button>` : "") + `<button type="button" class="rk-t" data-do="here"${moved ? "" : " hidden"}>Search this area</button></div>` +
-      (n ? `<details class="rk-p"><summary>${esc(scoreShort(s))}</summary><p>${xs.some(x => x.w === "w" && x.l === "c") ? `Red pin: wild ${f ? f + "s" : "trout"} confirmed. ` : ""}Score: ${esc(scoreName(s))}. ${s.kind === "hidden" && sort !== "close" && sort !== "today" ? "Order: hidden score × this score. " : ""}The bar under a score shows how sure it is: solid for ${sort === "big" ? "high confidence, lighter for medium, outlined for low" : "confirmed, lighter for likely or mixed, outlined for possible"}. Check access before you go.</p>${sort === "today" ? `<p>By the flow and water temperature now, not by score. Only creeks with their own live gauge are listed. For every other creek, today is unknown.</p>` : ""}</details>` : "") +
-      (W1 ? `<details class="rk-p rk-w"><summary>${W1[1]}s may be nesting. Stay off pale gravel.</summary><p>${esc(w)}</p></details>` : w ? `<p class="rk-w">${esc(w)}</p>` : "") +
+      (n ? `<details class="rk-p${W1 ? " rk-w" : ""}"><summary>${W1 ? `<b>${W1[1]}s may be nesting. Stay off pale gravel.</b>` : ""}<span>${esc(scoreShort(s))}</span></summary>${W1 ? `<p>${esc(w)}</p>` : ""}<p>${xs.some(x => x.w === "w" && x.l === "c") ? `Red pin: wild ${f ? f + "s" : "trout"} confirmed. ` : ""}Score: ${esc(scoreName(s))}. ${s.kind === "hidden" && sort !== "close" && sort !== "today" ? "Order: hidden score × this score. " : ""}The bar under a score shows how sure it is: solid for ${sort === "big" ? "high confidence, lighter for medium, outlined for low" : "confirmed, lighter for likely or mixed, outlined for possible"}. Check access before you go.</p>${sort === "today" ? `<p>By the flow and water temperature now, not by score. Only creeks with their own live gauge are listed. For every other creek, today is unknown.</p>` : ""}</details>` : "") +
+      (n && s.kind === "hidden" ? `<details class="rk-p rk-q"><summary>What does “Hidden ${xs[0].h} of 100” mean?</summary><p>How likely you are to have it to yourself, estimated: up to 50 for the walk in (an hour or more), 30 if we found no public report, 20 if it is on no state trout list, and 20 off if it is stocked. It says nothing about how many fish are there.</p></details>` : "") +
+      (n && SPOTS[s.bt] ? `<details class="rk-p rk-q"><summary>What is a ${SPOTS[s.bt][0]} spot?</summary><p>${SPOTS[s.bt][1]}</p></details>` : "") +
+      (W1 && n ? "" : w ? `<p class="rk-w">${esc(w)}</p>` : "") +
       (no ? `<p>Changed by ${no} “Not for me” ${no === 1 ? "answer" : "answers"}. <button type="button" class="rk-t" data-do="yes">Clear</button></p>` : "") + `</div>` +
       (n ? xs.map((x, i) => (sort === "today" && (!i || group(x) !== group(xs[i - 1])) ? `<h3 class="rk-g">${group(x)}</h3>` : "") + row(x, i, s)).join("") : `<div class="rk-none">${l.length ? `<p>${l[0].l.length > 1 ? "No single filter opens it up. Remove these together:" : "Remove one to see creeks:"}</p>${l.map((a, i) => `<button type="button" class="sh-chip on" data-do="loosen" data-i="${i}">Remove ${esc(andWords(a.l.map(x => x.t)))}: ${a.n.toLocaleString("en-US")} ${a.n === 1 ? "creek" : "creeks"}</button>`).join("")}` : "Nothing to show here."}</div>`) +
       (n > xs.length ? `<button type="button" class="sh-chip rk-more" data-do="more">Show ${Math.min(MORE, n - xs.length)} more</button>` : "");
@@ -259,22 +262,30 @@
   // the card's sentence: the fish asked for (else its best one), who may fish it, the drive
   const WILD = {c: f => `Proven wild ${f}`, m: f => `Wild ${f}, origin unknown`, l: f => `Wild ${f} likely, not confirmed`, p: f => `Wild ${f} possible, not confirmed`, u: f => `Wild ${f} unlikely`, k: () => "In a lake, so not scored"};
   const who = (id, p) => { const c = fishList.find(id); return c ? c.say() : answer(id, p.pa, null, null, window.CREEK_FACTS); };
+  const fishWords = (id, p, f, l) => [(WILD[l] || (f => `Not enough data on wild ${f}`))(f ? f + "s" : "trout"), p.ss > 0 && (unstocked(id) ? "No recent stocking found" : "Stocked")].filter(Boolean);
   function verdict(id, p) {
     const f = three(st()) || wildSp.NAME[wildSp.best(p)], l = three(st()) ? (p.w3 || "nnn")[FISH[f]] : p.wl, d = p.dm ?? (all.length && I[id] ? I[id].properties.dm : null);
-    const a = who(id, p), fish = [(WILD[l] || (f => `Not enough data on wild ${f}`))(f ? f + "s" : "trout"), p.ss > 0 && (unstocked(id) ? "No recent stocking found" : "Stocked")];
+    const a = who(id, p), fish = fishWords(id, p, f, l);
     if (fishy()) return [...fish, a.warn && a.label].filter(Boolean).join(". ") + ".";      // (the score, the drive and the access stand under it: facts)
     return [...(mapAct.on ? [] : fish), a.a === "public" && !a.warn ? "Public access" : a.label, d == null ? "Drive unknown" : `${mins(d)} drive`].filter(Boolean).join(". ") + ".";
   }
-  // under it, three facts, each with its name: the score the list shows, the drive, who may fish. n: its number in the list
+  // under it, the questions a person comes with, each [question, answer, more, mark]: the score the list shows, who may fish, the drive
+  // (whether today is any good is good_today.js's). n: its number in the list
   function facts(id, p) {
     const s = st(), i = now().findIndex(x => x.c.id === id), x = rows[i], f = three(s), l = f ? (p.w3 || "nnn")[FISH[f]] : p.wl || "n", d = p.dm ?? (all.length && I[id] ? I[id].properties.dm : null);
     const B = bigNow(), v = B ? B.m.get(id) ?? "Not rated" : x ? x.v : "cmlp".includes(l) ? Math.round((f ? p["s" + "BNR"[FISH[f]]] : p.fs) || 0) : 0, w = B ? "g" : x ? x.w : "w", a = who(id, p);
-    return {n: i >= 0 && i < count ? i + 1 : 0, pin: x ? pinOf(x, s) : "", list: [[v || "None", w === "g" ? "Big trout score" : w === "s" ? "Stocked score" : `Wild ${f || "trout"} score`], [d == null ? "Unknown" : mins(d), "Drive"], [a.a === "unknown" ? "Unknown" : a.short, "Access" + (a.more ? ", " + a.more : "")]]};
+    return {n: i >= 0 && i < count ? i + 1 : 0, pin: x ? pinOf(x, s) : "", list: [
+      [w === "g" ? `Big ${f ? f + "s" : "trout"}?` : w === "s" ? "Stocked trout?" : `Wild ${f || "trout"}?`, typeof v === "number" && v > 0 ? `${v} of 100` : v || "None",
+        fishWords(id, p, f || wildSp.NAME[wildSp.best(p)], l).join(". ") + ". " + (w === "g" ? "Big trout score" : w === "s" ? "Stocked score" : `Wild ${f || "trout"} score`) + (w === "g" && x ? ", " + sure(x)[2] : "") + ".", ""],
+      ["Can I fish it?", a.a === "unknown" ? "Unknown" : a.short, a.more ? cap(a.more) + "." : "", kOf(a)],
+      ["How far?", d == null ? "Unknown" : mins(d), "", ""]]};
   }
   // the water now, only from a gauge on this very stretch, and only once it has answered
   const water_ = x => { const a = sort !== "today" && x.c.g && asked.has(x.c.g) && goodToday.row(x.c.g, x.c.say().warn, T().nest(x.c.f, x.c.p)); return a && a.k !== "unknown" ? ` · <span class="rk-now" style="color:${a.col}">Now: ${esc(a.t[0].toLowerCase() + a.t.slice(1))}</span>` : ""; };
+  // public, partly, or ask first: a mark and a word with the color (CSS .k-ok, .k-pt, .k-ask)
+  const kOf = a => a.label === "Public" ? "ok" : a.label === "Partly public" ? "pt" : "ask";
   const row = (x, i, s) => { const c = sure(x), w = water_(x); return `<button type="button" class="rk-r" data-i="${i}" data-id="${x.c.id}"><span class="rk-pin ${pinOf(x, s)}">${i + 1}</span><span><b>${esc(x.which ? plainName(x) : name(x))}${x.which ? ` <i>(${esc(x.which)})</i>` : ""}</b>` +
-    `<small class="wr">${x.d < 999 ? mins(x.d) : "Drive unknown"} · <span class="${OPEN.has(x.c.a) ? "" : "rk-no"}">${esc(x.c.say().label)}</span>${w}</small><small${sort === "today" ? ' class="wr"' : ""}>${esc(reason(x, s))}</small></span>` +
+    `<small class="wr">${x.d < 999 ? mins(x.d) : "Drive unknown"} <span class="k-${kOf(x.c.say())}">${esc(x.c.say().label)}</span>${w}</small><small${sort === "today" ? ' class="wr"' : ""}>${esc(reason(x, s))}</small></span>` +
     `<span class="rk-s" aria-label="Score ${x.v} of 100${c[2] ? ", " + c[2] : ""}">${x.v}<i class="${c[0]}" style="--c:${O.col(x.v)}"></i><small>${c[1]}</small></span></button>`; };
   // asks the gauges of the rows on show, once each: no more than the list needs
   const asked = new Set(), asking = new Set();
@@ -452,6 +463,30 @@
 /* the folded sheet: Big browns, Filters, the trout and the drive, in one row */
 .sh-frow>#fb{display:flex}.sh-frow>#fb :is(.fb-fish,.fb-s,.fb-a){display:contents}.sh-frow>#fb select{flex:none;width:auto}.sh-frow>#fb button{flex:none;border-radius:var(--r3)!important;margin:0!important;padding:2px 14px 0}
 .shell .rk-so select,.shell .rk-t{min-height:44px;font-size:var(--t2)}.shell .fm select{min-height:44px}}
+
+/* the look (Andrew's pick, 2026-12-28): white cards on sage, the score first. Dark green is the main button and what is chosen; green is
+   access, rust a warning, gold a hidden spot, each with a mark or a shape as well. One lift for every card */
+body.shell{--sage:#e9eedf;--ok:#0f6b34;--ask:#a8280f;--lift:0 1px 4px rgba(16,51,46,.16)}
+.shell #shell-act{background:#fff;box-shadow:var(--lift)}.shell #shell-side,.shell #shell-home,.shell .sh-pop .maplibregl-popup-content,.shell .sh-pop .sh-grab,.shell #shell-home .sh-grab,.shell .rk-hd{background:var(--sage)}.shell .rk-hd{box-shadow:0 -14px 0 var(--sage)}
+.shell :is(#fb,.fmk) :is(button,select):not([aria-pressed=true]),.shell .rk-so select,.shell .rk-cs button:not(.rk-t),.shell .fm select{background:#fff;border-color:transparent;color:var(--ink);box-shadow:var(--lift)}
+.shell #fb .fb-fish [aria-pressed=true]{background:#fff;color:var(--ink);border-color:transparent;box-shadow:inset 0 0 0 2.5px var(--spruce)}
+.shell .rk .rk-r{gap:10px;min-height:0;margin:0 0 6px;padding:6px;border:0;border-radius:var(--r2);background:#fff;box-shadow:var(--lift);position:relative;align-items:stretch}
+.shell #shell-home .sh-more{padding-top:6px}.shell #layers.only-f,.shell #layers.only-f :is(.ph,.pb,.sh-ffoot){background:var(--sage)}.shell .sh-ffoot .sh-chip.on{background:var(--spruce);border-color:var(--spruce)}.shell .sh-ffoot .sh-chip:not(.on){background:#fff}.shell .rk .rk-r.hv{background:#f7f9f1}.shell .rk .rk-r.on{box-shadow:inset 0 0 0 2.5px var(--spruce)}
+.shell .rk .rk-r>span:nth-child(2){align-self:center}.shell .rk .rk-r b{font-weight:700}.shell .rk .rk-r b::before{content:"";float:right;width:28px;height:20px}.shell .rk .rk-r small{color:#2b3d37;line-height:1.35;letter-spacing:-.2px}
+.shell .rk .rk-s{order:-1;box-sizing:border-box;width:60px;display:flex;flex-direction:column;justify-content:center;padding:4px 0 3px;border-radius:var(--r1);background:#f1eff7;font-size:26px;font-weight:700;line-height:1}
+.shell .rk .rk-r .rk-s small{letter-spacing:-.4px;white-space:nowrap}
+.shell .rk .rk-r .rk-pin{position:absolute;right:7px;top:6px;width:22px;height:22px}.shell .rk .rk-r .rk-pin.rk-any:not(.shut){border-color:transparent;background:none;box-shadow:none;color:var(--soft)}
+.k-ok,.k-pt,.k-ask{font-weight:700}.k-ok,.k-pt{color:var(--ok)}.k-ask{color:var(--ask)}.k-ok::before{content:"✓ "}.k-pt::before{content:"◐ "}.k-ask::before{content:"! "}
+.rk-r :is(.k-ok,.k-pt,.k-ask){display:inline-block;padding:0 5px;border-radius:6px;background:#dcf0e1}.rk-r .k-ask{background:#fbe5dc}
+.shell .rk-hd{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;padding-bottom:6px}.shell .rk-hd>:not(.rk-cs,.rk-so){flex:1 0 100%;box-sizing:border-box}.shell .rk-hd :is(.rk-cs,.rk-so){margin:4px 0;min-width:0;max-width:100%}.shell .rk-cs{padding:2px;overflow-y:hidden}.shell .rk-so label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.shell .rk-hd .rk-p summary{position:relative;list-style:none;padding-right:18px}.shell .rk-hd .rk-p summary::-webkit-details-marker{display:none}.shell .rk-hd .rk-p summary::after{content:"›";position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:var(--t3);line-height:1}.shell .rk-hd .rk-p[open] summary::after{transform:translateY(-50%) rotate(90deg)}.shell .rk-p summary>*{display:block;overflow:hidden;text-overflow:ellipsis}.shell .rk-p summary>span{font-weight:400}.shell .rk-hd .rk-w{padding:4px 10px!important}.shell .rk-q summary{color:var(--river);text-decoration:underline}
+.shell .sh-card .sh-facts{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:10px 0 0;padding:0;border:0}
+.shell .sh-card .sh-facts>div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:center;padding:7px 12px;border-radius:var(--r2);background:#fff;box-shadow:var(--lift)}
+.shell .sh-facts dt{font-size:var(--t1);line-height:1.3}.shell .sh-facts dd{font-size:18px;font-weight:700;line-height:1.25}.sh-facts small{display:block;font-size:var(--t1);font-weight:400;line-height:1.35;color:#2b3d37}
+.shell .sh-card :is(.gt-b,.sh-why){margin-top:10px;padding:10px 12px;border:0;border-radius:var(--r2);background:#fff;box-shadow:var(--lift)}.shell .sh-why h3{margin-top:0}
+.shell .sh-way>button:not(.sh-chk):not(.on){border-color:transparent;box-shadow:var(--lift)}
+@media (min-width:641px){.shell .rk .rk-r{padding:4px 6px;margin-bottom:5px}}
+@media (max-width:640px){.shell .rk-hd{column-gap:4px}.shell .rk-so{gap:6px}.shell .rk-so :is(select,.rk-t){font-size:var(--t1);padding:0 2px}.shell .rk-so select{padding-left:6px}.shell .rk-cs button:not(.rk-t){padding:2px 9px 0;font-size:var(--t1)}.rk-hd .rk-p summary{line-height:1.35;min-height:44px;display:flex;flex-direction:column;justify-content:center}}
 `;
 
   window.fishList = {

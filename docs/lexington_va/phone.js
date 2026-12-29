@@ -81,8 +81,8 @@
       size: h => h ? el.style.setProperty("--pop-h", Math.round(h) + "px") : el.style.removeProperty("--pop-h"),
       most: () => innerHeight - tabsH() - (side.matches ? barFoot() + 4 : barFoot() + 8),
       natural: () => foot(c.lastElementChild) + 18,
-      // peek: the name, the verdict and the way there; another card: its head and first lines
-      peek: () => { const was = el.dataset.at; el.dataset.at = "peek"; const a = $(".sh-way", c), h = a ? foot(a) + 4 : Math.min(half() * 0.6, foot(c.lastElementChild) + 18); el.dataset.at = was; return h; }});
+      // peek: the name, the score and who may fish (elsewhere the verdict and the way there); another card: its head and first lines
+      peek: () => { const was = el.dataset.at; el.dataset.at = "peek"; const a = $(".sh-facts>:nth-child(2)", c) || $(".sh-way", c), h = a ? foot(a) + 8 : Math.min(half() * 0.6, foot(c.lastElementChild) + 18); el.dataset.at = was; return h; }});
     // its access or its scores came in: a peek is measured again
     if (window.ResizeObserver && pp) new ResizeObserver(() => { if (!document.contains(el)) return; if (!el.classList.contains("dragging")) s.set(s.at); }).observe(pp);
     return s;

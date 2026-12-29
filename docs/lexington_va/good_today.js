@@ -81,12 +81,14 @@
   }
   const load = l => root.gaugeLive ? gaugeLive.refresh(l) : Promise.resolve();
   function box(p) {
-    const d = document.createElement("div"), s = site(p), told = {}; d.className = "gt-b"; d.setAttribute("aria-live", "polite");
+    const d = document.createElement("div"), s = site(p), told = {}; d.today = []; d.className = "gt-b"; d.setAttribute("aria-live", "polite");
     let wait = !!s;
     const draw = () => {
-      const a = s ? of(s) : null, [top, ...more] = verdict(wait && a.k === "unknown" ? {k: "unknown", why: "Asking the gauge…"} : a, told), html = `<b style="color:${top[2]}">${esc(top[0])}</b><div>${esc(top[1])}</div>` + more.map(m => `<div class="gt-m"><b>${esc(m[0])}.</b> ${esc(m[1])}</div>`).join("") +
+      const a = s ? of(s) : null, said = verdict(wait && a.k === "unknown" ? {k: "unknown", why: "Asking the gauge…"} : a, told), [top, ...more] = said, html = `<b style="color:${top[2]}">${esc(top[0])}</b><div>${esc(top[1])}</div>` + more.map(m => `<div class="gt-m"><b>${esc(m[0])}.</b> ${esc(m[1])}</div>`).join("") +
         (a && a.read ? `<div class="dm">${esc(a.read)}, at the ${esc(name(s))} gauge</div>` : "") +
         `<div class="dm">Not a trout score, and no promise that the creek is safe.</div><details><summary>Where the limits come from</summary>${SRC.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(", ")}</details>`;
+      // the water today without who may fish it: [title, color, the other cautions]
+      const day = said.filter(m => m[0] !== "Check access first"); d.today = [day[0][0], day[0][2] === COL.good ? "ok" : day[0][2] === COL.unknown ? "un" : "ask", day.slice(1).map(m => m[0])]; if (d.onday) d.onday();
       if (d._h !== html) { d.innerHTML = d._h = html; document.dispatchEvent(new CustomEvent("popup-grow")); }
     };
     d.tell = o => { Object.assign(told, o); draw(); };
