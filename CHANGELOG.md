@@ -2,6 +2,16 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map*.html, results.js, explore.js, big_trout.js, docs/lib/streams/labels.js). Five-phase brief, phase 1: access and safety, with the first part of the shorter panel. Pictures: changelog/2026-12-28-walkin-1108.jpg, -walkin-375.jpg, -disagree-375.jpg
+
+- 2026-12-28: where the hand-checked record and the land records disagree, the list, the creek page and the filters say "Records disagree, ask first", or "Permit required, records disagree" on permit water. Both answers stay on the page and neither is picked. results.js answer()
+- 2026-12-28: a creek whose mapped walk in crosses land that isn't listed as public says "Public water, check the walk in" (or "Partly public, check the walk in") in the list and on its page. It stays in the results
+- 2026-12-28: new filter "Public walk in only" (walkin=public in a link) leaves those creeks out. A creek with no mapped walk stays in, as nothing is known against it
+- 2026-12-28: the panel is shorter: Proven, Stocked, Hidden and Public access are in Filters, what is on shows as chips to tap off, and the score note and nesting warning are one line with the full text a tap away. "Show on map" is only in Layers
+- 2026-12-28: no results: buttons that take filters off, each with the number of creeks it gives; if no single one helps, the fewest that do together
+- 2026-12-28: a creek page puts the long score breakdown under Details, keeps every warning in the open, and names its confidences: "Stream type: high confidence", "Big trout: low confidence". Water on the state trout plan with no stocking record says so
+- Test: node simpler-build/test.js (the access words on every listed stretch, and the filter)
+
 Lexington only (docs/lexington_va/stream_map*.html, results.js; creek_reaches.js.gz is new, built by creek-reaches-build/build.js). "Big, hidden wild browns", phase 2 of 4: whole rivers and the Biggest browns map. Pictures: changelog/2026-12-28-rivers-1108.jpg, -rivers-375.jpg
 
 - 2026-12-28: a creek that matches anywhere is drawn whole. A creek is its name and its drainage together, so two of one name don't light up together; an unnamed one shows only where it matches. The list, its count and the filters return the same creeks as before. results.js water(), reachKeys(). Limit: the far-out tiles (below zoom 8) carry no names, so out there a small creek shows only where it matches

@@ -80,14 +80,20 @@ assert.equal(share("37,-79,8&trout=brown", "38,-80,9"), "37,-79,8");
   all.forEach(k => k.c.forEach(c => { const a = c.say(), o = bit(c.id, 0), closed = !R.OPEN.has(a.a); n++; clash += a.clash; walk += a.walk;
     assert.equal(a.a, c.a); assert.equal(seen[c.id] ??= a.label + a.note, a.label + a.note, "two answers for " + c.id);
     assert(a.warn || a.a === "public" && o >= 20 && !a.walk && !a.clash, "no warning at " + c.id);
-    if (a.clash) assert(/records differ/.test(a.label) && /Land records show/.test(a.note) && /[Aa]sk|Get the permit|Stay at/.test(a.note), a.note);
-    if (a.walk) assert(/Permission needed for the way in/.test(a.note)); if (a.warn) assert.notEqual(a.label, "Public");
+    if (a.clash) assert(/[Rr]ecords disagree/.test(a.label) && /^Records disagree\./.test(a.note) && /Land records show/.test(a.note) && /[Aa]sk|Get the permit|Stay at/.test(a.note), a.note);
+    if (a.clash && !closed) assert(a.label === "Records disagree, ask first" || a.label === "Permit required, records disagree", a.label);      // the more cautious of the two leads
+    if (a.walk) assert(/Permission needed for the way in/.test(a.note) && (a.clash || /check the walk in$/.test(a.label)), a.label); if (a.warn) assert.notEqual(a.label, "Public");
     if (/no open public land is recorded/.test(a.note)) assert(closed && !o && !/Part is|Recorded as open|\d% of the banks/.test(a.note), a.note);
     if (closed) assert(/Permission needed|ask first/.test(a.note), a.note);
     if (c.f && c.f.c === "L" || c.b && c.b.acc === "permit") assert(/permit/.test(a.note));
     assert.equal(c.p.pa, closed ? 0 : 1); }));
   assert(n > 9000 && clash >= 30 && walk > 100);
-  const b = all.flatMap(k => k.c).find(c => c.id === 63044).say(); assert.equal(b.note, "Part is recorded as open: Buffalo Creek, with the free state landowner permit. Land records show no public land on this stretch. Ask first.");
+  const b = all.flatMap(k => k.c).find(c => c.id === 63044).say(); assert.equal(b.note, "Records disagree. Part is recorded as open: Buffalo Creek, with the free state landowner permit. Land records show no public land on this stretch. Ask first.");
+  const lab = id => { const c = all.flatMap(k => k.c).find(c => c.id === id); return c.say().label; };
+  assert.deepEqual([63044, 48760, 48735, 34854, 63755].map(lab), ["Permit required, records disagree", "Permit required, records disagree", "Records disagree, ask first", "Records disagree, ask first", "Records disagree, ask first"]);      // Buffalo, Mossy, Dry Fork, Rocky Run, the Jackson
+  // "Public walk in only": none it lists has a mapped walk over land that isn't public, and nothing else is lost
+  { const t = {pass: p => p.pa === 1, stock: () => 0, hidden: () => 0}, S = {sp: "", kind: "", score: "", fish: 0, wk: 0}; let gone = 0;
+    all.forEach(k => k.c.forEach(c => { c.p = Object.create(c.p, {fs: {value: 50}, wl: {value: "c"}}); const a = R.fit(c, S, "best", t), b = R.fit(c, {...S, pw: 1}, "best", t); assert.equal(!!b, !!a && !c.say().walk); gone += !!a && !b; })); assert(gone > 100); }
   assert.equal(R.answer(1, 1, null, null, null).warn, true);      // before the land record is in, nothing is called public
   assert.equal(R.way("part", {walk: false, clash: true}), "ask");
   console.log("access ok:", n, "stretches,", clash, "disagree,", walk, "with a private walk in"); }

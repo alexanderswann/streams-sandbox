@@ -15,7 +15,7 @@
   const OFF = {fish: ["basins", "pct"], explore: [], land: ["basins", "pct"]}, LATE = {gauges: 12, "poi-pk": 12, "poi-ac": 12};
   const FISH = ["best", "wild_trout_waters", "trout", "barriers", "critical_habitat"];
   // what a link can carry that only Fish has a control for: left out of Swim & Explore, where nothing could take it off
-  const FISHY = /^(fish|sqmi|cfs|trout|type|sure|open|drive|kind|walk|county|spot|conf|sort|score|like|mode|when|focus|fork)=/;
+  const FISHY = /^(fish|sqmi|cfs|trout|type|sure|open|drive|kind|walk|walkin|county|spot|conf|sort|score|like|mode|when|focus|fork)=/;
   // a link always wins, and one with no "act" is an older link: Fish. With no link, the mode last chosen here
   function first(hash, kept) {
     const h = String(hash || "").replace(/^#/, ""), said = /(?:^|&)act=(\w+)/.exec(h);

@@ -3713,10 +3713,10 @@ window.streamFilter = (function () {
     lwf: ["whitefish", "lake whitefish", "Coregonus clupeaformis"], blw: ["whitefish", "Bear Lake whitefish", "Prosopium abyssicola"],
     bwf: ["whitefish", "Bonneville whitefish", "Prosopium spilonotus"], hwf: ["whitefish", "humpback whitefish", "Coregonus pidschian"],
     rwf: ["whitefish", "round whitefish", "Prosopium cylindraceum"], bci: ["cisco", "Bonneville cisco", "Prosopium gemmifer"]};
-  const NONE = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: "", ty: "", cf: "", pa: 0, dr: 0, kind: "", wk: 0, co: "", bt: "", bc: ""};      // 0 or "": no limit
-  // the last five are the list's own (results.js): Proven, Stocked or Hidden, the longest walk, and the county, spot type and confidence of the
-  // stretches checked for big trout. No tile carries the last four or Hidden: with one on, the map draws the list's creeks
-  const KINDN = {proven: "Proven", stocked: "Stocked", hidden: "Hidden"}, SPOTN = {R: "Resident", S: "Seasonal", C: "Confluence"}, LISTED = () => !!(st.kind === "hidden" || st.wk || st.co || st.bt || st.bc);
+  const NONE = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: "", ty: "", cf: "", pa: 0, dr: 0, kind: "", wk: 0, pw: 0, co: "", bt: "", bc: ""};      // 0 or "": no limit
+  // the last six are the list's own (results.js): Proven, Stocked or Hidden, the longest walk, a public walk in only, and the county, spot type and confidence of the
+  // stretches checked for big trout. No tile carries the last five or Hidden: with one on, the map draws the list's creeks
+  const KINDN = {proven: "Proven", stocked: "Stocked", hidden: "Hidden"}, SPOTN = {R: "Resident", S: "Seasonal", C: "Confluence"}, LISTED = () => !!(st.kind === "hidden" || st.wk || st.pw || st.co || st.bt || st.bc);
   const st = Object.assign({}, NONE);      // the filters of the page's one state (map_state.js reads and sets them here)
   // the chosen score: "" wild (the fish score), "s" stocked, "b" the better of the two; its value on a reach (null:
   // none, a reach with no stocked score under "s"), its MapLibre expression (-1: none) and its name
@@ -3776,7 +3776,7 @@ window.streamFilter = (function () {
   const sizeWords = () => rangeWords("sqmi");
   const spWords = () => own() ? `wild ${SPN[st.sp]} score${st.rec ? ", confirmed only" : ""}` : st.sp ? selName() + (st.rec ? " (confirmed)" : "") : "";
   const words = () => [st.fish ? `${SCORES[fishKey()]} ${st.fish}+` : "", sizeWords() && `drainage ${sizeWords()}`,
-                        rangeWords("cfs") && `mean flow ${rangeWords("cfs")}`, spWords(), st.ty ? creek.name(st.ty).toLowerCase() : "", st.cf ? CFN[st.cf] : "", st.pa ? "some public access" : "", st.dr ? `${st.dr} min drive or less` : "", st.kind ? KINDN[st.kind].toLowerCase() : "", st.wk ? `${st.wk} min walk or less` : "", st.co, st.bt ? SPOTN[st.bt].toLowerCase() + " spots" : "", st.bc ? `${st.bc.toLowerCase()} confidence` : ""]
+                        rangeWords("cfs") && `mean flow ${rangeWords("cfs")}`, spWords(), st.ty ? creek.name(st.ty).toLowerCase() : "", st.cf ? CFN[st.cf] : "", st.pa ? "some public access" : "", st.dr ? `${st.dr} min drive or less` : "", st.kind ? KINDN[st.kind].toLowerCase() : "", st.wk ? `${st.wk} min walk or less` : "", st.pw ? "public walk in only" : "", st.co, st.bt ? SPOTN[st.bt].toLowerCase() + " spots" : "", st.bc ? `${st.bc.toLowerCase()} confidence` : ""]
     .filter(Boolean).join(", ");
   // a two-thumb slider's thumbs as places on its track: the least (0: none) and the most (its TOP: none)
   const places = k => { const R = RANGES[k];
@@ -3796,6 +3796,7 @@ window.streamFilter = (function () {
       else if (k === "open") r.pa = v === "1" ? 1 : 0;
       else if (k === "kind") { if (KINDN[v]) r.kind = v; }
       else if (k === "walk") { if ([10, 20, 30, 45, 60, 90].includes(+v)) r.wk = +v; }
+      else if (k === "walkin") r.pw = v === "public" ? 1 : 0;
       else if (k === "county") { let c = ""; try { c = decodeURIComponent(v); } catch (_) {} if (/^[\w .'()-]{1,40}$/.test(c)) r.co = c; }
       else if (k === "spot") { if (SPOTN[v]) r.bt = v; }
       else if (k === "conf") { if (/^(High|Medium|Low)$/.test(v)) r.bc = v; }
@@ -3881,7 +3882,7 @@ window.streamFilter = (function () {
   // hide and show the streams (the page's own way), then tell the page (its links to the other map: "streamfilter")
   function apply() {
     clearTimeout(timer); timer = 0;
-    const key = [st.fish, st.sqmi, st.sqmax, st.cfs, st.cfsmax, st.sp, st.kd, st.rec, st.score, st.ty, st.cf, st.pa, st.dr, st.kind, st.wk, st.co, st.bt, st.bc].join("|");
+    const key = [st.fish, st.sqmi, st.sqmax, st.cfs, st.cfsmax, st.sp, st.kd, st.rec, st.score, st.ty, st.cf, st.pa, st.dr, st.kind, st.wk, st.pw, st.co, st.bt, st.bc].join("|");
     if (key !== applied) { applied = key; o.apply(on() ? pass : null); }
     render();
     document.dispatchEvent(new CustomEvent("streamfilter", {detail: Object.assign({}, st)}));
@@ -4175,7 +4176,7 @@ window.streamFilter = (function () {
                       (st.sqmi || st.sqmax ? "&sqmi=" + st.sqmi + (st.sqmax ? "-" + st.sqmax : "") : "") +
                       (st.cfs || st.cfsmax ? "&cfs=" + st.cfs + (st.cfsmax ? "-" + st.cfsmax : "") : "") +
                       (st.sp ? "&trout=" + st.sp + (st.kd ? "." + st.kd : "") + (st.rec ? "-recorded" : "") : "") + (st.ty ? "&type=" + st.ty : "") + (st.cf ? "&sure=" + st.cf : "") + (st.pa ? "&open=1" : "") + (st.dr ? "&drive=" + st.dr : "") +
-                      (st.kind ? "&kind=" + st.kind : "") + (st.wk ? "&walk=" + st.wk : "") + (st.co ? "&county=" + encodeURIComponent(st.co) : "") + (st.bt ? "&spot=" + st.bt : "") + (st.bc ? "&conf=" + st.bc : ""),
+                      (st.kind ? "&kind=" + st.kind : "") + (st.wk ? "&walk=" + st.wk : "") + (st.pw ? "&walkin=public" : "") + (st.co ? "&county=" + encodeURIComponent(st.co) : "") + (st.bt ? "&spot=" + st.bt : "") + (st.bc ? "&conf=" + st.bc : ""),
           // the filter as a MapLibre expression (map3d.html): ["all"] unfiltered
           expr: () => ["all", ...(st.fish ? [[">=", scoreExpr(fishKey()), st.fish]] : []),
                               ...(st.sqmi ? [[">=", ["to-number", ["get", "a"], 0], minKm2(st.sqmi)]] : []),
@@ -4194,7 +4195,7 @@ window.streamFilter = (function () {
                          st.ty ? {t: creek.name(st.ty), off: {ty: ""}} : null,
                          st.cf ? {t: CFN[st.cf][0].toUpperCase() + CFN[st.cf].slice(1), off: {cf: ""}} : null,
                          st.pa ? {t: "Public access", off: {pa: 0}} : null, st.dr ? {t: `${st.dr} min drive or less`, off: {dr: 0}} : null,
-                         st.kind ? {t: KINDN[st.kind], off: {kind: ""}} : null, st.wk ? {t: `${st.wk} min walk or less`, off: {wk: 0}} : null, st.co ? {t: st.co, off: {co: ""}} : null,
+                         st.kind ? {t: KINDN[st.kind], off: {kind: ""}} : null, st.wk ? {t: `${st.wk} min walk or less`, off: {wk: 0}} : null, st.pw ? {t: "Public walk in only", off: {pw: 0}} : null, st.co ? {t: st.co, off: {co: ""}} : null,
                          st.bt ? {t: `${SPOTN[st.bt]} spots`, off: {bt: ""}} : null, st.bc ? {t: `Big trout: ${st.bc.toLowerCase()} confidence`, off: {bc: ""}} : null].filter(Boolean),
           listed: LISTED, stock: ssFor,
           // f() with other filters in place, for a count: nothing is shown or kept
@@ -5237,7 +5238,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   })();
   // what an address doesn't say, from what was there: a group of settings at a time
   function fillIn(now, was) {
-    const GROUPS = [["fish", "sqmi", "cfs", "trout", "type", "sure", "open", "drive", "kind", "walk", "county", "spot", "conf"], ["sort"], ["like"], ["q", "sel"], ["mode"], ["when"], ["focus", "fork"]];
+    const GROUPS = [["fish", "sqmi", "cfs", "trout", "type", "sure", "open", "drive", "kind", "walk", "walkin", "county", "spot", "conf"], ["sort"], ["like"], ["q", "sel"], ["mode"], ["when"], ["focus", "fork"]];
     let ps = now.ps.filter(p => !["on", "off", "base"].includes(partKey(p)));
     GROUPS.forEach(ks => { if (!now.ps.some(p => ks.includes(partKey(p)))) ps = ps.concat(was.ps.filter(p => ks.includes(partKey(p)))); });
     // the kept Wild / Stocked / Best, unless the address says which (a "mode" or "fish" with no "score" means wild)

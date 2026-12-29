@@ -33,12 +33,12 @@
     const H = b && b.acc !== "public" ? b.acc : f && f.c !== "P" ? (f.c === "L" ? "permit" : "point") : b || f ? "public" : "", u = (b && b.u) || (f && f.u) || "", at_ = u ? ": " + u : "", permit = !!f && f.c === "L" || H === "permit";
     const clash = H === "public" ? !o : H === "part" ? land !== "part" : H === "permit" || (H === "point" ? land !== "point" : !!H && land !== "none"), pub = near && list(near);
     const says = {public: "Land records show public land on both banks.", part: `Land records show about ${o * 5}% of the banks as public.`, point: `Land records show no public land on the banks, only the access point ${pub}.`, none: `Land records show no public land on ${H === "part" && !permit ? "the rest" : "this stretch"}.`}[land];
-    const note = clash ? {public: `Recorded as open${at_}. ${says} Ask first.`, part: `Part is recorded as open${at_}${permit ? ", with the free state landowner permit" : ""}. ${says} Ask first.`, permit: `Private land, open only with the free state landowner permit${at_}. ${says} Get the permit first.`,
+    const note = clash ? "Records disagree. " + {public: `Recorded as open${at_}. ${says} Ask first.`, part: `Part is recorded as open${at_}${permit ? ", with the free state landowner permit" : ""}. ${says} Ask first.`, permit: `Private land, open only with the free state landowner permit${at_}. ${says} Get the permit first.`,
         point: `Recorded as open only at the public access point${at_}. ${says} Stay at the access point unless an owner says yes.`, private: `Recorded as private or closed. ${says} Treat it as private and ask first.`, unknown: `One check couldn't tell who owns the banks. ${says} Treat it as private and ask first.`}[H]
       : a === "public" ? `Land records show public land on both banks${at_}. Check before you go.` : a === "part" ? `About ${o * 5}% of the banks are recorded as public${at_}. The rest is private or unknown. Ask before you leave the public land.`
       : a === "point" ? `Public only at ${pub || u || "the access point"}. Permission needed away from it.` : (a === "unknown" ? "Nobody has confirmed who may fish here. " : "") + "Permission needed: no open public land is recorded along this stretch.";
-    return {a, clash, walk, warn: a !== "public" || clash || walk, short: walk && a === "public" ? "Public banks" : ACC[a], more: clash ? "records differ" : walk && a === "public" ? "way in unclear" : "",
-      get label() { return this.short + (this.more ? ", " + this.more : ""); }, note: note + (walk ? " Permission needed for the way in: the mapped walk crosses land that isn't listed as public." : "")};
+    return {a, clash, walk, warn: a !== "public" || clash || walk, short: clash && open && !permit ? "Ask first" : walk && a === "public" ? "Public water" : ACC[a], more: clash ? "records disagree" : walk ? "check the walk in" : "",
+      get label() { return this.short === "Ask first" ? "Records disagree, ask first" : this.short + (this.more ? ", " + this.more : ""); }, note: note + (walk ? " Permission needed for the way in: the mapped walk crosses land that isn't listed as public." : "")};
   }
   // names.js's creeks, each with the stretches to choose from: its best ones, and those Find my trout and Big Trout checked
   function creeks(E, I, F, B, C, G) {
@@ -89,6 +89,7 @@
     }
     if (!(v > 0) || v < (s.fish || 0) || !t.pass(p)) return null;
     if (s.kind === "proven" && !(j == null ? c.k.rec || /c/.test(p.w3 || "") : l === "c")) return null;
+    if (s.pw && (!OPEN.has(c.a) || c.say().walk)) return null;
     const h = c.f ? t.hidden(c.f) : -1;
     if (s.kind === "hidden" && (h < HIDDEN || "un".includes(c.f.wl) || !OPEN.has(c.a) || big && v < BIG_HIDDEN)) return null;
     const walk = c.f ? c.f.w : b && b.hk != null ? b.hk : null;
@@ -182,7 +183,7 @@
     }
     return wet = {memo: memo_, only, keys: [...keys], ids};
   }
-  // each stretch's outline, a letter at its number: f all public, p partly, by permit, at an access point, or the records differ, - private or unknown
+  // each stretch's outline, a letter at its number: f all public, p partly, by permit, at an access point, or the records disagree, - private or unknown
   let edge = null;
   function edges_() {
     const C = window.CREEK_FACTS; if (!C) return "";
@@ -335,7 +336,7 @@
     if (!bar) return;
     const s = st(), more = F().active().filter(a => !["ty", "dr"].some(k => k in a.off) && !("sp" in a.off && three(s))).length, dr = bar.querySelector("select"), m = bar.querySelector("[data-do=more]");
     const each = (q, f) => [bar, less].forEach(e => e && e.querySelectorAll(q).forEach(f));
-    each("[data-k]", b => press(b, (s[KEY[b.dataset.k]] || "") === b.dataset.v)); each("[data-do=access]", b => press(b, !!s.pa)); press(bar.querySelector("[data-do=color]"), colored());
+    each("[data-k]", b => press(b, (s[KEY[b.dataset.k]] || "") === b.dataset.v)); each("[data-do=access]", b => press(b, !!s.pa)); each("[data-do=walkin]", b => press(b, !!s.pw)); press(bar.querySelector("[data-do=color]"), colored());
     dr.value = s.dr || 0; dr.classList.toggle("on", !!s.dr);
     m.textContent = "Filters" + (more ? ` (${more})` : ""); m.classList.toggle("on", !!more);
   };
@@ -346,6 +347,7 @@
     const {k, v} = b.dataset, act = b.dataset.do;
     if (k) mapUI.setState({[k]: b.getAttribute("aria-pressed") === "true" ? "" : v});
     else if (act === "access") mapUI.setState({access: st().pa ? "" : "public"});
+    else if (act === "walkin") F().update({pw: st().pw ? 0 : 1});
     else if (act === "color") { document.querySelector(`#modes [data-m=${colored() ? "f" : "t"}]`).click(); sync(); }
     else if (act === "more") O.openFilters();
   }
@@ -363,7 +365,7 @@
   function moreFilters() {
     const sf = document.querySelector("#layers .sf"); if (!sf) return;
     const d = document.createElement("div"); d.className = "fm"; sf.prepend(d);
-    less = document.createElement("div"); less.className = "fmk"; less.innerHTML = rowOf("type") + `<button type="button" data-do="access" title="Lists only creeks with some public access">Public access</button>`; less.addEventListener("click", tap); sf.prepend(less); sync();
+    less = document.createElement("div"); less.className = "fmk"; less.innerHTML = rowOf("type") + `<button type="button" data-do="access" title="Lists only creeks with some public access">Public access</button><button type="button" data-do="walkin" title="Leaves out creeks whose mapped walk in crosses land that isn't listed as public. A creek with no mapped walk stays in.">Public walk in only</button>`; less.addEventListener("click", tap); sf.prepend(less); sync();
     const fill = () => {
       const s = st(), co = window.BIG ? [...new Set(BIG.rows.map(o => o.co))].sort() : s.co ? [s.co] : [];
       const one = (k, t, list) => `<label>${t}<select data-k="${k}">${list.map(([v, w]) => `<option value="${esc(v)}"${String(v) === String(s[k]) ? " selected" : ""}>${esc(w)}</option>`).join("")}</select></label>`;
