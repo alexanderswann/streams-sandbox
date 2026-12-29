@@ -1240,12 +1240,12 @@ const layerLink = {
                   paint: {"fill-color": by(CLS.map(k => k.c)), "fill-opacity": by(CLS.map(k => k.f))}});
     map.addLayer({id: "land-p", type: "fill", ...src("land"), filter: ["==", ["get", "c"], 3], layout: vis,
                   paint: {"fill-pattern": "land-stripes",       // fainter the closer in: the roads and names stay readable
-                          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 8, 0.55, 10, 0.42, 12, 0.32, 13.5, 0.22]}});
+                          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 8, 0.24, 10, 0.2, 12, 0.18, 13.5, 0.15]}});
     map.addLayer({id: "land-o", type: "line", ...src("land"), filter: ["!", ["has", "g"]], layout: vis,
                   paint: {"line-color": by(CLS.map(k => k.e)), "line-width": ["interpolate", ["linear"], ["zoom"], 9, ["case", ["==", ["get", "c"], 3], 0.7, 1], 12, ["case", ["==", ["get", "c"], 3], 1.4, 1]],
-                          "line-opacity": ["interpolate", ["linear"], ["zoom"], 9, ["case", ["==", ["get", "c"], 3], 0.6, 0.9], 12, 0.9]}});
+                          "line-opacity": ["interpolate", ["linear"], ["zoom"], 9, ["case", ["==", ["get", "c"], 3], 0.3, 0.9], 12, ["case", ["==", ["get", "c"], 3], 0.45, 0.9]]}});
     map.addLayer({id: "land-g", type: "line", ...src("land"), filter: ["has", "g"], layout: vis,
-                  paint: {"line-color": FLAG, "line-width": 1.8, "line-dasharray": [3, 2]}});
+                  paint: {"line-color": FLAG, "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.7, 12, 1.4, 14, 1.8], "line-dasharray": [3, 2]}});
     // (a layer of its own in the tiles, at every zoom; without tiles from zoom PZ, as the parcels are)
     map.addLayer({id: "parcels-pb", type: "fill", ...src(TILED ? "parcels-pb" : "parcels"), filter: ["has", "pb"], layout: vis,
                   paint: {"fill-color": PUB.c, "fill-opacity": PUB.f}});
@@ -2338,7 +2338,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
 .rk-red{background:var(--red);border:3px solid #fff1dc;box-shadow:0 0 0 1.5px var(--red);color:#fff}
 .rk-blue{background:var(--river);border:3px solid #fff;box-shadow:0 0 0 1.5px var(--river);color:#fff}
 .rk-gold{background:var(--gold);border:3px solid var(--spruce);color:var(--spruce)}
-.rk-any{background:var(--spruce);border:2px solid #fff;box-shadow:0 0 0 1px var(--spruce);color:#fff}.sh-kn{white-space:nowrap;color:#495057;font-weight:400}.sh-kn i{display:inline-block;width:18px;height:3px;margin:0 5px 3px 0;background:#6b6b6b}.sh-ko>span:last-child{display:none}@media (max-width:640px){.sh-ko>span:first-child{display:none}.sh-ko>span:last-child{display:inline}.shell #shell-home:not(.open) .sh-more:has(.sh-ko){flex-wrap:wrap!important}.sh-ko{flex:0 0 100%}}.sh-ko{display:block;margin-top:4px;color:#33454c;font-weight:400;line-height:1.3}.sh-ko::before,.acc-k i{content:"";display:inline-block;flex:none;width:18px;height:4px;margin:0 6px 2px 0;background:#2a6fc0;border:solid #12a150;border-width:2px 0}.acc-k{display:flex;align-items:center;gap:6px}
+.rk-any{background:var(--spruce);border:2px solid #fff;box-shadow:0 0 0 1px var(--spruce);color:#fff}.sh-kn{white-space:nowrap;color:#495057;font-weight:400}.sh-kn i{display:inline-block;width:18px;height:3px;margin:0 5px 3px 0;background:#6b6b6b}@media (max-width:640px){.shell #shell-home:not(.open) .sh-more:has(.sh-ko){flex-wrap:wrap!important}.sh-ko{flex:0 0 100%}}.sh-ko{display:block;margin-top:4px;color:#33454c;font-weight:400;line-height:1.3}.sh-ko::before,.acc-k i{content:"";display:inline-block;flex:none;width:18px;height:4px;margin:0 6px 2px 0;background:#2a6fc0;border:solid #12a150;border-width:2px 0}.acc-k{display:flex;align-items:center;gap:6px}
 .shell .sh-chip{border:1.5px solid var(--spruce);border-radius:var(--r3);color:var(--spruce);font-weight:600;font-size:var(--t2);padding:3px 14px 0;white-space:nowrap}
 .shell .sh-chip.on{background:var(--river);border-color:var(--river);color:#fff}
 .shell #shell-home .sh-more{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;color:var(--river);font-size:var(--t2);font-weight:600;padding:3px 0 0}
@@ -2702,7 +2702,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       : m === "t" ? "Colors show stream type" : m === "o" ? "Colors show stream order" : "Colors show drainages";
     const b = $(".sh-more", home), orange = sw("best") && sw("best").checked;
     b.innerHTML = `<span>${esc(t)} ›</span>` + (m === "f" ? `<span class="sh-rp">Low${big ? "" : `<i style="background:${LOWCOL}"></i>`}${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}High</span>` : "") +
-      (big ? `<span class="sh-kn"><i></i>Not rated</span>` : "") + (window.streamFilter && streamFilter.state().pa ? `<span class="sh-ko"><span>Green outline: public access. Dashed: only part is open, a permit is needed, or records disagree. No outline: private or unknown, so ask first.</span><span>Green outline: public. Dashed: partly. None: ask first.</span></span>` : "") + (orange ? `<span class="sh-kl">Orange line: best remote water, wild score 55 or more</span>` : "");
+      (big ? `<span class="sh-kn"><i></i>Not rated</span>` : "") + (window.streamFilter && streamFilter.state().pa ? `<span class="sh-ko">Green: public access. Dashed: limited, or check first. None: private or unknown.</span>` : "") + (orange ? `<span class="sh-kl">Orange line: best remote water, wild score 55 or more</span>` : "");
     b.setAttribute("aria-label", t + (m === "f" ? (big ? ", green is low, purple is high, gray is not rated" : ", gray is low, purple is high") : "") + ". Change the creek colors");
     setSheet();
   }
@@ -5275,7 +5275,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   const scoreK = () => window.streamFilter ? streamFilter.score() : "";
   const SSV0 = ["to-number", ["get", "ss"], -1];
   // (or the Big Trout score, while the list goes by it: results.js. A creek it doesn't rate is a thin line, paler than a low score)
-  const BIGS = () => window.fishList && !mapAct.on ? fishList.big() : null, UNRATED = "#6b6b6b", ifBig = (v, none, x) => BIGS() ? ["case", ["<", v, 0], none, x] : x;
+  const BIGS = () => window.fishList && !mapAct.on ? fishList.big() : null, UNRATED = "#6b6b6b", NAMES = "#1d4f6b", ifBig = (v, none, x) => BIGS() ? ["case", ["<", v, 0], none, x] : x;
   const SV = () => BIGS() ? BIGS().x : window.streamFilter ? streamFilter.scoreExpr() : wildSp.expr("");
   const calOf = key => ["index-of", ["slice", ["coalesce", ["get", key], ""], calH, calH + 1], D.tiles.alpha];
   // the half-month letters carry the highest species' score: a chosen species takes its share of it
@@ -5789,11 +5789,13 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     // lakes (05d_lakes.py via maplakes.py): fill by fish record, a dashed edge where the lidar showed no level water
     if (D.lakes) {
       src("lakes", D.lakes);
-      map.addLayer({id: "lakes", type: "fill", source: "lakes", layout: {visibility: "none"},
+      // zoomed out the ponds were blue specks all over: only the larger ones there. The size is in the words ("Lake Moomaw · 2,402 acres"): a thousand acres and up, with a comma, is no number and stays
+      const acres = ["let", "t", ["coalesce", ["get", "tip"], ""], ["to-number", ["slice", ["var", "t"], ["+", ["index-of", " · ", ["var", "t"]], 3], ["max", 0, ["index-of", " acre", ["var", "t"]]]], 1e6]], big = ["step", ["zoom"], [">=", acres, 40], 9, [">=", acres, 20], 10, [">=", acres, 8], 11, [">=", acres, 3], 12, true];
+      map.addLayer({id: "lakes", type: "fill", source: "lakes", filter: big, layout: {visibility: "none"},
         paint: {"fill-color": ["get", "c"], "fill-opacity": 0.55}});
-      map.addLayer({id: "lakes-o", type: "line", source: "lakes", filter: ["!", ["get", "dry"]], layout: {visibility: "none"},
+      map.addLayer({id: "lakes-o", type: "line", source: "lakes", filter: ["all", ["!", ["get", "dry"]], big], layout: {visibility: "none"},
         paint: {"line-color": ["get", "e"], "line-width": 1.2}});
-      map.addLayer({id: "lakes-dry", type: "line", source: "lakes", filter: ["get", "dry"], layout: {visibility: "none"},
+      map.addLayer({id: "lakes-dry", type: "line", source: "lakes", filter: ["all", ["get", "dry"], big], layout: {visibility: "none"},
         paint: {"line-color": ["get", "e"], "line-width": 1.4, "line-dasharray": [3, 2]}});
       // a lake the search isolated: a white edge and a dark one inside it (lakePaint sets the filter)
       map.addLayer({id: "iso-lake-c", type: "line", source: "lakes", filter: ["boolean", false], layout: {visibility: "none"},
@@ -5821,7 +5823,9 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
         layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
         paint: {"line-color": PX("cd"), "line-width": loW("wd"), "line-opacity": LO_OP}});
     // below zoom 8 only the big rivers have a line of their own: the small creeks that match come from streams-lo too
-    // (it has no record or number, so a filter on one of those shows its creeks from zoom 8)
+    // (it has no record or number, so a filter on one of those shows its creeks from zoom 8), over the whole creek in gray
+    map.addSource("whole-lo", {type: "geojson", data: {type: "FeatureCollection", features: []}});
+    map.addLayer({id: "whole-lo", type: "line", source: "whole-lo", maxzoom: 8, filter: ["boolean", false], layout: {"line-cap": "round", "line-join": "round"}, paint: {"line-color": UNRATED, "line-width": 1.2, "line-opacity": 0.75}});
     if (map.getLayer("streams-lo")) map.addLayer({id: "match-lo", type: "line", source: "vt", "source-layer": "streams-lo", maxzoom: 8, filter: ["boolean", false],
         layout: {"line-cap": "round", "line-join": "round"}, paint: {"line-color": PX("cd"), "line-width": 1.6}});
     // the same for Biggest browns: its rated stretches, with the lines big_trout_data.js has of them
@@ -5858,7 +5862,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     map.addLayer({id: "streams", type: "line", source: "streams",
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
       paint: {"line-color": ["get", "cd"], "line-width": zw("wd", HOVER(3)), "line-opacity": PX("od")}});
-    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#0b5068'>━</span>", ["streams-lo", "match-lo", "big-lo", "pale", "acc", "acc-part", "halo", "like-glow", "iso-glow", "kept", "streams"], true],
+    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#0b5068'>━</span>", ["streams-lo", "whole-lo", "match-lo", "big-lo", "pale", "acc", "acc-part", "halo", "like-glow", "iso-glow", "kept", "streams"], true],
                ["basins", "Drainage outlines &amp; names", "<span style='color:#3d4651'>▭</span>",
                 ["fork-fill", "fork-line", "divide", "dlab", "flab"], true]);
 
@@ -6152,14 +6156,14 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     map.addSource("creek-lines", {type: "geojson", data: {type: "FeatureCollection", features: []}});
     map.addLayer({id: "creek-names", type: "symbol", source: "creek-lines", minzoom: 9,
       layout: {"symbol-placement": "line", "text-field": ["get", "n"], "text-font": ["Noto Sans Italic"],
-               "text-size": ["interpolate", ["linear"], ["zoom"], 12, 11, 15, 13], "symbol-spacing": 400,
+               "text-size": ["interpolate", ["linear"], ["zoom"], 12, 12, 15, 14], "text-padding": 5, "symbol-spacing": 400,
                "text-max-angle": 40, "text-offset": [0, -0.7], "symbol-sort-key": ["-", 10, ["get", "o"]]},
-      paint: {"text-color": ["get", "lc"], "text-halo-color": "#fff", "text-halo-width": 1.6}});
+      paint: {"text-color": NAMES, "text-halo-color": "#fff", "text-halo-width": 2}});      // (one dark blue: the drainages' own colors were too faint to read)
     // a river section's name, level beside its water: they are long names on short, winding water, where few fit along the line
     map.addLayer({id: "section-names", type: "symbol", source: "creek-lines", minzoom: 9, filter: ["==", ["geometry-type"], "Point"],
       layout: {"text-field": ["get", "n"], "text-font": ["Noto Sans Italic"], "text-size": ["interpolate", ["linear"], ["zoom"], 12, 12, 15, 14],
                "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 1.5, "text-justify": "auto", "text-max-width": 11},
-      paint: {"text-color": ["get", "lc"], "text-halo-color": "#fff", "text-halo-width": 1.8}});
+      paint: {"text-color": NAMES, "text-halo-color": "#fff", "text-halo-width": 2}});
     map.addLayer({id: "flab", type: "symbol", source: "dlabels", minzoom: 10.5, filter: ["==", ["get", "kind"], "fork"],
       layout: {"text-field": ["get", "name"], "text-font": ["Noto Sans Italic"], "text-size": 12.5, "text-max-width": 30,
                "symbol-sort-key": ["get", "rank"], "text-padding": 6},
@@ -6549,14 +6553,15 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
                                     ["==", ["get", "drainage"], focus], fork ? 0.05 : 0.1, 0.02] : 0.08);
     paint("divide", "line-opacity", dd ? ["case", ["==", ["get", "drainage"], dd], 0.7, 0.2] : iso ? 0.2 : 0.6);
     const lf = dd ? ["==", ["get", "d"], dd] : true;
-    paint("dlab", "text-color", mode === "d" ? ["get", "c"] : "#2f5d73");
+    paint("dlab", "text-color", mode === "d" ? ["get", "c"] : NAMES);
+    ["creek-names", "section-names"].forEach(id => map.getLayer(id) && paint(id, "text-color", mode === "d" ? ["get", "lc"] : NAMES));
     only("dlab", ["all", ["==", ["get", "kind"], "drainage"], lf]);
     only("flab", ["all", ["==", ["get", "kind"], "fork"], lf]);
     renderKey();
     saveState();
   }
   const focusBar = () => focus ? `<div class="fbar">Showing <b>${esc(fork || focus)}</b>${fork ? ` in ${esc(focus)}` : ""} · <a href="#" class="clr">show all</a></div>` : "";
-  const ACC_SAY = "Green outline: public access. Dashed: only part is open, a permit is needed, or records disagree. No outline: private or unknown, so ask first.";
+  const ACC_SAY = "Green: public access. Dashed: limited, or check first. None: private or unknown.";
   function renderKey() {
     document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === mode));
     const key = document.getElementById("key");
@@ -6656,7 +6661,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     if (window.streamSpecs) streamSpecs.recount();
   }, e => console.error(e)));
   // the topo maps' own names are part of their picture, under the land shading: the shading is lighter there
-  const TOPO_LAND = {"land": ["fill-opacity", 0.22], "land-p": ["fill-opacity", ["interpolate", ["linear"], ["zoom"], 8, 0.26, 10, 0.2, 13.5, 0.13]],
+  const TOPO_LAND = {"land": ["fill-opacity", 0.22], "land-p": ["fill-opacity", ["interpolate", ["linear"], ["zoom"], 8, 0.2, 10, 0.16, 13.5, 0.12]],
     "land-o": ["line-opacity", 0.45], "land-g": ["line-opacity", 0.5], "parcels-pb": ["fill-opacity", 0.35], "parcels-o": ["line-opacity", 0.5]}, ownLand = {};
   function landOver(topo) {
     Object.entries(TOPO_LAND).forEach(([l, [p, v]]) => {
@@ -6717,10 +6722,21 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     const drawn = (x, part) => {
       if (streamFilter.on()) x = ["all", labelled(), x];
       const W = !part && window.fishList && fishList.water(), ids = window.fishList ? fishList.ids() : [], mine = ids.length ? [["in", ["id"], ["literal", ids]]] : [];
-      if (W) return ["any", ["boolean", false], ...(W.keys.length ? [["match", ["concat", ["coalesce", ["get", "n"], ""], "|", ["coalesce", ["get", "d"], ""]], W.keys, true, false]] : []), ...(W.only ? [] : [["all", ["!", ["has", "n"]], x]]), ...mine];
+      if (W) return ["any", ["boolean", false], ...(W.keys.length ? [["match", ["concat", ["coalesce", ["get", "n"], ""], "|", ["coalesce", ["get", "d"], ""]], W.keys, true, false]] : []), ...(W.more.length ? [["in", ["id"], ["literal", W.more]]] : []), ...(W.only ? [] : [["all", ["!", ["has", "n"]], x]]), ...mine];
       if (BIGS()) return ["any", ["boolean", false], ...mine];
       return mine.length && streamFilter.on() ? ["any", x, ...mine] : x;
     };
+    // below zoom 8 a creek that matches is whole too: a gray line under what the tiles have of it, from creek_lines.js once someone is that far out
+    let loAsked = false;
+    const wholeLo = () => {
+      const W = window.fishList && fishList.water(); if (!map.getLayer("whole-lo")) return;
+      only("whole-lo", W ? ["in", ["id"], ["literal", W.rows]] : ["boolean", false]);
+      if (!W || loAsked || map.getZoom() >= 8) return;
+      loAsked = true;
+      StreamsLoad.script("creek_lines.js").then(() => map.getSource("whole-lo").setData({type: "FeatureCollection", features: CREEK_LINES.l.map((ls, id) => ({type: "Feature", id, properties: {}, geometry: {type: "MultiLineString",
+        coordinates: ls.map(l => { let x = 0, y = 0; const o = []; for (let i = 0; i < l.length; i += 2) o.push([(x += l[i]) / CREEK_LINES.k, (y += l[i + 1]) / CREEK_LINES.k]); return o; })}}))}), e => { loAsked = false; console.warn("creek lines", e); });
+    };
+    map.on("zoomend", () => { if (!loAsked && map.getZoom() < 8) wholeLo(); });
     const lakeFilter = lakesOn => {
       fullTiles();
       lakesShown = lakesOn;
@@ -6728,7 +6744,8 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       const set = (id, f) => { if (map.getLayer(id)) only(id, f); };
       set("streams", k);
       set("streams-lo", loX());
-      set("match-lo", filterOn() && !BIGS() ? ["all", ["!", ["has", "lk"]], drawn(streamFilter.expr(), true)] : ["boolean", false]);      // shortcut: these tiles carry no names, so below zoom 8 a small creek shows only where it matches
+      set("match-lo", filterOn() && !BIGS() ? ["all", ["!", ["has", "lk"]], drawn(streamFilter.expr(), true)] : ["boolean", false]);      // these tiles carry no names, so the rest of each creek comes from creek_lines.js
+      wholeLo();
       if (BIGS()) paint("big-lo", "line-color", rampX(BIGS().x));
       set("big-lo", BIGS() ? ["in", ["id"], ["literal", fishList.ids()]] : ["boolean", false]);
       const sat = (document.querySelector("input[name=base]:checked") || {}).value === "sat";

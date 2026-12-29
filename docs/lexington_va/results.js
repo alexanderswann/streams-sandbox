@@ -118,6 +118,7 @@
   // no land record. a: its answer(); pk: the parking checked by hand
   const way = (who, a, pk) => !a || !OPEN.has(who) ? "no" : pk || who !== "point" && !a.walk && !a.clash ? "go" : "ask";
   // creek_reaches.js as stretch number -> "name|drainage"; a creek is the two together, since 427 names occur in more than one drainage
+  // (two creeks of one name in one drainage that don't touch end in "|1", "|2")
   const reachKeys = l => { const m = new Map(); l.forEach(([k, ...s]) => s.reduce((v, d) => (m.set(v + d, k), v + d), 0)); return m; };
   if (typeof document === "undefined") { module.exports = {access, answer, creeks, fit, rank, way, OPEN, reachKeys}; return; }
 
@@ -165,13 +166,13 @@
   const shown = () => { const l = now(); return l.slice(0, count); };
   // while the list goes by the Big Trout score: {m: stretch -> score, x: the same for the map's lines, -1 not rated}; else null
   // the creeks to draw whole: {keys: "name|drainage" of each with a stretch that matches (creek_reaches.js: names repeat), ids: the list's own
-  // stretches, only: true when the list alone decides (Biggest browns, Hidden and the like)}. null: no filter, or not loaded yet.
+  // stretches, more: the stretches of the creeks whose name and drainage aren't theirs alone, only: true when the list alone decides (Biggest browns, Hidden and the like)}. null: no filter, or not loaded yet.
   // From the whole index, never from the tiles on screen, so a creek is the same at every zoom and place
-  let keyOf = null, wet = {};
+  let keyOf = null, wet = {}, rowOfKey = null;
   const matching = () => !mapAct.on && (sort === "big" || F().on()) && all.length > 0;
   function water() {
     if (!matching() || !window.CREEK_REACHES || !full) return null;
-    if (!keyOf) keyOf = reachKeys(CREEK_REACHES);
+    if (!keyOf) { keyOf = reachKeys(CREEK_REACHES); rowOfKey = new Map(CREEK_REACHES.map((r, i) => [r[0], i])); }
     const only = sort === "big" || F().listed(), ids = now().map(x => x.c.id), s = st(), memo_ = memo + only; if (wet.memo === memo_) return wet;
     const keys = new Set(ids.map(i => keyOf.get(i)).filter(Boolean));
     if (!only) {
@@ -181,7 +182,9 @@
         if (F().pass(p) && (any || "cmlp".includes((j == null ? p.wl : (p.w3 || "nnn")[j]) || "n")) && (!s.pa || (ed[id] || "-") !== "-") && (!s.ty || (ty && ty[id]) === s.ty) && (s.kind !== "proven" || wildSp.sure(p, "c")) && (s.kind !== "stocked" || F().stock(p) >= STOCKED)) keys.add(k);
       }));
     }
-    return wet = {memo: memo_, only, keys: [...keys], ids};
+    // a name that two creeks share there says nothing in the tiles: those are drawn by their stretches' numbers. rows: each creek's place in creek_lines.js
+    const twin = k => /\|\d+$/.test(k), split = new Set([...keys].filter(twin)), more = []; if (split.size) keyOf.forEach((k, id) => { if (split.has(k)) more.push(id); });
+    return wet = {memo: memo_, only, keys: [...keys].filter(k => !twin(k)), more, ids, rows: [...keys].map(k => rowOfKey.get(k))};
   }
   // each stretch's outline, a letter at its number: f all public, p partly, by permit, at an access point, or the records disagree, - private or unknown
   let edge = null;
@@ -365,7 +368,7 @@
   function moreFilters() {
     const sf = document.querySelector("#layers .sf"); if (!sf) return;
     const d = document.createElement("div"); d.className = "fm"; sf.prepend(d);
-    less = document.createElement("div"); less.className = "fmk"; less.innerHTML = rowOf("type") + `<button type="button" data-do="access" title="Lists only creeks with some public access">Public access</button><button type="button" data-do="walkin" title="Leaves out creeks whose mapped walk in crosses land that isn't listed as public. A creek with no mapped walk stays in.">Public walk in only</button>`; less.addEventListener("click", tap); sf.prepend(less); sync();
+    less = document.createElement("div"); less.className = "fmk"; less.innerHTML = rowOf("type") + `<button type="button" data-do="access" title="Lists only creeks with some public access">Public access</button><button type="button" data-do="walkin">Public walk in only</button><p>Leaves out creeks whose mapped walk crosses land recorded as private or closed. Only the part off trails and roads was checked, so read the signs on the way.</p>`; less.addEventListener("click", tap); sf.prepend(less); sync();
     const fill = () => {
       const s = st(), co = window.BIG ? [...new Set(BIG.rows.map(o => o.co))].sort() : s.co ? [s.co] : [];
       const one = (k, t, list) => `<label>${t}<select data-k="${k}">${list.map(([v, w]) => `<option value="${esc(v)}"${String(v) === String(s[k]) ? " selected" : ""}>${esc(w)}</option>`).join("")}</select></label>`;

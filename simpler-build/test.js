@@ -105,4 +105,11 @@ assert.equal(share("37,-79,8&trout=brown", "38,-80,9"), "37,-79,8");
   assert(Object.values(where).filter(s => s.size > 1).length > 400);
   const buf = [63044].map(i => m.get(i))[0]; assert.equal(buf.split("|")[0], "Buffalo Creek"); assert(where["Buffalo Creek"].size > 1);
   assert.deepEqual(R.reachKeys([["A|X", 3, 2], ["A|Y", 4, 9]]), new Map([[3, "A|X"], [5, "A|X"], [4, "A|Y"], [13, "A|Y"]]));
+  // the three Big Runs on the South Fork Shenandoah lie 20 miles apart, and Rockbridge's South River is not Augusta's
+  const twins = n => CREEK_REACHES.filter(x => x[0].startsWith(n)).map(x => x[0]); assert.equal(twins("Big Run|South Fork Shenandoah River|").length, 3); assert.equal(twins("South River|South River|").length, 2);
+  CREEK_REACHES.forEach(x => { const [n, d, i] = x[0].split("|"); if (i) assert(where[n].has(n + "|" + d + "|1") && where[n].has(n + "|" + d + "|2") && !where[n].has(n + "|" + d), x[0]); });
+  // the far-out lines are the same creeks in the same order, and those of two creeks of one name keep apart
+  (0, eval)(zlib.gunzipSync(fs.readFileSync(`${MAP}/creek_lines.js.gz`)).toString()); assert.equal(CREEK_LINES.l.length, CREEK_REACHES.length);
+  const mid = k => { const l = CREEK_LINES.l[CREEK_REACHES.findIndex(x => x[0] === k)][0]; return [l[0] / CREEK_LINES.k, l[1] / CREEK_LINES.k]; }, [p, q] = [1, 2].map(i => mid("Big Run|South Fork Shenandoah River|" + i));
+  assert(p[0] < -77 && p[0] > -82 && p[1] > 36 && p[1] < 40 && Math.hypot(p[0] - q[0], p[1] - q[1]) > .1);
   console.log("whole creeks ok:", CREEK_REACHES.length, "creeks,", n, "stretches"); }

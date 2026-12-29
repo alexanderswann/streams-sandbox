@@ -1,20 +1,54 @@
-// Builds docs/lexington_va/creek_reaches.js.gz: which stretches make up each named creek, by name and drainage (names repeat).
-// The map draws a whole creek when one of its stretches matches (results.js water()). map.pmtiles is only read.
-//   node creek-reaches-build/build.js          builds it. Run it after every change to map.pmtiles
-//   node creek-reaches-build/build.js check    only compares it with map.pmtiles, and fails if they differ
+// Builds two files of docs/lexington_va from map.pmtiles, which is only read:
+//   creek_reaches.js.gz   which stretches make up each named creek. A creek is its name, its drainage and its water: two of one name in
+//                         one drainage that don't touch are two creeks, "Big Run|South Fork Shenandoah River|1" and "|2".
+//                         The map draws a whole creek when one of its stretches matches (results.js water())
+//   creek_lines.js.gz     the same creeks as rough lines, for the map below zoom 8, where the tiles carry no names
+//   node creek-reaches-build/build.js          builds them. Run it after every change to map.pmtiles
+//   node creek-reaches-build/build.js check    only compares them with map.pmtiles, and fails if they differ
 const fs = require("fs"), path = require("path"), zlib = require("zlib"), assert = require("assert");
-const ROOT = path.join(__dirname, ".."), MAP = path.join(ROOT, "docs/lexington_va"), OUT = path.join(MAP, "creek_reaches.js.gz");
+const ROOT = path.join(__dirname, ".."), MAP = path.join(ROOT, "docs/lexington_va");
+const APART = 2.4;      // km. Pieces of one name closer than this are one creek: an unnamed pond or a gap in the records lies between them
+const GRID = 800;       // the rough lines' points a degree, about half a pixel at zoom 8
 // the tile reader of Find my trout, so that there is one
 const src = fs.readFileSync(path.join(ROOT, "find-trout-build/build.js"), "utf8"), i0 = src.indexOf("// ---- vector tiles"), i1 = src.indexOf("// ---- places");
-const {tiles, feats} = new Function("fs", "path", "ROOT", "MAP", src.slice(i0, i1) + ";return {tiles, feats}")(fs, path, ROOT, MAP);
+const {tiles, feats, lonlat} = new Function("fs", "path", "ROOT", "MAP", src.slice(i0, i1) + ";return {tiles, feats, lonlat}")(fs, path, ROOT, MAP);
+const km = (a, b) => Math.hypot((a[0] - b[0]) * 88, (a[1] - b[1]) * 111);
+// the stretches of one name and drainage, as groups that lie within APART of each other
+function groups(ids, line) {
+  const P = ids.map(i => line.get(i).flat()), box = P.map(p => [0, 1].flatMap(k => [Math.min(...p.map(q => q[k])), Math.max(...p.map(q => q[k]))]));
+  const up = P.map((_, i) => i), top = i => up[i] === i ? i : up[i] = top(up[i]);
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+    const [a, b] = [box[i], box[j]]; if (top(i) === top(j) || Math.hypot(Math.max(0, a[0] - b[1], b[0] - a[1]) * 88, Math.max(0, a[2] - b[3], b[2] - a[3]) * 111) > APART) continue;
+    if (P[i].some(p => P[j].some(q => km(p, q) <= APART))) up[top(j)] = top(i);
+  }
+  const by = new Map(); ids.forEach((id, i) => { const t = top(i); by.has(t) ? by.get(t).push(id) : by.set(t, [id]); }); return [...by.values()];
+}
+// its stretches on the grid, end to end where they meet, without the points a straight line passes anyway
+function rough(ids, line) {
+  const left = new Map(), out = [], key = p => p.join();
+  ids.flatMap(i => line.get(i)).forEach(l => { const q = []; l.forEach(p => { const g = [Math.round(p[0] * GRID), Math.round(p[1] * GRID)]; if (!q.length || key(q[q.length - 1]) !== key(g)) q.push(g); }); if (q.length > 1) left.set(key(q[0]) + "|" + key(q[q.length - 1]), q); });
+  const from = new Map(); left.forEach((q, k) => from.set(key(q[0]), k)); const ends = new Set([...left.values()].map(q => key(q[q.length - 1])));
+  const thin = l => { if (l.length < 3) return l; const [a, b] = [l[0], l[l.length - 1]], n = Math.hypot(b[0] - a[0], b[1] - a[1]); let far = 0, at = 0;
+    l.forEach((p, i) => { const d = n ? Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / n : Math.hypot(p[0] - a[0], p[1] - a[1]); if (d > far) { far = d; at = i; } });
+    return far <= 1 ? [a, b] : [...thin(l.slice(0, at + 1)), ...thin(l.slice(at)).slice(1)]; };
+  [...[...left].filter(([, q]) => !ends.has(key(q[0]))), ...left].forEach(([k]) => { const l = []; while (k && left.has(k)) { const q = left.get(k); left.delete(k); l.push(...(l.length ? q.slice(1) : q)); k = from.get(key(q[q.length - 1])); }
+    if (l.length > 1) { let x = 0, y = 0; out.push(thin(l).flatMap(p => { const d = [p[0] - x, p[1] - y]; [x, y] = p; return d; })); } });
+  return out;
+}
 (async () => {
-  const at = new Map(), by = new Map();
+  const at = new Map(), by = new Map(), line = new Map();
   for await (const t of tiles("map.pmtiles", 10)) for (const f of feats(Buffer.from(t.b), ["streams"])) {      // (zoom 10: the first with every stretch)
     const k = f.p.n ? f.p.n + "|" + (f.p.d || "") : ""; assert(!at.has(f.id) || at.get(f.id) === k, `stretch ${f.id} has two names`); at.set(f.id, k);
+    if (k) { if (!line.has(f.id)) line.set(f.id, []); f.g.forEach(l => line.get(f.id).push(l.map(([x, y]) => lonlat((t.x + x / f.ext) * 8, (t.y + y / f.ext) * 8)))); }
   }
   at.forEach((k, id) => { if (k) by.has(k) ? by.get(k).push(id) : by.set(k, [id]); });
-  const rows = [...by].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([k, l]) => [k, ...l.sort((a, b) => a - b).map((v, i) => i ? v - l[i - 1] : v)]);
-  const js = `// Generated by creek-reaches-build/build.js: "name|drainage", then its stretches' numbers, each as the step from the one before\nwindow.CREEK_REACHES=${JSON.stringify(rows)};\n`;
-  if (process.argv[2] === "check") { assert.equal(zlib.gunzipSync(fs.readFileSync(OUT)).toString(), js, "creek_reaches.js.gz is from another map.pmtiles: run node creek-reaches-build/build.js"); console.log("ok"); }
-  else { fs.writeFileSync(OUT, zlib.gzipSync(js, {level: 9})); console.log(rows.length, "creeks,", fs.statSync(OUT).size, "bytes"); }
+  const all = [...by].sort((a, b) => a[0] < b[0] ? -1 : 1).flatMap(([k, l]) => { const g = groups(l.sort((a, b) => a - b), line); return g.map((ids, i) => [g.length > 1 ? `${k}|${i + 1}` : k, ids]); });
+  const rows = all.map(([k, l]) => [k, ...l.map((v, i) => i ? v - l[i - 1] : v)]), lines = all.map(([, l]) => rough(l, line));
+  [["creek_reaches", `// Generated by creek-reaches-build/build.js: "name|drainage", with "|1", "|2" where two creeks there share a name, then its stretches' numbers, each as the step from the one before\nwindow.CREEK_REACHES=${JSON.stringify(rows)};\n`],
+   ["creek_lines", `// Generated by creek-reaches-build/build.js: the creeks of creek_reaches.js in its order, as rough lines. Each point is the step from the one before, in 1/${GRID} of a degree\nwindow.CREEK_LINES={k:${GRID},l:${JSON.stringify(lines)}};\n`]].forEach(([f, js]) => {
+    const OUT = path.join(MAP, f + ".js.gz");
+    if (process.argv[2] === "check") assert.equal(zlib.gunzipSync(fs.readFileSync(OUT)).toString(), js, f + ".js.gz is from another map.pmtiles: run node creek-reaches-build/build.js");
+    else { fs.writeFileSync(OUT, zlib.gzipSync(js, {level: 9})); console.log(f, rows.length, "creeks,", fs.statSync(OUT).size, "bytes"); }
+  });
+  if (process.argv[2] === "check") console.log("ok");
 })().catch(e => { console.error(e.message); process.exitCode = 1; });

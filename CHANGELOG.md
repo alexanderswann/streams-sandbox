@@ -2,6 +2,17 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map*.html, results.js; creek_reaches.js.gz built again and creek_lines.js.gz new, both by creek-reaches-build/build.js). Five-phase brief, phase 2: the map. Pictures: changelog/2026-12-28-map-far.jpg, -map-near.jpg, -map-explore.jpg, -map-375.jpg
+
+- 2026-12-28: two creeks of one name in one drainage light up apart. 134 names were like that: three Big Runs on the South Fork Shenandoah, 20 miles apart, and Rockbridge's South River with Augusta's. Pieces of a name more than 1.5 miles apart are now two creeks. The list, its counts and its order are the same
+- 2026-12-28: far out (below zoom 8) a creek that matches is whole too, a thin gray line under its scored stretches. The tiles there carry no names, so the lines come from creek_lines.js, 95 KB, loaded only when someone zooms that far out with a filter on
+- 2026-12-28: ponds wait until closer in: 40 acres and up at zoom 8, 20 at 9, 8 at 10, 3 at 11, all from 12. Lake sizes are read from the lakes' own words
+- 2026-12-28: creek names are a little larger, all in one dark blue, with a wider white edge and more room between them. The drainages' colors on them were too pale to read (kept while the creeks are colored by drainage)
+- 2026-12-28: private land in Swim & Explore and Access & land has much lighter red stripes and thinner red outlines, so the creeks and falls stand out. It is still striped, and a tap still says who owns it
+- 2026-12-28: the outline's key says "Green: public access. Dashed: limited, or check first. None: private or unknown."
+- 2026-12-28: "Public walk in only" says what it knows: only the part of the walk off trails and roads was checked, against land recorded as private or closed
+- Test: node simpler-build/test.js, node creek-reaches-build/build.js check
+
 Lexington only (docs/lexington_va/stream_map*.html, results.js, explore.js, big_trout.js, docs/lib/streams/labels.js). Five-phase brief, phase 1: access and safety, with the first part of the shorter panel. Pictures: changelog/2026-12-28-walkin-1108.jpg, -walkin-375.jpg, -disagree-375.jpg
 
 - 2026-12-28: where the hand-checked record and the land records disagree, the list, the creek page and the filters say "Records disagree, ask first", or "Permit required, records disagree" on permit water. Both answers stay on the page and neither is picked. results.js answer()
