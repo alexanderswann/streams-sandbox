@@ -1,5 +1,5 @@
 // River sections: the names on the Lexington map, in search, lists and creek cards. Edit this file by hand.
-// Order of names: 1) a Virginia DWR name, 2) a DWR regulation or stocking list, 3) a local name (local: true), 4) the USGS name.
+// Order of names: an anglers' name first where one is known here (local: true; Andrew, 2026-12-28), else 1) a Virginia DWR name, 2) a DWR regulation or stocking list, 3) a local name (local: true), 4) the USGS name.
 //   name    the one name shown            also    other names, found by search and listed on the card
 //   river   its name when zoomed out      start, end, county, note   shown on the card
 //   approx  true: the ends on the map are approximate               rule    Virginia DWR's special rule here, in short
@@ -14,7 +14,7 @@ window.RIVER_SECTIONS = {n: 67353, list: [
    ids: "63397 64108 64114 64137 64140", id: 64140, at: [-79.77804,38.12643], box: [-79.7937, 38.1148, -79.7655, 38.1431]},
   {name: "Jackson River (Hidden Valley)", river: "Jackson River", also: ["Upper Jackson"], part: "Upper Jackson", start: "Swinging bridge just above Muddy Run", end: "About 2.4 mi down, as measured on DWR's map", county: "Bath", approx: true, src: "https://dwr.virginia.gov/fishing/trout-stocking-schedule/", checked: "2026-12-26",
    ids: "62314 62533 62724 62729 63851", id: 63851, at: [-79.80567,38.10402], box: [-79.8203, 38.1028, -79.7937, 38.1148]},
-  {name: "Jackson River Tailwater", river: "Jackson River", also: ["Lower Jackson"], alsoLocal: true, start: "Gathright Dam", end: "Westvaco Dam, Covington", county: "Alleghany", rule: "4 trout a day. Only 1 may be a brown, 20 inches or longer. No rainbows between 12 and 16 inches.", src: "https://dwr.virginia.gov/fishing/trout/special-regulation-trout-waters/", checked: "2026-12-26",
+  {name: "Lower Jackson", local: true, river: "Jackson River", also: ["Jackson River Tailwater"], start: "Gathright Dam", end: "Westvaco Dam, Covington", county: "Alleghany", rule: "4 trout a day. Only 1 may be a brown, 20 inches or longer. No rainbows between 12 and 16 inches.", src: "https://dwr.virginia.gov/fishing/trout/special-regulation-trout-waters/", checked: "2026-12-26",
    ids: "35962 36450 36452 63755 65757-65758 65770-65771 65785-65798 65814-65824 65831-65837 65845-65847 65851-65853 65857 65862", id: 65862, at: [-79.94917,37.93963], box: [-80.0048, 37.8109, -79.9447, 37.9502]},
   {name: "Jackson River below Covington", river: "Jackson River", also: ["Lower Jackson River"], start: "Covington", end: "James River", county: "Alleghany", approx: true, src: "https://dwr.virginia.gov/waterbody/jackson-river/", checked: "2026-12-26",
    ids: "64284 64399-64404 64546-64556 64750-64769 64932-64938 65066-65068 65084 65103 65141-65144 65185 65238-65242 65319-65321 65432 65464 65507 65548-65549 65759", id: 65759, at: [-79.99225,37.80981], box: [-80.0093, 37.7532, -79.7759, 37.8163]},

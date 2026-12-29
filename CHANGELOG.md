@@ -2,6 +2,19 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map*.html, results.js, big_trout.js, find_trout.js, section_names.js, docs/lib/streams/creek.js). Five-phase brief, phase 4: the creek pages. Pictures: changelog/2026-12-28-creek-1108.jpg, -creek-375.jpg
+
+- 2026-12-28: a creek's page reads in one order: name, verdict, score, drive and access, the warnings, the buttons, why it ranks, access and parking, best time, Details. The warnings stay open and above Directions
+- 2026-12-28: the long Big trout breakdown (score table, county, dry year, records) is under Details. The reasons for and against stay in sight. No score changed
+- 2026-12-28: the drive says where it ends: "1 hr 21 min, Drive to Gathright Dam". Where the map names no parking it says "Drive to the nearest road"
+- 2026-12-28: anglers' name first where the map has one: "Lower Jackson", with "Local name for Jackson River Tailwater" under it, on the page, the list, the pins and the map. Search finds either, and saved creeks and old links go by place, not name
+- 2026-12-28: a line under the name that repeats it is gone (Buffalo Creek / Buffalo Creek), and the river it runs to says "drainage". An unnamed creek's page is titled as in the list, with the whole of where it is under it
+- 2026-12-28: said once instead of twice: the usual water temperature, and the long access note, which stays in the warnings and under Access
+- 2026-12-28: the access details say how much of the walk in was checked: only where it leaves trails and roads
+- 2026-12-28: fixed: with a creek picked, the other creeks' green outlines stayed on and a white edge hid the picked creek's own. Now only its own outline shows, and it is drawn whole
+- 2026-12-28: fixed: in 3D a row could fail to open its creek when a hill hid it or a neighbor lay closer
+- Test: node find-trout-build/test.js, simpler-build/test.js
+
 Lexington only (docs/lexington_va/stream_map*.html, results.js). Five-phase brief, phase 3: the results. Pictures: changelog/2026-12-28-list-1108.jpg, -list-375.jpg
 
 - 2026-12-28: a "Big browns" button leads the list, and the map opens on it where nothing was set: brown trout, public access, biggest first. A link with filters but no sort still opens on Best match, and what a visitor had set is kept. The address now always says its sort. No score or order changed

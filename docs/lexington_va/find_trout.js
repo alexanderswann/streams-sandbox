@@ -57,7 +57,7 @@
   const name = r => window.riverSection ? riverSection.name(r.id, r.n) : r.n;
   const day = s => new Date(s + "T12:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"});
   const clock = t => new Date(t).toLocaleString("en-US", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
-  const access = r => { const a = fishList.access(r.id, {}); return esc(a.note) + " " + ({
+  const access = r => { const a = fishList.access(r.id, {}); return `<b>${esc(a.label)}.</b> ` + ({      // (the whole note stands in the verdict and under Access)
     P: (/National Forest/.test(r.u) ? "You need a fishing license, and usually a National Forest Permit. " : /State Forest/.test(r.u) ? "You need a fishing license and a State Forest Use Permit. " : "Check the site's own rules. ") + ext(LIC, "Licenses"),
     L: ext(PERMIT, "Get the permit"), A: ext(JR, "Jackson River access")})[r.c]; };
   const kinds = r => and([..."bnr"].filter(k => (r.pv || "").includes(k)).map(k => ({b: "brook", n: "brown", r: "rainbow"}[k])));

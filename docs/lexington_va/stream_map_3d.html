@@ -2366,7 +2366,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
 .shell #layers .sh-base label.li>span{flex:1;text-align:center}.sh-base input{position:absolute;inset:0;width:100%!important;height:100%!important;margin:0;opacity:0;cursor:pointer}.sh-base label:has(:checked){background:var(--spruce);color:#fff}.sh-base label:has(:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
 .shell .sh-card .sh-go{box-sizing:border-box;padding-top:2px;background:var(--spruce);height:44px;font-size:var(--t3);border-radius:var(--r1)}
 .sh-say{margin:4px 0 0;font-size:var(--t3);line-height:1.35}.sh-name .rk-pin{display:inline-flex;vertical-align:3px;margin-right:8px}
-.sh-facts{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:4px 12px;margin:10px 0 0;padding:8px 0 6px;border:solid #d5dcc6;border-width:1px 0}.sh-facts>div{display:flex;flex-direction:column}.sh-facts dd{margin:0;font-size:var(--t3);font-weight:600;line-height:1.25}.sh-facts dt{font-size:var(--t1);color:var(--soft)}.sh-way{display:flex;gap:8px;margin-top:12px}.sh-way .sh-go,.sh-card .sh-chk{flex:1;margin:0}
+.sh-facts{display:grid;grid-template-columns:auto minmax(0,max-content) auto;justify-content:space-between;gap:4px 12px;margin:10px 0 0;padding:8px 0 6px;border:solid #d5dcc6;border-width:1px 0}.sh-facts>div{display:flex;flex-direction:column}.sh-facts dd{margin:0;font-size:var(--t3);font-weight:600;line-height:1.25}.sh-facts dt{font-size:var(--t1);color:var(--soft)}.sh-way{display:flex;gap:8px;margin-top:12px}.sh-way .sh-go,.sh-card .sh-chk{flex:1;margin:0}
 .sh-way>button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:2px 12px 0;border:1px solid var(--spruce);border-radius:var(--r1);background:#fff;color:var(--spruce);font:600 var(--t2) Overpass,system-ui,sans-serif;cursor:pointer}.sh-way>button .shi{width:18px;height:18px}
 .sh-way>.sh-chk{background:var(--spruce);color:#fff;font-size:var(--t3)}.sh-way>[hidden]{display:none}.sh-way>.sh-a-save.on{background:var(--land)}.sh-way>.sh-a-save.on .shi{fill:var(--gold)}
 .sh-way :focus-visible{outline:3px solid var(--gold);outline-offset:2px}.sh-why{border-top:1px solid #edf0f2;margin-top:12px}.sh-why h3{margin:12px 0 4px;font-size:var(--t3)}.sh-why .sw-r:first-of-type{border-top:0}.sh-card .sh-warn:empty,.sh-card .sh-warn[hidden]{display:none}
@@ -2848,9 +2848,10 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
   function openSpot(ll, id) {
     const t0 = Date.now(), open = () => {
       const pt = M.project(ll), R = 12, fs = M.isMoving() ? [] : M.queryRenderedFeatures([[pt.x - R, pt.y - R], [pt.x + R, pt.y + R]], {layers: ["streams"]});
-      if (!fs.length) return Date.now() - t0 < 15000 ? void setTimeout(open, 300) : toast("That creek didn't load. Check your connection, then tap it on the map.", 5000);
-      const f = fs.find(q => q.id === id);
-      if (f) O.open(ll, pt, "streams", f.properties, f.id); else M.fire("click", {lngLat: ll, point: pt, picked: true, originalEvent: new MouseEvent("click")});
+      const known = id != null && !M.isMoving() && (fs.find(q => q.id === id) || M.querySourceFeatures("vt", {sourceLayer: "streams", filter: ["==", ["id"], id]})[0]);      // (in 3D a hill can hide it, or a neighbor come in first)
+      if (known) { const p = known.properties; return O.open(ll, pt, "streams", p.x != null ? p : Object.assign({}, p, {x: p.xi / 1e5, y: p.yi / 1e5}), id); }
+      if (!fs.length || id != null && Date.now() - t0 < 5000) return Date.now() - t0 < 15000 ? void setTimeout(open, 300) : toast("That creek didn't load. Check your connection, then tap it on the map.", 5000);
+      M.fire("click", {lngLat: ll, point: pt, picked: true, originalEvent: new MouseEvent("click")});
     };
     setTimeout(open, 300);
   }
@@ -2929,11 +2930,14 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const hd = make("div", "sh-hd", `<div class="sh-hx"></div>`), hx = $(".sh-hx", hd);
     const rs = riverSection.of(info.fid), sc = rs.s || rs.w;
     if (name) { name.classList.add("sh-name"); hx.appendChild(name); if (sc) name.textContent = riverSection.name(info.fid, p.n); }
-    if (sc && sc.local) hx.appendChild(make("div", "dw", "Local name, not Virginia DWR's"));
     // what else it is called: its other names, the larger section, the river, and the map's own name for it
-    const also = sc ? [...new Set([...(sc.also || []).map(a => sc.alsoLocal ? a + " (local name)" : a), rs.w && rs.w !== sc ? rs.w.name : "", sc.river, (p.n || "").replace(/ \(side channel\)$/, "")])].filter(a => a && !sc.name.includes(a)) : [];
-    if (also.length) hx.appendChild(make("div", "dw", "Also called " + esc(also.join(", "))));
-    if (where) hx.appendChild(where);
+    const also = sc ? [...new Set([...(sc.also || []), rs.w && rs.w !== sc ? rs.w.name : "", sc.river, (p.n || "").replace(/ \(side channel\)$/, "")])].filter(a => a && !sc.name.includes(a)) : [];
+    if (sc && sc.local) hx.appendChild(make("div", "dw", "Local name for " + esc(also[0] || "this part") + "."));
+    else if (also.length) hx.appendChild(make("div", "dw", "Also called " + esc(also.join(", "))));
+    // an unnamed creek is called as in the list, with the whole of where it is under it
+    const un = !p.n && !mapAct.on && fishList.named(+info.fid); if (un && name) { name.textContent = un.n; hx.appendChild(make("div", "dw", esc(un.where))); }
+    // the river it runs to, unless that is the name again
+    if (where && where.textContent.trim() !== p.n && where.textContent.trim() !== name.textContent) { if (p.d && where.textContent.trim() === p.d) where.textContent = p.d + " drainage"; hx.appendChild(where); } else if (where) where.remove();
     if (window.creek && info.fid != null && !mapAct.on) {      // its type, in color and words; a tap opens the evidence
       const b = make("button", "ty-b"); b.type = "button"; b.hidden = true; name ? name.after(b) : hx.prepend(b);
       const say = () => { const t = creek.badge(+info.fid); b.innerHTML = `${creek.icon(t.k)}${t.name}${t.conf ? " · Stream type: " + t.conf : ""}`; b.style.setProperty("--c", t.color); b.classList.toggle("low", t.low); b.hidden = false; b.setAttribute("aria-label", b.textContent + ". Show the evidence"); };
@@ -2961,7 +2965,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       if (fk && fk.short) now.insertAdjacentHTML("beforeend", `<div class="sh-fly">${esc(fk.short)}</div>`);
       parts.push(now);
     }
-    const accRow = rowOf(tbl, "Access"), t = accRow ? trip(accRow.cells[1].textContent) : "";
+    const accRow = rowOf(tbl, "Access"), park = accRow && /park at (.+?)(?: →|$)/.exec(accRow.cells[1].textContent), t = accRow ? trip(accRow.cells[1].textContent) : "";
     if (t) parts.push(make("div", "sh-trip", t));
     const warn = ["Heat", "Fire", "Notes"].map(l => rowOf(tbl, l)).filter(Boolean);
     if (warn.length) parts.push(make("div", "sh-warn", warn.map(r => `<div>${esc(r.cells[1].textContent)}</div>`).join("")));
@@ -3035,14 +3039,14 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     fill(best1, ...kid(".sh-now")); fill(there, ...kid(".sh-trip"));
     const more = make("details", "sh-sec", "<summary>Share, profile and more<span class=\"v\"></span></summary><div></div>"); fill(more, acts);
     const tail = [by(0), there, by(1), by(2), best1, by(5), trout, ...kid(".cr-t"), ...kid(".cr-h"), ...secs.slice(7)].filter(Boolean);
-    const rest1 = make("details", "sh-sec sh-det", "<summary>Details<span class=\"v\">scores, season, type, history</span></summary><div></div>");
+    const rest1 = make("details", "sh-sec sh-det", "<summary>Details<span class=\"v\">scores, type, history</span></summary><div></div>");
     if (mapAct.on) {      // Swim & Explore: falls and pools, the flow, access; everything about trout in one row
       const fold = make("details", "sh-sec ex-t", `<summary>Trout details<span class="v">scores, type, history</span></summary><div></div>`), spots = nearFalls(info.lngLat, p.n);
       fill(fold, why1, by(1) || "", by(2) || "", best1, trout, ...kid(".cr-t"), ...kid(".cr-h"));
       pp.prepend(...[hd, say, way, spots, now0, law, ...kid(".sh-warn"), ...kid(".cr-a"), by(0), there, by(5), fold, ...secs.slice(7), more].filter(Boolean));
-    } else {      // the verdict and the warnings, the facts, why it ranks, access and parking; everything else under Details
-      rest1.lastChild.append(...tail.filter(d => d !== there), more);
-      pp.prepend(hd, say, day, law, facts, way, now0, ...kid(".sh-warn"), why1, ...kid(".cr-a"), there, rest1);
+    } else {      // the verdict, the facts, the warnings (before Directions), why it ranks, access and parking; everything else under Details
+      rest1.lastChild.append(...tail.filter(d => d !== there && d !== best1), more);
+      pp.prepend(hd, say, facts, day, law, ...kid(".sh-warn"), way, why1, ...kid(".cr-a"), there, now0, best1, rest1);
     }
     // Directions only where someone may fish: to the parking checked by hand, else to the mapped trailhead. Private or unknown
     // water gets none; where the walk in or the banks need a yes first, they wait inside the access, under its warning
@@ -3052,7 +3056,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       if (document.body.dataset.act === "fish") {
         const f = fishList.facts(id, p); let n = $(".rk-pin", hd);
         if (f.n && name) { if (!n) { n = make("span"); name.prepend(n); } n.className = "rk-pin " + f.pin; n.textContent = f.n; n.setAttribute("aria-label", "Number " + f.n + " in the list:"); } else if (n) n.remove();
-        facts.innerHTML = f.list.map(([v, t]) => `<div><dd>${esc(v)}</dd><dt>${esc(t)}</dt></div>`).join("");
+        facts.innerHTML = f.list.map(([v, t]) => [v, t === "Drive" && v !== "Unknown" ? "Drive to " + (park ? park[1] : "the nearest road") : t]).map(([v, t]) => `<div><dd>${esc(v)}</dd><dt>${esc(t)}</dt></div>`).join("");
       }
       const to = fishList.way(a.a, window.creek && creek.ready() ? a : null, pk), ok = to === "go", chk = $(".sh-chk", way), box = $(".cr-a details", pp);
       law.textContent = a.warn && mapAct.on ? a.note : ""; law.hidden = !law.textContent; day.tell({acc: a, nest: findTrout.nest((fishList.find(id) || {}).f, p)});
@@ -3089,7 +3093,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       const [now, spot] = h.f ? findTrout.spot(h.f, {shut: () => popped && shutCard(popped), tell: day.tell}) : [], big = h.b && bigTrout.about(h.b, mapUI.state.sort === "big", h.f, h.f && h.f.g || goodToday.site(p), day.tell);
       if (now) now0.replaceWith(now);
       if (spot) there.before(spot);
-      if (big) mapUI.state.sort === "big" ? why1.after(big) : rest1.lastChild.prepend(big);
+      if (big) { if (mapUI.state.sort === "big") why1.after(big); rest1.lastChild.prepend(...(big.isConnected ? [] : [big]), big.long); }
     };
     findTrout.forget(); checked();
     document.addEventListener("results-data", () => { checked(); settle(); }, {once: true});
@@ -6536,7 +6540,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     only("creek-name-open", open);
     lakePaint();
     paint("halo", "line-width", zw("w" + k, 2.6));
-    ["acc", "acc-part"].forEach(id => paint(id, "line-width", zw("w" + k, 6.5)));
+    ["acc", "acc-part"].forEach(id => { paint(id, "line-width", zw("w" + k, 6.5)); paint(id, "line-opacity", isoMul(0, 0)); });
     if (map.getLayer("streams-lo")) {
       paint("streams-lo", "line-color", filterOn() ? PALE : PX("c" + k));
       paint("match-lo", "line-color", PX("c" + k));
@@ -6744,7 +6748,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     const lakeFilter = lakesOn => {
       fullTiles();
       lakesShown = lakesOn;
-      const k = ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], window.streamFilter ? drawn(streamFilter.expr()) : ["all"]], pub = window.streamFilter && streamFilter.state().pa && !mapAct.on;
+      const k = ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], window.streamFilter ? iso && iso.m ? ["any", iso.m, drawn(streamFilter.expr())] : drawn(streamFilter.expr()) : ["all"]], pub = window.streamFilter && streamFilter.state().pa && !mapAct.on;
       const set = (id, f) => { if (map.getLayer(id)) only(id, f); };
       set("streams", k);
       set("streams-lo", loX());
@@ -6756,6 +6760,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
       ["acc", "acc-part"].forEach(id => paint(id, "line-color", sat ? "#3dff8a" : "#12a150"));
       set("acc", pub ? ["all", k, fishList.edges("f")] : ["boolean", false]);
       set("acc-part", pub ? ["all", k, fishList.edges("p")] : ["boolean", false]);
+      if (pub && iso && iso.m) set("iso-glow", ["all", iso.m, ["!", ["has", "lk"]], ["!", fishList.edges("f")], ["!", fishList.edges("p")]]);      // (its white edge would hide the green one)
       set("pale", filterOn() ? ["all", ["!", k], ["!", ["has", "lk"]], ["step", ["zoom"], ...CREEK_ZOOM.flatMap(([z, mi], i) => [...(i ? [z] : []), [">=", ["get", "a"], mi * KM2]])]] : ["boolean", false]);
       set("halo", ["all", filterOn() ? ["all"] : ["any", [">=", ["get", "o"], 3], [">=", ["to-number", ["get", "fs"], 0], LOW]], k]);
       const le = window.streamSpecs && streamSpecs.expr();

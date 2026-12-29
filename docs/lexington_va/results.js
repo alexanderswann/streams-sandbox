@@ -456,7 +456,7 @@
 
   window.fishList = {
     ids: () => mapAct.on || !all.length ? [] : (F().listed() || sort === "big" ? now() : shown()).map(x => x.c.id),
-    water, edges, verdict, facts, big: bigNow, access: who, way, light, redraw: () => { memo = ""; draw(); if (O.restyle) O.restyle(); }, find: id => { for (const k of all) for (const c of k.c) if (c.id === id && (c.f || c.b)) return c; return null; },
+    water, edges, verdict, facts, big: bigNow, access: who, way, light, named: id => { for (const k of all) if (k.i < 0 && k.c.some(c => c.id === id)) return {n: plainName({k}), where: k.n}; return null; }, redraw: () => { memo = ""; draw(); if (O.restyle) O.restyle(); }, find: id => { for (const k of all) for (const c of k.c) if (c.id === id && (c.f || c.b)) return c; return null; },
     // the stretches closest to this one (find_trout.js like): opened as a list row is
     show: id => { for (const k of all) for (const c of k.c) if (c.id === id) return go({c, k, v: 0}); },
     init(o) {

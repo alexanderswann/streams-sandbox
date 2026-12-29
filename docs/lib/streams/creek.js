@@ -56,6 +56,7 @@
     if (near) say.push(`Public access: ${near.map(esc).join(", ")}. Stay on that site unless an owner says yes.`);
     if (f & 2) say.push("Some of the public land here is closed or restricted.");
     if (f & 1) say.push("The mapped walk in crosses land that isn't listed as public.");
+    else if (/hike [1-9]/.test(p.acc || "")) say.push("The walk in was checked only where it leaves trails and roads. That part crosses no land recorded as private or closed. The trail and road parts weren't checked.");
     if ((F.ev[id] || {}).p === F.jackson) say.push(`Virginia DWR advises asking riverfront owners first on parts of this river, because of court rulings (<a href="https://dwr.virginia.gov/waterbody/jackson-river/" target="_blank" rel="noopener">DWR</a>).`);
     return {head, say, need: o < 20 || !!(f & 1), walk: !!(f & 1), warn: o === 0 ? (near ? `Permission needed away from ${near.map(esc).join(" and ")}` : "Permission needed: no open public land is recorded along this stretch") + "."
       : f & 1 ? "Permission needed: the mapped walk in crosses land that isn't listed as public." : o < 20 ? "Part of this stretch is private. Ask before you leave the public land." : ""};

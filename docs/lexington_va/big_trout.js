@@ -34,17 +34,17 @@
   // the card's part. shown: the list is by this score, so its reasons stand open
   // f: Find my trout's record of the stretch, g: its own gauge, if any: the water temperature is the one at the card's top
   function about(o, shown, f, g, tell) {
-    const who = fishList.access(o.id, {}), open = !who.warn, d = document.createElement("details");
-    d.className = "sh-sec ft-c"; d.open = shown; d.innerHTML = `<summary>Big trout<span class="v">${o.s[0]} brown, ${o.g[1] === "Fail" ? 0 : o.s[1]} rainbow of 100</span></summary><div>
-<p>It could hold a big trout. That is no proof one is there, and most of it is estimated.</p><p>${esc(why(o))}</p><p><b>Why it might not:</b> ${whyNot(o)}</p><div class="now" aria-live="polite"></div>
-<p><b>Big trout: ${o.c.toLowerCase()} confidence.</b> ${TYPE[o.t]}${o.w ? ", for " + esc(o.w) : ""}${o.trib ? `, at ${esc(o.trib.replace(/^U/, "u"))}` : ""}. ${esc(o.co)}.</p>
-<p><b>Holding it back:</b> ${LIM[o.lim]}.</p><p><b>Best months:</b> ${months(o)}.</p>
+    const who = fishList.access(o.id, {}), open = !who.warn, d = document.createElement("details"), long = d.long = document.createElement("details");
+    long.className = "sh-sec ft-l"; d.className = "sh-sec ft-c"; d.open = shown; d.innerHTML = `<summary>Big trout<span class="v">${o.s[0]} brown, ${o.g[1] === "Fail" ? 0 : o.s[1]} rainbow of 100</span></summary><div>
+<p>It could hold a big trout. That is no proof one is there, and most of it is estimated.</p><p>${esc(why(o))}</p><p><b>Why it might not:</b> ${whyNot(o)}</p>
+<p><b>Big trout: ${o.c.toLowerCase()} confidence.</b> ${TYPE[o.t]}${o.w ? ", for " + esc(o.w) : ""}${o.trib ? `, at ${esc(o.trib.replace(/^U/, "u"))}` : ""}.</p><p><b>Best months:</b> ${months(o)}.</p></div>`;
+    long.innerHTML = `<summary>Big trout: full score and evidence</summary><div><div class="now" aria-live="polite"></div><p><b>Holding it back:</b> ${LIM[o.lim]}. <b>County:</b> ${esc(o.co)}.</p>
 <p><b>Summer water:</b> ${esc(temp(o))}. ${o.T[3] ? `Warmest week ${deg(o.T[3])} on average${o.T[4] ? `, ${deg(o.T[4])} at the daily high` : ""}. ` : ""}Browns: ${o.g[0].toLowerCase()}. Rainbows: ${o.g[1].toLowerCase()}, using the brown limit.</p>
 <p><b>Dry year:</b> ${o.dry == null ? "low flow unknown" : `about ${o.dry} cfs, estimated`}. ${o.lime == null ? "" : `${o.lime}% of its basin is limestone.`}${o.sq >= .1 ? ` State-measured springs add about ${o.sq} cfs upstream.` : ""}</p>
 <p><b>Way in:</b> ${o.t === "C" || !o.rm ? "It is on the trout river itself." : o.rm == null ? "No quality trout river found within 15 miles downstream." : `${o.rm} mi to ${esc(o.rv)}. ${o.bar.length ? "Barriers: " + o.bar.map(b => `${esc(b[0])}, ${b[1]} mi down`).join("; ") : "No barrier on record"}${o.un2 ? `, ${o.un2} crossing${o.un2 > 1 ? "s" : ""} not surveyed` : ""}. Dry spots are only known where mapped.`}</p>
 ${o.hw ? `<p><b>High water:</b> estimated from the ${esc(o.hw.gn)} gauge ${o.hw.km} mi away (${o.hw.ga} sq mi, records from ${o.hw.from}). ${o.hw.last ? `Last window: ${day(o.hw.last[0])}${o.hw.last[1] !== o.hw.last[0] ? " to " + day(o.hw.last[1]) : ""}. ` : ""}About ${Math.round(o.hw.per)} a year, each a run of days in the top 10% for the date. Whether it is deep enough to swim: unknown.</p>` : `<p><b>High water:</b> set by the dam, so no natural window.</p>`}
 <p><b>Records:</b> ${o.rec ? "The state or a fish survey names wild brown or rainbow trout here. That doesn't prove big ones." : "No wild brown or rainbow record here."}${o.st ? window.troutLabel && troutLabel.ready() && troutLabel.past(o.id) ? " It is on the state trout plan, but no recent stocking was found." : " It is also stocked." : ""} Fish size: unknown.</p>
-<p><b>Access:</b> ${esc(who.note)}${!who.warn && o.hk != null ? ` About a ${Math.max(1, o.hk)} min walk.` : ""}</p>
+${!who.warn && o.hk != null ? `<p><b>Walk in:</b> about ${Math.max(1, o.hk)} min.</p>` : ""}
 <p><b>Check in person${open ? "" : ", with permission"}:</b> ${check(o)}.</p>${math(o)}</div>`;
     live(o, d, f, g, tell);
     return d;
@@ -62,8 +62,8 @@ ${o.hw ? `<p><b>High water:</b> estimated from the ${esc(o.hw.gn)} gauge ${o.hw.
     const f = G && o.hw && flow(o.hw.g, G), m = new Date().getMonth(), hot = m >= 5 && m <= 8 && o.t !== "C" && o.T[0] + o.T[1] >= 68;
     // what is dangerous goes into the one verdict at the card's top (good_today.js)
     tell({bt: {high: !!f && f.k >= 5, dam: !o.hw, hot, name: o.hw && o.hw.gn, mi: o.hw && o.hw.km}});
-    d.querySelector(".now").innerHTML = (f && f.k >= 5 && o.t === "S" ? "<p>The water is up. A fish could be moving in, if it is deep enough: unknown.</p>" : r || !f || f.k >= 5 ? "" :
-      `<p><b>Flow now:</b> ${["very low", "low", "a bit below normal", "normal to a bit high", "higher than normal"][f.k]} for the date, by the ${esc(o.hw.gn)} gauge ${o.hw.km} mi away (estimated).</p>`) + temp;
+    d.long.querySelector(".now").innerHTML = (f && f.k >= 5 && o.t === "S" ? "<p>The water is up. A fish could be moving in, if it is deep enough: unknown.</p>" : r || !f || f.k >= 5 ? "" :
+      `<p><b>Flow now:</b> ${["very low", "low", "a bit below normal", "normal to a bit high", "higher than normal"][f.k]} for the date, by the ${esc(o.hw.gn)} gauge ${o.hw.km} mi away (estimated).</p>`) + (r ? "" : temp);      // (the best spots have it on the page already: find_trout.js live)
   }
   window.bigTrout = {about, warn: seasonWarn};
 })();
