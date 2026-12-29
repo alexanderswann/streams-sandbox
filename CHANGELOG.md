@@ -2,6 +2,16 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map*.html, results.js). Five-phase brief, phase 3: the results. Pictures: changelog/2026-12-28-list-1108.jpg, -list-375.jpg
+
+- 2026-12-28: a "Big browns" button leads the list, and the map opens on it where nothing was set: brown trout, public access, biggest first. A link with filters but no sort still opens on Best match, and what a visitor had set is kept. The address now always says its sort. No score or order changed
+- 2026-12-28: only Big browns, Filters, the trout and the drive stay over the list. Proven, Stocked, Hidden, the stream type, its colors and access are in Filters, each a chip while it is on. Hidden is a switch of its own and works with Big browns, in the order it had
+- 2026-12-28: a row is the name and score, then the drive, access and the water now, then a short reason from the data ("60°F in summer, dam-fed, limited by food."). "About" marks an estimate. The water now shows only where a gauge on that very stretch has answered
+- 2026-12-28: the bar under a score shows how sure it is: solid, lighter or outlined, with a word under it
+- 2026-12-28: a name that is in the list twice says its county or river. An unnamed creek is "Tributary of Bullpasture River"
+- 2026-12-28: pointing at a row lights its whole creek and its pin, and pointing at any part of the creek lights the row. "Fit results" shows the whole list on the map, which never moves by itself
+- 5 full rows fit at 1108x701 (6 where names are short) and 4 at 375x812, from 5 and 3
+
 Lexington only (docs/lexington_va/stream_map*.html, results.js; creek_reaches.js.gz built again and creek_lines.js.gz new, both by creek-reaches-build/build.js). Five-phase brief, phase 2: the map. Pictures: changelog/2026-12-28-map-far.jpg, -map-near.jpg, -map-explore.jpg, -map-375.jpg
 
 - 2026-12-28: two creeks of one name in one drainage light up apart. 134 names were like that: three Big Runs on the South Fork Shenandoah, 20 miles apart, and Rockbridge's South River with Augusta's. Pieces of a name more than 1.5 miles apart are now two creeks. The list, its counts and its order are the same

@@ -5214,8 +5214,13 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   // (Swim & Explore keeps its own beside it: explore.js)
   // (Access & land keeps its own layers; the list's filters are Fish's, so no order of tabs loses or swaps them)
   const stGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }, stPut = (k, s) => { try { localStorage.setItem(k, JSON.stringify(s)); } catch (e) { /* private browsing, full */ } };
-  const stRead = () => { const s = stGet(mapAct.key(ST_KEY)), f = mapAct.mode === "land" && stGet(ST_KEY); return f ? Object.assign({}, s, {h: mapAct.share(s ? s.h : String(f.h || "").split("&")[0], f.h)}) : s; };
+  // how Fish opens where nothing was set (Andrew, 2026-12-28): big browns on open water, each a tap to take off
+  const FIRST = "&trout=brown&open=1&sort=big";
+  // (what was kept before the address always said its sort, and was never changed from the old opening, opens so too)
+  const stNew = s => { if (s && typeof s.h === "string" && !/&sort=/.test(s.h) && s.h.split("&").filter(p => LIST.includes(partKey(p))).sort().join() === "open=1,trout=brown") s.h += "&sort=big"; return s; };
+  const stRead = () => { const s = stNew(stGet(mapAct.key(ST_KEY))), f = mapAct.mode === "land" && stNew(stGet(ST_KEY)); return f ? Object.assign({}, s, {h: mapAct.share(s ? s.h : String(f.h || "").split("&")[0], f.h)}) : s; };
   const stWrite = s => { stPut(mapAct.key(ST_KEY), s); if (mapAct.mode === "land") { const f = stGet(ST_KEY) || {}; stPut(ST_KEY, Object.assign(f, {h: mapAct.share(f.h || s.h.split("&")[0], s.h)})); } };
+  const LIST = ["fish", "sqmi", "cfs", "trout", "type", "sure", "open", "drive", "kind", "walk", "walkin", "county", "spot", "conf", "sort"];
   const splitHash = h => { const [view, ...ps] = String(h || "").replace(/^#/, "").split("&"); return {view, ps: ps.filter(Boolean)}; };
   const partKey = p => p.slice(0, Math.max(0, p.indexOf("=")));
   const partVal = p => { try { return decodeURIComponent(p.slice(p.indexOf("=") + 1).replace(/\+/g, " ")); } catch (e) { return ""; } };
@@ -5225,8 +5230,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     location.replace(location.pathname + location.search); }};
   (function restoreState() {
     const saved = stRead();
-    // the first visit: brown trout on open water, each a tap to take off
-    if (!saved && !location.hash && !mapAct.on) return setAddress("&trout=brown&open=1");
+    if (!saved && !location.hash && !mapAct.on) return setAddress(FIRST);
     if (!saved || typeof saved.h !== "string") return;
     const now = splitHash(location.hash), was = splitHash(saved.h);
     let view = now.view;
@@ -5236,7 +5240,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
   })();
   // what an address doesn't say, from what was there: a group of settings at a time
   function fillIn(now, was) {
-    const GROUPS = [["fish", "sqmi", "cfs", "trout", "type", "sure", "open", "drive", "kind", "walk", "walkin", "county", "spot", "conf"], ["sort"], ["like"], ["q", "sel"], ["mode"], ["when"], ["focus", "fork"]];
+    const GROUPS = [LIST, ["like"], ["q", "sel"], ["mode"], ["when"], ["focus", "fork"]];
     let ps = now.ps.filter(p => !["on", "off", "base"].includes(partKey(p)));
     GROUPS.forEach(ks => { if (!now.ps.some(p => ks.includes(partKey(p)))) ps = ps.concat(was.ps.filter(p => ks.includes(partKey(p)))); });
     // the kept Wild / Stocked / Best, unless the address says which (a "mode" or "fish" with no "score" means wild)
@@ -7312,7 +7316,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
     const shown = () => layerPart() + (window.streamFilter ? streamFilter.part() : "") +
       (window.streamSpecs ? streamSpecs.part() : "") + (window.streamSearch ? streamSearch.part() : "") +
       mapAct.part() + (mapAct.on ? "" : "&mode=" + {d: "drainage", o: "order", f: "fish", t: "type"}[mode] + (calH !== null ? "&when=" + calH : "")) +
-      (focus ? "&focus=" + layerLink.enc(focus) + (fork ? "&fork=" + layerLink.enc(fork) : "") : "") + (!mapAct.on && mapUI.state.sort !== "best" ? "&sort=" + mapUI.state.sort : "") + (window.mapShell && mapShell.at ? mapShell.at() : "");
+      (focus ? "&focus=" + layerLink.enc(focus) + (fork ? "&fork=" + layerLink.enc(fork) : "") : "") + (mapAct.on ? "" : "&sort=" + mapUI.state.sort) + (window.mapShell && mapShell.at ? mapShell.at() : "");
     const viewNow = () => { const c = map.getCenter();
       return `${c.lat.toFixed(5)},${c.lng.toFixed(5)},${+(map.getZoom() + 1).toFixed(2)}`; };
     let saveT = 0;
@@ -7326,7 +7330,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
         keepNow();
       },
       enter(same, link) {
-        const h = link || "#" + ((stRead() || {}).h || "");
+        const h = link || "#" + ((stRead() || {}).h || (mapAct.on ? "" : FIRST));
         layersFrom(h, link);
         same = same && !link;
         if (same) { restyle(); sync(); return; }
@@ -7334,7 +7338,7 @@ StreamsLoad(["map3d_core.js"], mapBoot.run = function () {     // lib/streams/lo
         mode = {order: "o", type: "t", drainage: "d"}[ps.mode] || "f"; calH = /^\d+$/.test(ps.when || "") && +ps.when < 24 ? +ps.when : null;
         focus = D.drains.some(d => d.name === ps.focus && d.b) ? ps.focus : null; fork = focus && ps.fork || null;
         if (window.streamSpecs) { const l = streamSpecs.parse(h); l ? streamSpecs.start(l.ref, l.use, l.wide) : streamSpecs.clear(); }
-        if (link && !mapAct.on) mapUI.setState({sort: ["big", "close", "today"].includes(ps.sort) ? ps.sort : "best"});
+        if (!mapAct.on) mapUI.setState({sort: ["big", "close", "today"].includes(ps.sort) ? ps.sort : "best"});
         if (window.streamFilter) streamFilter.update(streamFilter.parse(h));
         restyle(); sync();
       }};
