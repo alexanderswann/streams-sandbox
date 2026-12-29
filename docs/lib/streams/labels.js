@@ -36,7 +36,7 @@
     return o;
   }
   const names = s => { const l = [...s].map(k => N[k]); return l.length > 1 ? l.slice(0, -1).join(", ") + " and " + l[l.length - 1] : l[0] || ""; };
-  const words = (kind, s) => s === "?" ? "Stocked trout, no recent stocking found" : s ? `${kind} ${names(s)} trout` : kind === "Wild" ? "Wild trout, species not confirmed" : "Stocked trout, species not listed";
+  const words = (kind, s) => s === "?" ? "On the state trout plan, no recent stocking found" : s ? `${kind} ${names(s)} trout` : kind === "Wild" ? "Wild trout, species not confirmed" : "Stocked trout, species not listed";
   if (typeof document === "undefined") { module.exports = {find, words, N}; return; }
 
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -68,7 +68,7 @@
   const css = document.createElement("style");
   css.textContent = ".tl p{margin:4px 0}.tl ul{margin:0 0 6px;padding-left:20px}.shell .sh-scs .sh-sc{height:auto;min-height:60px;padding:7px 12px}.sh-sc>span{white-space:normal;overflow-wrap:anywhere}";
   document.head.appendChild(css);
-  window.troutLabel = {load, wild, stocked, best, box, find, has: (k, id, c) => of(k, id).includes(c), // the same test on the map's own reaches: the reach's letter, by its number, is one of the sets with that species
+  window.troutLabel = {load, wild, stocked, past: id => of("s", id) === "?", best, box, find, has: (k, id, c) => of(k, id).includes(c), // the same test on the map's own reaches: the reach's letter, by its number, is one of the sets with that species
     expr: (k, c) => ["in", creek.letterAt(L[k]), ["literal", L.sets.map((t, i) => t.includes(c) ? String.fromCharCode(48 + i) : "").filter(Boolean)]], ready: () => !!L};
   load().catch(() => {});
 })();

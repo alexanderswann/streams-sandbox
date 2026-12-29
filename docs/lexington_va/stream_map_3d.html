@@ -2776,12 +2776,13 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const panel = $("#layers");
     only("layers");
     if (popped && narrow()) { popped.remove(); before = null; }
-    panel.classList.toggle("only-f", part === "f"); panel.classList.toggle("only-c", part === "c"); $(".ph b", panel).textContent = part === "f" ? "More filters" : part === "c" ? "Creek colors" : "Layers";
+    panel.classList.toggle("only-f", part === "f"); panel.classList.toggle("only-c", part === "c"); $(".ph b", panel).textContent = part === "f" ? "Filters" : part === "c" ? "Creek colors" : "Layers";
     onNow(); $(".pb", panel).scrollTop = 0;
     if (!layersOpen()) $(".tg", panel).click();
     panelSync();
   }
   const openFilters = () => openPanel("f");
+  const unfold = d => { for (let e = d; e; e = e.parentElement) if (e.tagName === "DETAILS") e.open = true; };      // a part and those around it
 
   // ---- the tabs: Map (the sheet folded), Find (the ranked list) and Saved. find_trout.js adds the Log tab ----
   function tabs() {
@@ -2935,15 +2936,17 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     if (where) hx.appendChild(where);
     if (window.creek && info.fid != null && !mapAct.on) {      // its type, in color and words; a tap opens the evidence
       const b = make("button", "ty-b"); b.type = "button"; b.hidden = true; name ? name.after(b) : hx.prepend(b);
-      const say = () => { const t = creek.badge(+info.fid); b.innerHTML = `${creek.icon(t.k)}${t.name}${t.conf ? " · " + t.conf : ""}`; b.style.setProperty("--c", t.color); b.classList.toggle("low", t.low); b.hidden = false; b.setAttribute("aria-label", b.textContent + ". Show the evidence"); };
+      const say = () => { const t = creek.badge(+info.fid); b.innerHTML = `${creek.icon(t.k)}${t.name}${t.conf ? " · Stream type: " + t.conf : ""}`; b.style.setProperty("--c", t.color); b.classList.toggle("low", t.low); b.hidden = false; b.setAttribute("aria-label", b.textContent + ". Show the evidence"); };
       creek.ready() ? say() : creek.load().then(say, () => {});
-      b.addEventListener("click", () => { const d = $(".cr-t details", pp); if (!d) return; d.open = true; $("summary", d).focus({preventScroll: true}); d.scrollIntoView({block: "start", behavior: "smooth"}); });
+      b.addEventListener("click", () => { const d = $(".cr-t details", pp); if (!d) return; unfold(d); $("summary", d).focus({preventScroll: true}); d.scrollIntoView({block: "start", behavior: "smooth"}); });
     }
     if (rank) hx.appendChild(make("div", "sh-rank", "Wild score: " + esc(rank.replace(/reaches here$/, "creeks on this map"))));
     const TL = window.troutLabel && info.fid != null ? troutLabel : null, wN = TL ? TL.wild(+info.fid) : "Wild trout", sN = ss !== null && TL ? TL.stocked(+info.fid) : "Stocked trout";
     const scs = make("div", "sh-scs", badge("s", sN, ss, noSS, false));
-    const parts = [hd, wildSp.rows(p), scs];
-    if (TL && !TL.ready()) TL.load().then(() => { [["s", ss !== null ? TL.stocked(+info.fid) : "Stocked trout"]].forEach(([k, t]) => {
+    const past = make("p", "dm sh-past"), pastSay = () => { past.hidden = !(ss > 0 && TL && TL.ready() && TL.past(+info.fid)); past.textContent = past.hidden ? "" : `The ${ss} rates the water for stocked trout: temperature, season, size, wading and flow. It doesn't show that any were stocked.`; };
+    pastSay();
+    const parts = [hd, wildSp.rows(p), scs, past];
+    if (TL && !TL.ready()) TL.load().then(() => { pastSay(); [["s", ss !== null ? TL.stocked(+info.fid) : "Stocked trout"]].forEach(([k, t]) => {
       const b = $(`.sh-sc[data-s="${k}"]`, scs), n = b && $("span", b).firstChild; if (n) { b.setAttribute("aria-label", b.getAttribute("aria-label").replace(/^[^:]*/, t)); n.nodeValue = t; } }); }, () => {});
     // how it is now: the calendar's line for this half-month
     const calr = $("tr.calr", tbl), cald = calr && $(".cald", calr);
@@ -3009,7 +3012,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     [["s", stock]].forEach(([k, d]) => {
       const b = $(`.sh-sc[data-s=${k}]`, scs);
       if (!d) { b.disabled = true; b.setAttribute("aria-label", b.getAttribute("aria-label").replace(/\. Show why$/, "")); return; }
-      b.addEventListener("click", () => { d.open = true; d.scrollIntoView({block: "start", behavior: "smooth"}); });
+      b.addEventListener("click", () => { unfold(d); d.scrollIntoView({block: "start", behavior: "smooth"}); });
     });
     if (fsr) fsr.remove();
     if (ssr) ssr.remove();
@@ -3026,17 +3029,21 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const facts = make("dl", "sh-facts"), say = make("p", "sh-say"), law = make("div", "sh-warn"), now0 = mapAct.on ? flowNow(p.g) : make("div", "ft-now", p.g ? `<div class="glc" data-gauge-now="${esc(p.g)}"></div>` : ``);
     fill(trout, ...$$(".sw-r", pp).filter((e, i) => !(p.w[i][1] > 0)), ...(ss > 0 ? [] : [scs]), ...$$(".sw-w,.sw-x", pp));
     const why1 = make("section", "sh-why", "<h3>Why it ranks</h3>"), badge1 = $(".ty-b", hd), rk = $(".sh-rank", hd);
-    why1.append(...[badge1, ...kid(".sw"), ...kid(".sw-0"), ...kid(".sh-scs"), rk].filter(Boolean));
+    why1.append(...[badge1, ...kid(".sw"), ...kid(".sw-0"), ...kid(".sh-scs"), past, rk].filter(Boolean));
     const day = goodToday.box(p);
     const best1 = by(3) || sec("Best time", "", [make("tr")]), there = by(4) || sec("Getting there", "", [make("tr")]);
     fill(best1, ...kid(".sh-now")); fill(there, ...kid(".sh-trip"));
     const more = make("details", "sh-sec", "<summary>Share, profile and more<span class=\"v\"></span></summary><div></div>"); fill(more, acts);
     const tail = [by(0), there, by(1), by(2), best1, by(5), trout, ...kid(".cr-t"), ...kid(".cr-h"), ...secs.slice(7)].filter(Boolean);
+    const rest1 = make("details", "sh-sec sh-det", "<summary>Details<span class=\"v\">scores, season, type, history</span></summary><div></div>");
     if (mapAct.on) {      // Swim & Explore: falls and pools, the flow, access; everything about trout in one row
       const fold = make("details", "sh-sec ex-t", `<summary>Trout details<span class="v">scores, type, history</span></summary><div></div>`), spots = nearFalls(info.lngLat, p.n);
       fill(fold, why1, by(1) || "", by(2) || "", best1, trout, ...kid(".cr-t"), ...kid(".cr-h"));
       pp.prepend(...[hd, say, way, spots, now0, law, ...kid(".sh-warn"), ...kid(".cr-a"), by(0), there, by(5), fold, ...secs.slice(7), more].filter(Boolean));
-    } else pp.prepend(hd, say, day, law, facts, way, now0, ...kid(".sh-warn"), why1, ...kid(".cr-a"), ...tail, more);
+    } else {      // the verdict and the warnings, the facts, why it ranks, access and parking; everything else under Details
+      rest1.lastChild.append(...tail.filter(d => d !== there), more);
+      pp.prepend(hd, say, day, law, facts, way, now0, ...kid(".sh-warn"), why1, ...kid(".cr-a"), there, rest1);
+    }
     // Directions only where someone may fish: to the parking checked by hand, else to the mapped trailhead. Private or unknown
     // water gets none; where the walk in or the banks need a yes first, they wait inside the access, under its warning
     const settle = () => {
@@ -3081,7 +3088,8 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       const h = !mapAct.on && el.isConnected && fishList.find(+info.fid); if (!h || $(".ft-c", pp)) return;
       const [now, spot] = h.f ? findTrout.spot(h.f, {shut: () => popped && shutCard(popped), tell: day.tell}) : [], big = h.b && bigTrout.about(h.b, mapUI.state.sort === "big", h.f, h.f && h.f.g || goodToday.site(p), day.tell);
       if (now) now0.replaceWith(now);
-      why1.after(...(mapUI.state.sort === "big" ? [big, spot] : [spot, big]).filter(Boolean));
+      if (spot) there.before(spot);
+      if (big) mapUI.state.sort === "big" ? why1.after(big) : rest1.lastChild.prepend(big);
     };
     findTrout.forget(); checked();
     document.addEventListener("results-data", () => { checked(); settle(); }, {once: true});
@@ -4185,7 +4193,7 @@ window.streamFilter = (function () {
                          st.cf ? {t: CFN[st.cf][0].toUpperCase() + CFN[st.cf].slice(1), off: {cf: ""}} : null,
                          st.pa ? {t: "Public access", off: {pa: 0}} : null, st.dr ? {t: `${st.dr} min drive or less`, off: {dr: 0}} : null,
                          st.kind ? {t: KINDN[st.kind], off: {kind: ""}} : null, st.wk ? {t: `${st.wk} min walk or less`, off: {wk: 0}} : null, st.co ? {t: st.co, off: {co: ""}} : null,
-                         st.bt ? {t: `${SPOTN[st.bt]} spots`, off: {bt: ""}} : null, st.bc ? {t: `${st.bc} confidence`, off: {bc: ""}} : null].filter(Boolean),
+                         st.bt ? {t: `${SPOTN[st.bt]} spots`, off: {bt: ""}} : null, st.bc ? {t: `Big trout: ${st.bc.toLowerCase()} confidence`, off: {bc: ""}} : null].filter(Boolean),
           listed: LISTED, stock: ssFor,
           // f() with other filters in place, for a count: nothing is shown or kept
           trial: (change, f) => { const was = Object.assign({}, st); Object.assign(st, change); try { return f(); } finally { Object.assign(st, was); } },

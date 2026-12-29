@@ -126,29 +126,31 @@
   const three = s => s.sp in FISH ? s.sp : "";
   function heading(n, s) {
     const f = three(s), big = sort === "big", c = n === 1 ? "creek" : "creeks";
-    if (sort === "today") return `${rows.some(x => x.a.k === "good") ? "Water now at" : "Nothing rates good right now:"} ${n} ${f ? f + " trout " : ""}${c} with a live gauge${s.dr ? `, within ${mins(s.dr)}` : ""}${s.pa ? ", with public access" : ""}${area ? ", in this area" : ""}`;      // never "creeks for wild trout": some are not for today
+    if (sort === "today") return [`${rows.some(x => x.a.k === "good") ? "Water now at" : "Nothing rates good right now:"} ${n} ${f ? f + " trout " : ""}${c} with a live gauge`, `${s.dr ? `, within ${mins(s.dr)}` : ""}${s.pa ? ", with public access" : ""}${area ? ", in this area" : ""}`];      // never "creeks for wild trout": some are not for today
     const what = s.kind === "hidden" ? `quiet ${n === 1 ? "spot" : "spots"} for ${big ? "a big " + (f || "trout") : `wild ${f ? f + " " : ""}trout`}` : big ? `${c} that could hold a big ${f || "brown or rainbow"}`
       : s.kind === "stocked" || s.score === "s" ? `${c} stocked with ${f ? f + " " : ""}trout` : s.kind === "proven" || s.cf === "c" ? `${c} with confirmed wild ${f ? f + " " : ""}trout`
       : s.score === "b" && !s.kind ? `${c} for ${f ? f + " " : ""}trout, wild or stocked` : `${c} for wild ${f ? f + " " : ""}trout`;
-    return `${n.toLocaleString("en-US")} ${what}${s.ty ? `, ${creek.name(s.ty).toLowerCase()}` : ""}${s.dr ? `, within ${mins(s.dr)}` : ""}${s.pa ? ", with public access" : ""}${area ? ", in this area" : ""}`;
+    return [`${n.toLocaleString("en-US")} ${what}`, `${s.ty ? `, ${creek.name(s.ty).toLowerCase()}` : ""}${s.dr ? `, within ${mins(s.dr)}` : ""}${s.pa ? ", with public access" : ""}${area ? ", in this area" : ""}`];      // the second half is said by the filters and chips too
   }
+  const scoreShort = s => sort === "today" ? "By the water now, not by score. Check access first." : sort === "big" ? "Could hold one, not proof. Check access first." : `Score: ${s.kind === "stocked" || s.score === "s" ? "stocked trout" : s.score === "b" && !s.kind ? "best of wild and stocked" : `wild ${three(s) || "trout"}`}. Check access first.`;
   const scoreName = s => { const f = three(s); return sort === "big" ? `the Big Trout score for ${f ? f + "s" : "browns or rainbows"}. It marks water that could hold one, not proof`
     : s.kind === "stocked" || s.score === "s" ? "the stocked trout score. It says nothing about wild trout" : s.score === "b" && !s.kind ? "the higher of wild and stocked, named on each row" : f ? `the wild ${f} score` : "the highest wild score: brook, brown or rainbow"; };
   const warm = c => { const d = new Date(), T = c.f && c.f.T; return !!T && T[d.getMonth() * 2 + (d.getDate() > 15 ? 1 : 0)] >= 68; };
   const fishy = () => document.body.dataset.act === "fish";      // Access & land keeps its own look
+  const unstocked = id => !!window.troutLabel && troutLabel.ready() && troutLabel.past(id);      // on the state's plan, but in no stocking record here
   const plain = (x, s) => fishy() && sort !== "today" && x.w === "w" && x.l === "c" && s.kind !== "hidden" && !warm(x.c);      // a red pin and nothing to add
   function reason(x, s) {
     const f = three(s) || wildSp.NAME[wildSp.best(x.c.p)] || "", fs = f ? f + "s" : "trout";
     if (sort === "today") return `${x.a.t}${x.a.tag ? ". " + x.a.tag : ""}: ${x.a.read || "no reading"}`;
     if (warm(x.c)) return "Likely 68°F or warmer now: don't fish it";
     if (s.kind === "hidden") return `Hidden ${x.h} of 100, ${mins(Math.max(1, x.walk))} walk`;
-    if (x.w === "g") return `${SPOT[x.c.b.t]} spot, ${x.c.b.c.toLowerCase()} confidence`;
-    if (x.w === "s") return x.c.p.dh ? "Stocked, delayed harvest" : "Stocked by the state";
+    if (x.w === "g") return `${SPOT[x.c.b.t]} spot. Big trout: ${x.c.b.c.toLowerCase()} confidence`;
+    if (x.w === "s") return unstocked(x.c.id) ? troutLabel.stocked(x.c.id) : x.c.p.dh ? "Stocked, delayed harvest" : "Stocked by the state";
     return {c: `Wild ${fs} confirmed`, m: `Wild ${fs} mixed, origin unknown`, l: `Wild ${fs} likely, not confirmed`, p: `Wild ${fs} possible, not confirmed`}[x.l];
   }
 
   // ---- the page's side
-  let O = null, M = null, box = null, bar = null, E = null, I = null, all = [], full = false, sort = "best", area = null, count = MORE, rows = [], memo = "", pins = [], lit = null, failed = false, moved = false;
+  let O = null, M = null, box = null, bar = null, less = null, E = null, I = null, all = [], full = false, sort = "best", area = null, count = MORE, rows = [], memo = "", pins = [], lit = null, failed = false, moved = false;
   const F = () => window.streamFilter, T = () => window.findTrout, st = () => F().state();
   const tools = () => ({pass: p => F().pass(p, true), stock: F().stock, hidden: T().hidden, penalty: T().penalty, today: (g, c) => goodToday.row(g, c.say().warn, T().nest(c.f, c.p))});
   // (the Big Trout score has no label of its own: the fish chosen picks the score there, and hides nothing)
@@ -204,13 +206,16 @@
   }
   const pinOf = (x, s) => !OPEN.has(x.c.a) ? "rk-any shut" : x.w === "s" ? "rk-blue" : s.kind === "hidden" ? "rk-gold" : x.w === "w" && x.l === "c" ? "rk-red" : "rk-any";
   const name = x => x.k.i < 0 ? x.k.n : riverSection.name(x.c.id, x.k.n);
-  // with nothing left, the one filter that gives the most back when it goes
+  // with nothing left: each filter that alone gives creeks back when it goes, most first; if none does, the fewest that do together
+  const taken = (l, f) => { const a0 = area, s0 = sort; if (l.some(x => x.area)) area = null; if (l.some(x => x.sort)) sort = "best"; try { return F().trial(Object.assign({}, ...l.map(x => x.off)), f); } finally { area = a0; sort = s0; } };
   function loosen() {
-    return [...F().active().map(a => ({t: `Take off ${a.t}`, off: a.off})), ...(area ? [{t: "Search the whole map", area: 1}] : [])].map(a => {
-      const was = area; if (a.area) area = null;
-      try { return {...a, n: F().trial(a.off || {}, () => listed()).length}; } finally { area = was; }
-    }).filter(a => a.n).sort((a, b) => b.n - a.n)[0];
+    const all = [...F().active().map(a => "sp" in a.off && three(st()) ? {t: `the ${three(st())} trout choice`, off: a.off, fish: 1} : {t: a.t, off: a.off}), ...(area ? [{t: "this area", area: 1}] : []), ...(sort === "big" || sort === "today" ? [{t: `the ${sort === "big" ? "Biggest" : "Conditions today"} sort`, sort: 1}] : [])];
+    const sets = (k, from = 0) => k ? all.slice(from).flatMap((x, i) => sets(k - 1, from + i + 1).map(l => [x, ...l])) : [[]];
+    for (let k = 1; k <= all.length; k++) { const l = sets(k).map(l => ({l, n: taken(l, () => listed()).length})).filter(a => a.n).sort((a, b) => a.l.some(x => x.fish) - b.l.some(x => x.fish) || b.n - a.n); if (l.length) return l.slice(0, k > 1 ? 2 : 5); }
+    return [];
   }
+  const andWords = l => l.length > 1 ? l.slice(0, -1).join(", ") + " and " + l[l.length - 1] : l[0];
+  const chips = () => F().active().filter(a => !("sp" in a.off && three(st())));
   const group = x => goodToday.GROUP[x.a.k];
   function draw() {
     if (!box) return;
@@ -218,14 +223,16 @@
     if (!all.length) { box.innerHTML = `<div class="rk-hd" role="status">Loading the creeks…</div>`; return; }
     if (mapAct.on) { pin([]); return; }
     if (!full && (sort === "big" || F().listed())) { box.innerHTML = `<div class="rk-hd" role="status">Loading the checked spots…</div>`; pin([]); return; }
-    const s = st(), xs = shown(), n = rows.length, no = T().no().length, f = three(s), bigs = f === "rainbow" ? "rainbows" : f === "brown" ? "browns" : "trout", w = sort === "big" && window.bigTrout ? bigTrout.warn() : "", l = n ? null : loosen();
+    const s = st(), xs = shown(), n = rows.length, no = T().no().length, f = three(s), bigs = f === "rainbow" ? "rainbows" : f === "brown" ? "browns" : "trout", w = sort === "big" && window.bigTrout ? bigTrout.warn() : "", l = n ? null : loosen(), cs = chips(), W1 = /^(Brown|Rainbow) trout nest/.exec(w);
     const at = document.activeElement && document.activeElement.id === "rk-sort";
-    box.innerHTML = `<div class="rk-hd"><div class="rk-h"><h2 role="status">${esc(n ? heading(n, s) : "No creek fits every filter")}</h2>${F().active().length ? `<button type="button" class="rk-t" data-do="clear">Clear all</button>` : ""}</div>` +
+    box.innerHTML = `<div class="rk-hd"><div class="rk-h"><h2 role="status">${n ? heading(n, s).map(esc).join(`<span class="rk-x">`) + "</span>" : "No creek fits every filter"}</h2></div>` +
+      (cs.length ? `<div class="rk-cs" role="group" aria-label="Filters that are on">${cs.map((a, i) => `<button type="button" data-do="off" data-i="${i}" aria-label="Remove ${esc(a.t)}">${esc(a.t)} <span aria-hidden="true">×</span></button>`).join("")}<button type="button" class="rk-t" data-do="clear">Clear all</button></div>` : "") +
       `<div class="rk-so"><label for="rk-sort">Sort</label><select id="rk-sort">${[["best", "Best match"], ["big", `Biggest ${bigs}`], ["close", "Closest"], ["today", "Conditions today"]].map(([k, t]) => `<option value="${k}"${k === sort ? " selected" : ""}>${t}</option>`).join("")}</select>` +
       (sort === "big" ? `<button type="button" class="rk-t" data-do="best">Turn off</button>` : "") + (area ? `<button type="button" class="rk-t" data-do="whole">Whole map</button>` : "") + `<button type="button" class="rk-t" data-do="here"${moved ? "" : " hidden"}>Search this area</button></div>` +
-      (n ? `<p>${xs.some(x => plain(x, s)) ? `Red pin: wild ${f ? f + "s" : "trout"} confirmed. ` : ""}Score: ${esc(scoreName(s))}. ${s.kind === "hidden" && sort !== "close" && sort !== "today" ? "Order: hidden score × this score. " : ""}Check access before you go.</p>` : "") + (sort === "today" ? `<p>By the flow and water temperature now, not by score. Only creeks with their own live gauge are listed. For every other creek, today is unknown.</p>` : "") + (w ? `<p class="rk-w">${esc(w)}</p>` : "") +
+      (n ? `<details class="rk-p"><summary>${esc(scoreShort(s))}</summary><p>${xs.some(x => plain(x, s)) ? `Red pin: wild ${f ? f + "s" : "trout"} confirmed. ` : ""}Score: ${esc(scoreName(s))}. ${s.kind === "hidden" && sort !== "close" && sort !== "today" ? "Order: hidden score × this score. " : ""}Check access before you go.</p>${sort === "today" ? `<p>By the flow and water temperature now, not by score. Only creeks with their own live gauge are listed. For every other creek, today is unknown.</p>` : ""}</details>` : "") +
+      (W1 ? `<details class="rk-p rk-w"><summary>${W1[1]}s may be nesting. Stay off pale gravel.</summary><p>${esc(w)}</p></details>` : w ? `<p class="rk-w">${esc(w)}</p>` : "") +
       (no ? `<p>Changed by ${no} “Not for me” ${no === 1 ? "answer" : "answers"}. <button type="button" class="rk-t" data-do="yes">Clear</button></p>` : "") + `</div>` +
-      (n ? xs.map((x, i) => (sort === "today" && (!i || group(x) !== group(xs[i - 1])) ? `<h3 class="rk-g">${group(x)}</h3>` : "") + row(x, i, s)).join("") : `<div class="rk-none">${l ? `<button type="button" class="sh-chip on" data-do="loosen">${esc(l.t)}: ${l.n.toLocaleString("en-US")} ${l.n === 1 ? "creek" : "creeks"}</button>` : sort === "big" && f === "brook" ? "The Big Trout score covers browns and rainbows only." : "No one filter opens it up. Clear a few."}</div>`) +
+      (n ? xs.map((x, i) => (sort === "today" && (!i || group(x) !== group(xs[i - 1])) ? `<h3 class="rk-g">${group(x)}</h3>` : "") + row(x, i, s)).join("") : `<div class="rk-none">${l.length ? `<p>${l[0].l.length > 1 ? "No single filter opens it up. Remove these together:" : "Remove one to see creeks:"}</p>${l.map((a, i) => `<button type="button" class="sh-chip on" data-do="loosen" data-i="${i}">Remove ${esc(andWords(a.l.map(x => x.t)))}: ${a.n.toLocaleString("en-US")} ${a.n === 1 ? "creek" : "creeks"}</button>`).join("")}` : "Nothing to show here."}</div>`) +
       (n > xs.length ? `<button type="button" class="sh-chip rk-more" data-do="more">Show ${Math.min(MORE, n - xs.length)} more</button>` : "");
     box._l = l;
     if (at) document.getElementById("rk-sort").focus({preventScroll: true});
@@ -237,7 +244,7 @@
   const who = (id, p) => { const c = fishList.find(id); return c ? c.say() : answer(id, p.pa, null, null, window.CREEK_FACTS); };
   function verdict(id, p) {
     const f = three(st()) || wildSp.NAME[wildSp.best(p)], l = three(st()) ? (p.w3 || "nnn")[FISH[f]] : p.wl, d = p.dm ?? (all.length && I[id] ? I[id].properties.dm : null);
-    const a = who(id, p), fish = [(WILD[l] || (f => `Not enough data on wild ${f}`))(f ? f + "s" : "trout"), p.ss > 0 && "Stocked"];
+    const a = who(id, p), fish = [(WILD[l] || (f => `Not enough data on wild ${f}`))(f ? f + "s" : "trout"), p.ss > 0 && (unstocked(id) ? "No recent stocking found" : "Stocked")];
     if (fishy()) return [...fish, a.warn && a.label].filter(Boolean).join(". ") + ".";      // (the score, the drive and the access stand under it: facts)
     return [...(mapAct.on ? [] : fish), a.a === "public" && !a.warn ? "Public access" : a.label, d == null ? "Drive unknown" : `${mins(d)} drive`].filter(Boolean).join(". ") + ".";
   }
@@ -247,7 +254,7 @@
     const B = bigNow(), v = B ? B.m.get(id) ?? "Not rated" : x ? x.v : "cmlp".includes(l) ? Math.round((f ? p["s" + "BNR"[FISH[f]]] : p.fs) || 0) : 0, w = B ? "g" : x ? x.w : "w", a = who(id, p);
     return {n: i >= 0 && i < count ? i + 1 : 0, pin: x ? pinOf(x, s) : "", list: [[v || "None", w === "g" ? "Big trout score" : w === "s" ? "Stocked score" : `Wild ${f || "trout"} score`], [d == null ? "Unknown" : mins(d), "Drive"], [a.a === "unknown" ? "Unknown" : a.short, "Access" + (a.more ? ", " + a.more : "")]]};
   }
-  const row = (x, i, s) => `<button type="button" class="rk-r" data-i="${i}" data-id="${x.c.id}"><span class="rk-pin ${pinOf(x, s)}">${i + 1}</span><span><b>${esc(name(x))}</b>` +
+  const row = (x, i, s) => `<button type="button" class="rk-r" data-i="${i}" data-id="${x.c.id}"><span class="rk-pin ${pinOf(x, s)}">${i + 1}</span><span><b${/^Unnamed/.test(name(x)) ? ` class="un"` : ""}>${esc(name(x))}</b>` +
     `<small>${x.d < 999 ? mins(x.d) : "Drive unknown"} · <span class="${OPEN.has(x.c.a) ? "" : "rk-no"}">${esc(x.c.say().label)}</span>${typeTag(x.c.id)}</small>${plain(x, s) ? "" : `<small${sort === "today" ? ` style="white-space:normal;display:block"` : ""}>${esc(reason(x, s))}</small>`}</span>` +
     `<span class="rk-s" style="border-color:${O.col(x.v)}" aria-label="Score ${x.v} of 100">${x.v}</span></button>`;
 
@@ -321,49 +328,42 @@
   const DRIVES = [30, 45, 60, 90, 120];
   const ROWS = {fish: [["brown", "Brown"], ["brook", "Brook"], ["rainbow", "Rainbow"]], type: [["", "All"], ["proven", "Proven", "rk-red"], ["stocked", "Stocked", "rk-blue"], ["hidden", "Hidden", "rk-gold"]],
     stream: [["", "All"], ["S", "Spring", "", "Spring creek"], ["L", "Limestone"], ["F", "Freestone"], ["T", "Tailwater"]]}, LABEL = {fish: "Trout", type: "Creeks", stream: "Stream type"};
-  const LAYERS = [["land", "Public land"], ["poi-pk", "Parking"], ["falls", "Waterfalls"]], KEY = {fish: "sp", type: "kind", stream: "ty"};
-  const colored = () => (document.querySelector("#modes button.on") || {dataset: {}}).dataset.m === "t", box4 = k => document.querySelector(`#layers input[data-o="${k}"]`);
+  const KEY = {fish: "sp", type: "kind", stream: "ty"};
+  const colored = () => (document.querySelector("#modes button.on") || {dataset: {}}).dataset.m === "t";
   const press = (b, on) => { if (b.getAttribute("aria-pressed") !== String(on)) b.setAttribute("aria-pressed", on); };
   const sync = () => {
     if (!bar) return;
-    const s = st(), more = F().active().filter(a => !["ty", "kind", "dr", "pa"].some(k => k in a.off) && !("sp" in a.off && three(s))).length, dr = bar.querySelector("select");
-    bar.querySelectorAll("[data-k]").forEach(b => press(b, (s[KEY[b.dataset.k]] || "") === b.dataset.v));
-    press(bar.querySelector("[data-do=access]"), !!s.pa); press(bar.querySelector("[data-do=color]"), colored());
+    const s = st(), more = F().active().filter(a => !["ty", "dr"].some(k => k in a.off) && !("sp" in a.off && three(s))).length, dr = bar.querySelector("select"), m = bar.querySelector("[data-do=more]");
+    const each = (q, f) => [bar, less].forEach(e => e && e.querySelectorAll(q).forEach(f));
+    each("[data-k]", b => press(b, (s[KEY[b.dataset.k]] || "") === b.dataset.v)); each("[data-do=access]", b => press(b, !!s.pa)); press(bar.querySelector("[data-do=color]"), colored());
     dr.value = s.dr || 0; dr.classList.toggle("on", !!s.dr);
-    bar.querySelector("[data-do=more]").textContent = "More filters" + (more ? ` (${more})` : ""); bar.querySelector("[data-do=more]").classList.toggle("on", !!more);
-    layers();
+    m.textContent = "Filters" + (more ? ` (${more})` : ""); m.classList.toggle("on", !!more);
   };
-  // Show on map: the Layers panel's own switches. A layer the mode turned on can wait for a closer zoom (explore.js): it says so
-  const layers = () => bar && LAYERS.forEach(([k, t]) => {
-    const b = bar.querySelector(`[data-l="${k}"]`), c = box4(k), l = k === "poi-pk" && M.getLayer("poi-parking"); b.hidden = !c; if (!c) return;
-    const say = t + (c.checked && l && M.getZoom() < l.minzoom ? " (zoom in)" : ""); press(b, c.checked); if (b.textContent !== say) b.textContent = say;
-  });
+  const rowOf = k => `<div class="fb-r${k === "fish" ? "" : " fb-j"} fb-${k}" role="group" aria-label="${LABEL[k]}">${ROWS[k].map(([v, t, dot, say]) => `<button type="button" data-k="${k}" data-v="${v}"${say ? ` aria-label="${say}" title="${say}"` : ""}>` +
+    (dot ? `<i class="${dot}"></i>` : k === "stream" && v ? creek.icon(v) : "") + `${t}</button>`).join("")}</div>`;
+  function tap(e) {
+    const b = e.target.closest("button"); if (!b) return;
+    const {k, v} = b.dataset, act = b.dataset.do;
+    if (k) mapUI.setState({[k]: b.getAttribute("aria-pressed") === "true" ? "" : v});
+    else if (act === "access") mapUI.setState({access: st().pa ? "" : "public"});
+    else if (act === "color") { document.querySelector(`#modes [data-m=${colored() ? "f" : "t"}]`).click(); sync(); }
+    else if (act === "more") O.openFilters();
+  }
   function mountBar() {
-    bar = document.createElement("div"); bar.id = "fb"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Filters and map layers");
-    const row = k => `<div class="fb-r${k === "fish" ? "" : " fb-j"} fb-${k}" role="group" aria-label="${LABEL[k]}">${ROWS[k].map(([v, t, dot, say]) => `<button type="button" data-k="${k}" data-v="${v}"${say ? ` aria-label="${say}" title="${say}"` : ""}>` +
-      (dot ? `<i class="${dot}"></i>` : k === "stream" && v ? creek.icon(v) : "") + `${t}</button>`).join("")}</div>`;
-    bar.innerHTML = row("fish") + row("type") +
-      `<div class="fb-s">${row("stream")}<button type="button" class="fb-col" data-do="color" aria-label="Color creeks by stream type" title="Color creeks by stream type">${["S", "L", "F", "T"].map(v => `<i style="background:${creek.TYPES.find(x => x[0] === v)[2]}"></i>`).join("")}</button></div>` +
-      `<div class="fb-r fb-a"><button type="button" data-do="access" title="Lists only creeks with some public access">Public access</button><select aria-label="Longest drive from Lexington"><option value="0">Any drive</option>${DRIVES.map(m => `<option value="${m}">${mins(m)} or less</option>`).join("")}</select><button type="button" data-do="more">More filters</button></div>` +
-      `<div class="fb-m"><span id="fb-ml">Show on map</span><div class="fb-r" role="group" aria-labelledby="fb-ml">${LAYERS.map(([k, t]) => `<button type="button" data-l="${k}">${t}</button>`).join("")}</div></div>`;
+    bar = document.createElement("div"); bar.id = "fb"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Filters");
+    bar.innerHTML = rowOf("fish") +
+      `<div class="fb-s">${rowOf("stream")}<button type="button" class="fb-col" data-do="color" aria-label="Color creeks by stream type" title="Color creeks by stream type">${["S", "L", "F", "T"].map(v => `<i style="background:${creek.TYPES.find(x => x[0] === v)[2]}"></i>`).join("")}</button></div>` +
+      `<div class="fb-r fb-a"><select aria-label="Longest drive from Lexington"><option value="0">Any drive</option>${DRIVES.map(m => `<option value="${m}">${mins(m)} or less</option>`).join("")}</select><button type="button" data-do="more">Filters</button></div>`;
     bar.addEventListener("change", e => { if (e.target.matches("select")) mapUI.setState({drive: e.target.value}); });
-    bar.addEventListener("click", e => {
-      const b = e.target.closest("button"); if (!b) return;
-      const {k, v, l} = b.dataset, act = b.dataset.do;
-      if (k) mapUI.setState({[k]: b.getAttribute("aria-pressed") === "true" ? "" : v});
-      else if (l) { const c = box4(l); c.checked = !c.checked; c.dispatchEvent(new CustomEvent("change", {bubbles: true, detail: {hand: 1}})); }
-      else if (act === "access") mapUI.setState({access: st().pa ? "" : "public"});
-      else if (act === "color") { document.querySelector(`#modes [data-m=${colored() ? "f" : "t"}]`).click(); sync(); }
-      else O.openFilters();
-    });
+    bar.addEventListener("click", tap);
     O.home.querySelector(".sh-frow").appendChild(bar);
-    document.getElementById("layers").addEventListener("change", layers); M.on("idle", layers); M.on("zoomend", layers); document.addEventListener("map-act", () => setTimeout(layers));
     sync();
   }
-  // More filters: what only the list knows, at the head of the page's own sliders
+  // Filters: Proven, Stocked, Hidden and Public access, then what only the list knows, at the head of the page's own sliders
   function moreFilters() {
     const sf = document.querySelector("#layers .sf"); if (!sf) return;
     const d = document.createElement("div"); d.className = "fm"; sf.prepend(d);
+    less = document.createElement("div"); less.className = "fmk"; less.innerHTML = rowOf("type") + `<button type="button" data-do="access" title="Lists only creeks with some public access">Public access</button>`; less.addEventListener("click", tap); sf.prepend(less); sync();
     const fill = () => {
       const s = st(), co = window.BIG ? [...new Set(BIG.rows.map(o => o.co))].sort() : s.co ? [s.co] : [];
       const one = (k, t, list) => `<label>${t}<select data-k="${k}">${list.map(([v, w]) => `<option value="${esc(v)}"${String(v) === String(s[k]) ? " selected" : ""}>${esc(w)}</option>`).join("")}</select></label>`;
@@ -390,14 +390,16 @@
 
   const CSS = `
 #fb{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;flex:none}.fb-r,.fb-s{display:flex;gap:6px}.fb-s>.fb-r{flex:1;min-width:0}
-#fb :is(button,select){box-sizing:border-box;height:32px;min-width:0;margin:0;border:1px solid #7f948b;border-radius:var(--r1);background:#fff;color:var(--ink);font:600 var(--t1)/1 Overpass,system-ui,sans-serif;padding:2px 6px 0;white-space:nowrap;cursor:pointer;flex:auto}
-#fb button{display:inline-flex;align-items:center;justify-content:center;gap:5px}#fb button[hidden]{display:none}
-#fb :is([aria-pressed=true],.on){background:var(--spruce);border-color:var(--spruce);color:#fff}
-#fb .fb-j{gap:0}#fb .fb-j button{border-radius:0;margin-left:-1px}#fb .fb-j button:first-child{border-radius:var(--r1) 0 0 var(--r1);margin-left:0}#fb .fb-j button:last-child{border-radius:0 var(--r1) var(--r1) 0}#fb button:focus-visible{position:relative;z-index:1}
-#fb i{flex:none;box-sizing:border-box;width:9px;height:9px;margin-top:-2px;border-radius:50%;box-shadow:0 0 0 1px #fff}#fb .fb-type i{width:14px;height:14px;border-width:2px}#fb i.rk-blue{border-radius:2px}#fb i.rk-gold{border-radius:50% 50% 50% 1px}#fb .fb-stream button{padding:2px 2px 0;gap:3px}#fb .fb-stream i{width:9px;height:9px;box-shadow:none}#fb [aria-pressed=true] .ty-i{background:#fff}
+:is(#fb,.fmk) :is(button,select){box-sizing:border-box;height:32px;min-width:0;margin:0;border:1px solid #7f948b;border-radius:var(--r1);background:#fff;color:var(--ink);font:600 var(--t1)/1 Overpass,system-ui,sans-serif;padding:2px 6px 0;white-space:nowrap;cursor:pointer;flex:auto}
+:is(#fb,.fmk) button{display:inline-flex;align-items:center;justify-content:center;gap:5px}#fb button[hidden]{display:none}
+:is(#fb,.fmk) :is([aria-pressed=true],.on){background:var(--spruce);border-color:var(--spruce);color:#fff}
+:is(#fb,.fmk) .fb-j{gap:0}:is(#fb,.fmk) .fb-j button{border-radius:0;margin-left:-1px}:is(#fb,.fmk) .fb-j button:first-child{border-radius:var(--r1) 0 0 var(--r1);margin-left:0}:is(#fb,.fmk) .fb-j button:last-child{border-radius:0 var(--r1) var(--r1) 0}#fb button:focus-visible{position:relative;z-index:1}
+:is(#fb,.fmk) i{flex:none;box-sizing:border-box;width:9px;height:9px;margin-top:-2px;border-radius:50%;box-shadow:0 0 0 1px #fff}:is(#fb,.fmk) .fb-type i{width:14px;height:14px;border-width:2px}:is(#fb,.fmk) i.rk-blue{border-radius:2px}:is(#fb,.fmk) i.rk-gold{border-radius:50% 50% 50% 1px}#fb .fb-stream button{padding:2px 2px 0;gap:3px}#fb .fb-stream i{width:9px;height:9px;box-shadow:none}#fb [aria-pressed=true] .ty-i{background:#fff}
 #fb .fb-col{flex:none;width:34px;padding:0;display:grid;grid-template-columns:9px 9px;gap:3px;place-content:center}#fb .fb-col i{margin:0}
-.fb-m{display:flex;align-items:center;gap:8px;padding-top:6px;border-top:1px solid #d5dcc6}.fb-m>span{flex:none;width:52px;font-size:var(--t1);line-height:1.1;color:var(--soft)}.fb-m .fb-r{flex:1;min-width:0}
-.shell.act-x #shell-home #fb,body:not([data-act=fish]) .fb-m{display:none}
+.fmk{display:grid;gap:8px;margin:4px 0 14px}.fmk button{height:40px!important;font-size:var(--t2)!important}
+.rk-cs{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;margin:4px 0 0}.shell .rk-cs button:not(.rk-t){flex:none;height:28px;border:1px solid var(--spruce);border-radius:var(--r3);background:#e8efe0;color:var(--ink);font:600 var(--t1)/1 Overpass,system-ui,sans-serif;padding:2px 10px 0;cursor:pointer}.rk-cs .rk-t{flex:none}
+.rk-p{margin:3px 0 0;font-size:var(--t1);line-height:1.35}.rk-p summary{cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--soft)}.rk-p.rk-w{padding:3px 10px!important}.rk-p.rk-w summary{color:inherit;font-weight:600}.rk-none p{margin:0 0 8px}.rk-none .sh-chip{margin:0 0 8px;white-space:normal;text-align:left}.sh-past{margin:4px 0 0}
+.shell.act-x #shell-home #fb{display:none}.rk-x{display:none}@media (min-width:641px){.shell .rk .rk-r{padding-top:3px;padding-bottom:3px;min-height:0}#fb{gap:5px}.rk-h h2{padding-top:1px}.shell .rk-so{margin-top:3px}.shell .rk-so select{height:28px!important}.rk-p.rk-w{padding:1px 10px!important}.sh-frow>#fb{margin-top:-6px}.shell .rk .rk-r b.un{font-size:var(--t2);line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.rk-cs{margin-top:2px}.shell .rk-cs button:not(.rk-t){height:26px}}
 .rk-hd{position:sticky;top:0;z-index:1;margin:4px -6px 0;padding:0 6px;background:#fff;box-shadow:0 -14px 0 #fff}.sh-body>#fb{margin-bottom:14px}.rk-h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.rk-h .rk-t{flex:none}.shell .rk-t[hidden]{display:none}
 .rk-hd h2{margin:0;font-size:var(--t3);font-weight:600;line-height:1.25;color:var(--ink)}.rk-hd p{margin:4px 0 0;font-size:var(--t1);line-height:1.35}.rk-so{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:var(--t1)}
 .shell .rk-so select{height:32px;border:1px solid #9fb0a8;border-radius:var(--r1);background:#fff;color:var(--ink);font:600 var(--t1) Overpass,system-ui,sans-serif;padding:0 6px}
@@ -407,12 +409,12 @@
 .fm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 14px}.fm label{font-size:var(--t1);color:var(--soft);min-width:0}.fm p{grid-column:1/-1;margin:4px 0 0;font-size:var(--t1);color:var(--soft)}
 .shell .fm select{display:block;width:100%;min-height:40px;border:1px solid #9fb0a8;border-radius:var(--r1);background:#fff;color:var(--ink);font:var(--t2) Overpass,system-ui,sans-serif;padding:0 8px}
 @media (max-width:640px){#fb{gap:8px}#fb :is(button,select){height:44px;font-size:var(--t2)}#fb .fb-stream button{flex-direction:column;gap:3px;min-width:44px;font-size:var(--t1)}#fb .fb-stream i{margin:0}#fb .fb-col{width:44px}
-.fb-m{flex-wrap:wrap}.fb-m>span,.fb-m .fb-r{flex:1 0 100%}#fb :is(.fb-a,.fb-m) :is(button,select){font-size:var(--t1)}
+.fmk button{height:44px!important}.shell .rk-cs button:not(.rk-t){height:44px}.shell #shell-home:not(.open) .rk-x{display:inline}.shell #shell-home:not(.open) :is(.rk-cs,.rk-p){display:none}.rk-p{margin:0}.rk-p summary{min-height:44px;line-height:44px}.rk-p.rk-w{padding:0 10px!important}
 .sh-body>#fb{padding-top:2px}
-/* the folded sheet: trout, then Proven, Stocked, Hidden and Public access, in one row */
-.sh-frow>#fb{display:flex}.sh-frow>#fb :is(.fb-fish,.fb-type,.fb-a){display:contents}.sh-frow>#fb :is(.fb-s,.fb-m,[data-v=""],select,[data-do=more]){display:none}.sh-frow>#fb button{flex:none;border-radius:var(--r3)!important;margin:0!important;padding:2px 14px 0}
+/* the folded sheet: trout, Filters, the drive and the stream type, in one row */
+.sh-frow>#fb{display:flex}.sh-frow>#fb :is(.fb-fish,.fb-s,.fb-stream,.fb-a){display:contents}.sh-frow>#fb :is([data-v=""],.fb-col){display:none}.sh-frow>#fb select{flex:none}.sh-frow>#fb .fb-stream button{order:1;flex-direction:row;font-size:var(--t2)}.sh-frow>#fb button{flex:none;border-radius:var(--r3)!important;margin:0!important;padding:2px 14px 0}
 .shell .rk-so select,.shell .rk-t{min-height:44px;font-size:var(--t2)}.shell .fm select{min-height:44px}}
-@media (min-width:641px) and (max-width:1000px){.fb-m{flex-wrap:wrap;gap:2px 8px}.fb-m>span,.fb-m .fb-r{flex:1 0 100%}#fb .fb-stream button{flex-direction:column;justify-content:center;gap:2px;padding:0 3px;height:38px}#fb .fb-stream i{margin:0}#fb .fb-col{height:38px}}`;
+@media (min-width:641px) and (max-width:1000px){#fb .fb-stream button{flex-direction:column;justify-content:center;gap:2px;padding:0 3px;height:38px}#fb .fb-stream i{margin:0}#fb .fb-col{height:38px}}`;
 
   window.fishList = {
     ids: () => mapAct.on || !all.length ? [] : (F().listed() || sort === "big" ? now() : shown()).map(x => x.c.id),
@@ -429,7 +431,8 @@
         const r = e.target.closest(".rk-r"), b = e.target.closest("[data-do]"); if (r) return go(rows[+r.dataset.i], true);
         if (e.target.closest(".rk-again")) return load(); if (!b) return;
         const l = box._l, act = {clear: () => F().clear(), here: () => { area = M.getBounds(); moved = false; box.parentNode.scrollTop = 0; fishList.redraw(); }, best: () => mapUI.setState({sort: "best"}), whole: () => { area = null; fishList.redraw(); }, yes: () => { T().no([]); fishList.redraw(); },
-          loosen: () => l.area ? act.whole() : F().update(l.off), more: () => { const i = count; count += MORE; draw(); const n = box.querySelector(`.rk-r[data-i="${i}"]`); if (n) n.focus({preventScroll: true}); if (O.restyle) O.restyle(); }};
+          off: () => F().update(chips()[+b.dataset.i].off),
+          loosen: () => { const s = l[+b.dataset.i].l; if (s.some(x => x.area)) area = null; if (s.some(x => x.sort)) mapUI.setState({sort: "best"}); F().update(Object.assign({}, ...s.map(x => x.off))); fishList.redraw(); }, more: () => { const i = count; count += MORE; draw(); const n = box.querySelector(`.rk-r[data-i="${i}"]`); if (n) n.focus({preventScroll: true}); if (O.restyle) O.restyle(); }};
         act[b.dataset.do]();
       });
       box.addEventListener("change", e => { if (e.target.id === "rk-sort") mapUI.setState({sort: e.target.value}); });
