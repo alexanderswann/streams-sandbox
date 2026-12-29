@@ -158,7 +158,7 @@
   const sure = x => x.w === "g" ? SURE[x.c.b.c] : x.w === "w" && SURE[x.l] || ["hi", x.w === "s" ? "stocked" : "", x.w === "s" ? "stocked" : ""];
 
   // ---- the page's side
-  let O = null, M = null, box = null, bar = null, less = null, E = null, I = null, all = [], full = false, sort = "best", area = null, count = MORE, rows = [], memo = "", pins = [], lit = null, failed = false, moved = false;
+  let O = null, M = null, box = null, bar = null, less = null, E = null, I = null, all = [], full = false, sort = "best", area = null, count = MORE, rows = [], memo = "", drawn = [], lit = null, failed = false, moved = false;
   const F = () => window.streamFilter, T = () => window.findTrout, st = () => F().state();
   const tools = () => ({pass: p => F().pass(p, true), stock: F().stock, hidden: T().hidden, penalty: T().penalty, today: (g, c) => goodToday.row(g, c.say().warn, T().nest(c.f, c.p))});
   // (the Big Trout score has no label of its own: the fish chosen picks the score there, and hides nothing)
@@ -238,10 +238,10 @@
   const group = x => goodToday.GROUP[x.a.k];
   function draw() {
     if (!box) return;
-    if (failed) { box.innerHTML = `<div class="rk-none" role="alert">The creek list didn't load. Check your connection.<br><button type="button" class="sh-chip rk-again">Try again</button></div>`; pin([]); return; }
+    if (failed) { box.innerHTML = `<div class="rk-none" role="alert">The creek list didn't load. Check your connection.<br><button type="button" class="sh-chip rk-again">Try again</button></div>`; drawn = []; return; }
     if (!all.length) { box.innerHTML = `<div class="rk-hd" role="status">Loading the creeks…</div>`; return; }
-    if (mapAct.on) { pin([]); return; }
-    if (!full && (sort === "big" || F().listed())) { box.innerHTML = `<div class="rk-hd" role="status">Loading the checked spots…</div>`; pin([]); return; }
+    if (mapAct.on) { drawn = []; return; }
+    if (!full && (sort === "big" || F().listed())) { box.innerHTML = `<div class="rk-hd" role="status">Loading the checked spots…</div>`; drawn = []; return; }
     const s = st(), xs = shown(), n = rows.length, no = T().no().length, f = three(s), bigs = f === "rainbow" ? "rainbows" : f === "brown" ? "browns" : "trout", w = sort === "big" && window.bigTrout ? bigTrout.warn() : "", l = n ? null : loosen(), cs = chips(), W1 = /^(Brown|Rainbow) trout nest/.exec(w);
     const at = document.activeElement && document.activeElement.id === "rk-sort";
     box.innerHTML = `<div class="rk-hd"><div class="rk-h"><h2 role="status">${n ? heading(n, s).map(esc).join(`<span class="rk-x">`) + "</span>" : "No creek fits every filter"}</h2></div>` +
@@ -257,7 +257,7 @@
       (n > xs.length ? `<button type="button" class="sh-chip rk-more" data-do="more">Show ${Math.min(MORE, n - xs.length)} more</button>` : "");
     box._l = l;
     if (at) document.getElementById("rk-sort").focus({preventScroll: true});
-    pin(xs, s); mark(); ask(xs);
+    drawn = xs; mark(); ask(xs);
   }
   // the card's sentence: the fish asked for (else its best one), who may fish it, the drive
   const WILD = {c: f => `Proven wild ${f}`, m: f => `Wild ${f}, origin unknown`, l: f => `Wild ${f} likely, not confirmed`, p: f => `Wild ${f} possible, not confirmed`, u: f => `Wild ${f} unlikely`, k: () => "In a lake, so not scored"};
@@ -294,66 +294,16 @@
     l.forEach(g => asking.add(g)); goodToday.load(l).catch(() => {}).then(() => { l.forEach(g => asked.add(g)); draw(); });
   }
 
-  // ---- the pins, one a row; where two would overlap the better one shows
-  function pin(xs, s) {
-    pins.forEach(p => p.m.remove());
-    pins = xs.map((x, i) => {
-      const el = document.createElement("button");
-      el.type = "button"; el.className = "rk-m"; el.tabIndex = -1; el.title = name(x); el.setAttribute("aria-label", `${name(x)}, number ${i + 1}`);      // the list is the keyboard's way in
-      el.innerHTML = `<i class="rk-l"></i><span class="rk-pin ${pinOf(x, s)}">${i + 1}</span>`;
-      el.addEventListener("click", e => { e.stopPropagation(); go(x); });
-      el.addEventListener("mouseenter", () => light(x.c.id)); el.addEventListener("mouseleave", () => light(null));
-      return {el, id: x.c.id, ll: x.c.ll, wide: /rk-any/.test(pinOf(x, s)), m: new maplibregl.Marker({element: el}).setLngLat(x.c.ll).addTo(M)};
-    });
-    lay();
-  }
-  // a pin stands 8 to 10 px clear of its creek, on the emptier side, with a thin line to the exact spot. Only where it is drawn
-  // moves, never its place. A side is kept while the map pans; it is chosen again once a zoom or a turn has ended
-  const beside = new Map(); let turned = false;
-  const half = p => { const k = p.el.classList.contains("on") ? 1.6 : 1; return p.wide ? [13.5 * k, 9 * k] : [10.5 * k, 10.5 * k]; };
-  const reach_ = (p, n) => { const [w, h] = half(p); return p.wide ? Math.abs(n[0]) * w + Math.abs(n[1]) * h : w; };
-  function stand(p) {
-    const b = beside.get(p.id) || {n: [0, -1], more: 0}, d = reach_(p, b.n) + 11 + b.more, l = p.el.firstChild; p.off = [b.n[0] * d, b.n[1] * d];
-    p.m.setOffset(p.off); l.style.width = d + "px"; l.style.transform = `rotate(${Math.atan2(-b.n[1], -b.n[0])}rad)`;
-  }
-  function lay() {
-    const c = M.getContainer(), W = c.clientWidth, H = c.clientHeight, todo = pins.filter(p => { const q = p.q = M.project(p.ll); return !beside.has(p.id) && q.x > -40 && q.y > -40 && q.x < W + 40 && q.y < H + 40; }), lines = new Map(), done = [];
-    if (todo.length && M.getSource("vt")) M.querySourceFeatures("vt", {sourceLayer: "streams", filter: ["in", ["id"], ["literal", todo.map(p => p.id)]]}).forEach(f => {
-      const g = f.geometry; (g.type === "LineString" ? [g.coordinates] : g.coordinates).forEach(l => { if (!lines.has(f.id)) lines.set(f.id, []); lines.get(f.id).push(l.map(x => M.project(x))); }); });
-    pins.forEach(p => {
-      const ls = lines.get(p.id), q = p.q;
-      if (ls && !beside.has(p.id)) {
-        let best = null; ls.forEach(l => l.forEach((a, i) => { const d = Math.hypot(a.x - q.x, a.y - q.y); if (!best || d < best.d) best = {d, l, i}; }));
-        // the creek's direction over about 14 px each way, so one small bend doesn't decide it
-        const go = s => { let i = best.i; while (best.l[i + s] && Math.hypot(best.l[i].x - q.x, best.l[i].y - q.y) < 14) i += s; return best.l[i]; }, a = go(-1), b = go(1), t = Math.hypot(b.x - a.x, b.y - a.y) || 1, n = b === a ? [0, -1] : [(a.y - b.y) / t, (b.x - a.x) / t];
-        const clear = (x, y) => { let m = 1e9; ls.forEach(l => l.forEach((e, i) => { if (i) { const o = l[i - 1], dx = e.x - o.x, dy = e.y - o.y, k = Math.max(0, Math.min(1, ((x - o.x) * dx + (y - o.y) * dy) / (dx * dx + dy * dy || 1))); m = Math.min(m, Math.hypot(o.x + k * dx - x, o.y + k * dy - y)); } })); return m; };
-        const was = p.was || (p.was = last.get(p.id)); let top = null;
-        [1, -1].forEach(s => [0, 10, 20].forEach(more => {
-          const m = [n[0] * s, n[1] * s], r = reach_(p, m), d = r + 11 + more, x = q.x + m[0] * d, y = q.y + m[1] * d, box = [[x - 16, y - 12], [x + 16, y + 12]];
-          const cost = (clear(x, y) < r + 7 ? 6 : 0) + done.filter(o => Math.hypot(o[0] - x, o[1] - y) < 32).length * 4 + Math.min(3, new Set(M.queryRenderedFeatures(box, {layers: ["streams"]}).map(f => f.id)).size) + more / 12 - (was && was[0] * m[0] + was[1] * m[1] > 0 ? .6 : 0) + (m[1] > 0 ? .2 : 0);
-          if (!top || cost < top.cost) top = {cost, n: m, more};
-        }));
-        beside.set(p.id, {n: top.n, more: top.more}); last.set(p.id, top.n);
-      }
-      stand(p); done.push([q.x + p.off[0], q.y + p.off[1]]);
-    });
-    apart();
-  }
-  const last = new Map();
-  function apart() {
-    const at = [], gap = phoneMap.finger() ? 46 : 30;
-    pins.forEach(p => { const c = M.project(p.ll), x = c.x + p.off[0], y = c.y + p.off[1], on = p.el.classList.contains("on") ? 8 : 0, hit = at.some(o => Math.hypot(o.x - x, o.y - y) < gap + on + o.on); p.el.hidden = hit; if (!hit) at.push({x, y, on}); });
-  }
-  const mark = () => { const id = mapUI.state.selected; box.querySelectorAll(".rk-r").forEach(r => r.classList.toggle("on", +r.dataset.id === id)); pins.forEach(p => { p.el.classList.toggle("on", p.id === id); stand(p); }); };
-  // a row, its pin and its whole creek light up together, whichever of them is pointed at. fromMap: the page lights that one stretch itself
+  const mark = () => { const id = mapUI.state.selected; box.querySelectorAll(".rk-r").forEach(r => r.classList.toggle("on", +r.dataset.id === id)); };
+  // a row and its whole creek light up together, whichever of them is pointed at. fromMap: the page lights that one stretch itself
   let hot = [], mates = null;
   function light(id, fromMap) {
-    const k = id != null && keys_() && keyOf.get(id), x = id == null ? null : pins.find(p => p.id === id) || k && pins.find(p => keyOf.get(p.id) === k) || null, to = x ? x.id : null;
+    const k = id != null && keys_() && keyOf.get(id), x = id == null ? null : drawn.find(x => x.c.id === id) || k && drawn.find(x => keyOf.get(x.c.id) === k) || null, to = x ? x.c.id : null;
     if (k && !mates) { mates = new Map(); keyOf.forEach((q, i) => mates.has(q) ? mates.get(q).push(i) : mates.set(q, [i])); }
     const on = (i, hover) => M.setFeatureState({source: "vt", sourceLayer: "streams", id: i}, {hover}), all = x ? k ? mates.get(k) : [id] : fromMap || id == null ? [] : [id];
     hot.forEach(i => { if (i !== id && !all.includes(i)) on(i, false); }); all.forEach(i => on(i, true)); hot = all;
     if (lit === to) return; lit = to;
-    box.querySelectorAll(".rk-r").forEach(r => r.classList.toggle("hv", +r.dataset.id === to)); pins.forEach(p => p.el.classList.toggle("hv", p.id === to));
+    box.querySelectorAll(".rk-r").forEach(r => r.classList.toggle("hv", +r.dataset.id === to));
   }
   function go(x, fromRow) {
     mapUI.setState({selected: x.c.id}); mark();
@@ -452,7 +402,7 @@
 .rk-hd h2{margin:0;font-size:var(--t3);font-weight:600;line-height:1.25;color:var(--ink)}.rk-hd p{margin:4px 0 0;font-size:var(--t1);line-height:1.35}.rk-so{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:var(--t1)}
 .shell .rk-so select{height:32px;border:1px solid #9fb0a8;border-radius:var(--r1);background:#fff;color:var(--ink);font:600 var(--t1) Overpass,system-ui,sans-serif;padding:0 6px}
 .shell .rk-t{border:0;background:none;padding:4px 2px;color:var(--river);font:600 var(--t1) Overpass,system-ui,sans-serif;text-decoration:underline;cursor:pointer}.shell .rk-hd .rk-w{padding:6px 10px;border-radius:var(--r1);background:#fff3d6;color:#5c3a00}
-.shell .rk-g{margin:12px 0 2px;font-size:var(--t2);font-weight:600;color:var(--ink)}.rk-no{color:#a3260f;font-weight:600}.rk-pin.shut{border-style:dashed}.rk-r.hv{background:#f2f5ea}.rk-m.hv .rk-pin{transform:scale(1.4)}.rk-m[hidden]:not(.hv){display:none}.rk-l{position:absolute;left:50%;top:50%;height:1.5px;margin-top:-.75px;background:#10231f;box-shadow:0 0 0 1px #fff;transform-origin:0 50%;pointer-events:none}.rk-l::after{content:"";position:absolute;right:-2.5px;top:-1.75px;width:5px;height:5px;border-radius:50%;background:#10231f;box-shadow:0 0 0 1px #fff}.rk-m .rk-pin{position:relative}.rk-m.hv{z-index:3}.shell .rk-more{margin:10px 0 14px;justify-content:center;width:100%}
+.shell .rk-g{margin:12px 0 2px;font-size:var(--t2);font-weight:600;color:var(--ink)}.rk-no{color:#a3260f;font-weight:600}.rk-pin.shut{border-style:dashed}.rk-r.hv{background:#f2f5ea}.shell .rk-more{margin:10px 0 14px;justify-content:center;width:100%}
 .rk .rk-r small{font-size:var(--t1);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rk .rk-r small.wr{white-space:normal}.rk-now{font-weight:600}.rk .rk-r b i{font:400 var(--t1) Overpass,system-ui,sans-serif;color:var(--soft)}
 .shell .rk .rk-r{gap:8px}.shell .rk .rk-s{width:56px;border:0;padding-top:2px}.rk-s i{display:block;box-sizing:border-box;height:6px;margin:0 5px;background:var(--c);border:1.5px solid var(--c)}.rk-s i.md{background:color-mix(in srgb,var(--c) 40%,#fff);border-color:transparent}.rk-s i.lo{background:#fff}.rk .rk-r .rk-s small{font-weight:400;overflow:visible;line-height:1.2;margin-top:1px}
 .fm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 14px}.fm label{font-size:var(--t1);color:var(--soft);min-width:0}.fm p{grid-column:1/-1;margin:4px 0 0;font-size:var(--t1);color:var(--soft)}
@@ -517,9 +467,7 @@ body.shell{--sage:#e9eedf;--ok:#0f6b34;--ask:#a8280f;--lift:0 1px 4px rgba(16,51
       document.addEventListener("map-act", () => { here(false); if (!mapAct.on && !all.length) load(); soon(); });
       document.addEventListener("card-shut", () => { mapUI.setState({selected: null}); mark(); });
       // the list stays as it is while the map moves; the button asks for this part of it
-      ["zoomend", "rotateend", "pitchend"].forEach(k => M.on(k, () => { turned = true; }));
-      M.on("idle", () => { if (turned) { turned = false; beside.clear(); } if (pins.some(p => !beside.has(p.id))) lay(); });
-      M.on("moveend", e => { apart(); if (e.originalEvent && !mapAct.on && all.length && !O.popped()) here(true); });
+      M.on("moveend", e => { if (e.originalEvent && !mapAct.on && all.length && !O.popped()) here(true); });
       if (!mapAct.on) load();
     }};
 })();

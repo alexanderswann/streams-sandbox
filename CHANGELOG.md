@@ -2,6 +2,14 @@
 
 <!-- One entry per change, newest first: - YYYY-MM-DD: what it does, in plain words; files and blocks (e.g. docs/*/stream_map*.html, shell-css #shell-top); phone screenshot if visual -->
 
+Lexington only (docs/lexington_va/stream_map*.html, results.js, phone.js). Asked for by Andrew. Picture: changelog/2026-12-29-layers-ramps.jpg
+
+- 2026-12-29: the list's numbers are off the map (2D and 3D). They stay in the side list. Pointing at a row still lights its whole creek
+- 2026-12-29: the yellow edge on Virginia DWR's stocked and special regulation water is back, in place of the dashed dark one, at every zoom (2D; the 3D map never had it). It sits inside the green public access edge, so both show. The map's key names it
+- 2026-12-29: the Layers button stands on the map on a computer too, top right. A second press closes the panel
+- 2026-12-29: Layers, Access, "Boat ramps": 109 boat ramps (B) and 84 hand launches (H), off until switched on, with directions. No new data: they are the access points names.js already has, from Virginia DWR and DCR, WVDNR and the Forest Service. Alexander okayed the layer
+- Test: node simpler-build/test.js
+
 Lexington only (docs/lexington_va/results.js, good_today.js, phone.js, stream_map*.html). Five-phase brief, phase 5: the look. Andrew picked mockup B, "Quick answers". Pictures: changelog/2026-12-28-look-1108.jpg, -look-375.jpg
 
 - 2026-12-28: each creek in the list is a white card on a pale sage panel, its score first. The styles are in one block at the end of results.js's CSS ("the look")

@@ -221,7 +221,7 @@
 
   const CSS_ = `
 /* wild, stocked and hidden differ in shape as well as in color */
-.rk-pin.rk-blue{border-radius:4px}.rk-pin.rk-any{border-radius:99px;width:30px;height:20px;margin:3px -2px;padding-top:2px}.rk-m .rk-pin.rk-any{width:27px;height:18px;margin:1.5px -3px}.sh-name .rk-pin.rk-any{margin:0 8px 0 0}.rk-pin.rk-gold{border-radius:50% 50% 50% 2px}
+.rk-pin.rk-blue{border-radius:4px}.rk-pin.rk-any{border-radius:99px;width:30px;height:20px;margin:3px -2px;padding-top:2px}.sh-name .rk-pin.rk-any{margin:0 8px 0 0}.rk-pin.rk-gold{border-radius:50% 50% 50% 2px}
 /* the scores: a row each, the name, the label and the number never side by side with another score's */
 .shell .sh-scs{flex-direction:column;gap:6px}.shell .sh-sc,.shell .sh-sc:has(em){flex:none;width:100%;height:auto;min-height:48px;padding:6px 14px}
 .shell .sh-sc>span{flex:1;min-width:0}.shell .sh-sc>b{flex:none;white-space:nowrap}.shell .sh-sc.none{min-height:44px}.shell .sh-sc.top{margin:2px 0;box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #10231f}
@@ -242,7 +242,7 @@
   .shell :is(button,a,summary,label,select){touch-action:manipulation}
   .shell :is(.maplibregl-ctrl-zoom-in,.maplibregl-ctrl-zoom-out,.maplibregl-ctrl-fullscreen){display:none!important}
   .shell .maplibregl-ctrl-group:has(.maplibregl-ctrl-fullscreen){display:none}
-  .shell .rk-m{padding:11.5px}.shell .sft button{pointer-events:none}.shell .ssx{width:44px}.shell #shell-search .ssb input{height:44px}
+  .shell .sft button{pointer-events:none}.shell .ssx{width:44px}.shell #shell-search .ssb input{height:44px}
   .shell .prop-b.sm{min-height:44px;font-size:var(--t2);padding:6px 14px}.shell .prop-ask summary{min-height:44px;display:flex;align-items:center}
   .shell .sh-pop :is(.gfav,.lkb,.rts){min-height:44px}.shell .maplibregl-ctrl-attrib-button{width:44px;height:44px;background-position:center;background-repeat:no-repeat;top:0;right:0}
   .shell .maplibregl-ctrl-attrib.maplibregl-compact{min-height:44px;min-width:44px;box-sizing:border-box;background-color:transparent}.shell .maplibregl-ctrl-attrib.maplibregl-compact-show{background:#fff;padding-right:46px;max-width:min(420px,calc(100vw - 30px));max-height:40vh;overflow:auto}

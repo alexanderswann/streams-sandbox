@@ -560,7 +560,7 @@ const LAYER_ORDER = [
   // getting there: drive (the roads, one group: from paved to the roughest, then closed to cars, then closed by fire,
   // then those whose state isn't known), the closures, park, then walk or ride (the trails with their bike access)
   "road-paved", "road-graded", "road-high_clearance", "road-4wd", "road-bike", "road-closed", "road-dirt",
-  "closures", "closures-fire", "poi-ac", "poi-pk", "poi-th", "trailheads", "trails", "bike",
+  "closures", "closures-fire", "ramps", "poi-ac", "poi-pk", "poi-th", "trailheads", "trails", "bike",
   // land and fire: who owns the land (map_land.js) first
   "land", "prop", "cpad_restricted", "non_fs_land", "wilderness", "critical_habitat", "fires",
   // the rock under the creeks (11f_bedrock.py)
@@ -2261,7 +2261,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .fall-card .fall-swim.swim,.fall-card .fall-swim.likely{background:#e3fafc}.fall-card .fall-swim.swim b{color:#0b7285}.fall-card .fall-swim.possible{background:#e3fafc}.fall-card .fall-found{background:#f1f3f5;color:#343a40}.pool-ring{width:22px;height:22px;border-radius:50%;border:3px solid #0c8599;background:rgba(12,133,153,.18);box-shadow:0 0 0 2px #fff}
 .fall-card .fall-note{margin-top:10px;color:#343a40}.fall-card .fall-src{margin-top:6px}
 .drop-card .sh-name img{vertical-align:-3px}.drop-card .drop-pts{margin:8px 0 0;padding-left:18px;color:#343a40}.drop-card .drop-pts li{margin:3px 0}.drop-card .drop-more{margin-top:8px}.drop-card .drop-more summary{cursor:pointer;color:#1971c2}.drop-card .drop-more .dm{margin-top:4px;line-height:1.45}
-.dwr-k{display:flex;align-items:center;gap:8px}.dwr-k i{flex:none;width:26px;height:4px;background:#1c7ed6;border:dashed #33454c;border-width:1.5px 0}
+.dwr-k{display:flex;align-items:center;gap:8px}.dwr-k i{flex:none;width:26px;height:4px;background:#1c7ed6;border:solid #FFD600;border-width:3px 0;height:10px;box-sizing:border-box}
 #zoom-label{position:fixed;z-index:6;left:10px;bottom:calc(var(--sheet,0px) + 40px);background:rgba(255,255,255,.92);color:#1d2329;border-radius:var(--r1);padding:3px 10px;font:600 var(--t1)/1.4 system-ui,sans-serif;box-shadow:var(--shadow);pointer-events:none}
 .sh-tall #zoom-label{display:none}
 #net-note{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(var(--sheet,0px) + 14px);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;background:#fff;color:#1d2329;
@@ -2300,7 +2300,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   #shell-home.sh-sheet{position:static;box-shadow:none;border-radius:0;max-height:none;flex:1;min-height:0;padding:6px 18px 12px}
   #shell-home .sh-grab,#shell-home .sh-more{display:none}
   #shell-home .sh-body{display:block!important;flex:1}
-  #shell-fabs{display:none}
+  #shell-fabs{top:12px}.shell #shell-fabs .sh-fab:first-child{width:auto;padding:0 16px 0 12px;gap:8px}.shell #shell-fabs .sh-fab:first-child::after{content:"Layers";font:600 var(--t2)/1 Overpass,system-ui,sans-serif;padding-top:3px}
   #shell-hint{left:calc(50% + 190px);bottom:auto;top:42%}
   #shell-hint::after{display:none}
   .shell .maplibregl-popup.sh-pop{left:0;top:0;bottom:0;right:auto;width:380px}
@@ -2354,7 +2354,6 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
 .rk-pin{display:flex;align-items:center;justify-content:center;width:26px;height:26px;font:600 var(--t1)/1 Overpass,system-ui,sans-serif;padding:2px 0 0}
 .rk-r>span:nth-child(2){flex:1;min-width:0}.rk-r b{display:block;font-size:var(--t3);font-weight:600;line-height:1.25}.rk-r small{display:block;font-size:var(--t1);line-height:1.3;color:var(--soft)}
 .rk-s{flex:none;width:46px;text-align:center;font-weight:600;font-size:var(--t4);line-height:1.1;padding-top:3px;border-bottom:6px solid}
-.rk-m{padding:7px;border:0;background:none;cursor:pointer;z-index:1}.rk-m .rk-pin{width:21px;height:21px;border-width:1px}.rk-m.on{z-index:2}.rk-m.on .rk-pin{transform:scale(1.6)}
 .shell.sh-saved #shell-home :is(#shell-keys,.sh-more,.fl-box,.rk,#fb){display:none}
 .sv{display:none}.shell.sh-saved .sv{display:block}.sv h2{font-size:var(--t4);margin:4px 0 2px}
 .sv-r{display:flex;align-items:center;border-top:1px solid #d5dcc6}.sv-r .rk-r{border:0}.sv-r>.sh-i{flex:none}
@@ -2437,7 +2436,6 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
 @media (min-width:641px) and (min-height:501px) and (max-width:1000px){body.shell{--side:340px}}
 .shell :is(b,strong,h2,h3,h4){font-weight:600}
 @media (prefers-reduced-motion:reduce){.shell *,.shell *::before,.shell *::after{transition:none!important;animation:none!important}}
-@media (prefers-reduced-motion:no-preference){.shell .rk-m .rk-pin{transition:transform .15s}}
 `);
     document.head.appendChild(st);
     phoneMap.css();
@@ -2507,7 +2505,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
   const GROUPS = [
     ["fish", "fish", "Fish", ["best", "wild_trout_waters", "trout", "barriers", "critical_habitat"]],
     ["water", "drop", "Water", ["streams", "lakes", "falls", "gauges", "basins", "springs", "lake_depth", "G:drops"]],
-    ["access", "car", "Access", ["poi-ac", "poi-pk", "poi-th", "trailheads", "closures", "closures-fire"]],
+    ["access", "car", "Access", ["ramps", "poi-ac", "poi-pk", "poi-th", "trailheads", "closures", "closures-fire"]],
     ["trails", "boot", "Trails &amp; roads", ["trails", "pct", "G:trails", "G:roads", "bike", "cell"]],
     ["land", "tree", "Land", ["land", "prop", "cpad_restricted", "non_fs_land", "wilderness", "bedrock", "fires"]],
     ["names", "map", "Towns &amp; terrain", ["towns", "ways", "relief"]],
@@ -2518,7 +2516,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     streams: ["Streams"], basins: ["Drainage outlines"], lakes: ["Lakes"], lake_depth: ["Lake depths"], best: ["Best remote water", "the orange line: wild score 55 or more"],
     wild_trout_waters: ["Designated trout water"], trout: ["Trout records", "red = none found"], gauges: ["Gauges &amp; releases"],
     barriers: ["Fish barriers"], springs: ["Springs"], falls: ["Waterfalls &amp; pools"], closures: ["Road closures"],
-    "poi-ac": ["Fishing access"], trailheads: ["Approach points"], bike: ["Mountain bike access"], land: ["Land ownership"], prop: ["Property lines", "zoom in to see them"],
+    ramps: ["Boat ramps", "B = ramp, H = carry a canoe or kayak in"], "poi-ac": ["Fishing access"], trailheads: ["Approach points"], bike: ["Mountain bike access"], land: ["Land ownership"], prop: ["Property lines", "zoom in to see them"],
     cpad_restricted: ["No public access"], wilderness: ["Wilderness", "no bikes"], fires: ["Fire perimeters"], bedrock: ["Bedrock"],
     cell: ["Cell coverage"], critical_habitat: ["Critical habitat", "not a closure boundary"], relief: ["DEM color relief"],
     "road-paved": ["Paved"], "road-graded": ["Graded dirt"], "road-high_clearance": ["Rough dirt"], "road-4wd": ["Very rough"],
@@ -2704,7 +2702,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
       : m === "t" ? "Colors show stream type" : m === "o" ? "Colors show stream order" : "Colors show drainages";
     const b = $(".sh-more", home), orange = sw("best") && sw("best").checked;
     b.innerHTML = `<span>${esc(t)} ›</span>` + (m === "f" ? `<span class="sh-rp">Low${big ? "" : `<i style="background:${LOWCOL}"></i>`}${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}High</span>` : "") +
-      (big ? `<span class="sh-kn"><i></i>Not rated</span>` : "") + (window.streamFilter && streamFilter.state().pa ? `<span class="sh-ko">Green: public access. Dashed: limited, or check first. None: private or unknown.</span>` : "") + (orange ? `<span class="sh-kl">Orange line: best remote water, wild score 55 or more</span>` : "");
+      (big ? `<span class="sh-kn"><i></i>Not rated</span>` : "") + (window.streamFilter && streamFilter.state().pa ? `<span class="sh-ko">Green: public access. Dashed: limited, or check first. None: private or unknown.</span>` : "") + (m === "f" && !mapAct.on ? `<span class="sh-kl sh-ky">Yellow edge: on Virginia DWR's trout list</span>` : "") + (orange ? `<span class="sh-kl">Orange line: best remote water, wild score 55 or more</span>` : "");
     b.setAttribute("aria-label", t + (m === "f" ? (big ? ", green is low, purple is high, gray is not rated" : ", gray is low, purple is high") : "") + ". Change the creek colors");
     setSheet();
   }
@@ -2863,7 +2861,7 @@ body.shell,.shell :is(button,input,select,textarea,div,span,b,a,p,small,label,td
     const f = make("div"); f.id = "shell-fabs";
     const panel = $("#layers"), tg = $(".tg", panel);
     const lay = make("button", "sh-fab", ic("layers")); lay.type = "button"; lay.setAttribute("aria-label", "Layers"); lay.title = "Layers"; tg.setAttribute("aria-label", "Layers");
-    lay.addEventListener("click", () => { if (panel.classList.contains("min")) openPanel(); });
+    lay.addEventListener("click", () => { if (panel.classList.contains("min")) openPanel(); else tg.click(); });
     f.appendChild(lay);
     // satellite/topo: here on a phone (a computer has it in Layers); where am I: here, else over the zoom buttons
     // (MapLibre draws the location button a moment after its box: the box moves)
@@ -3560,6 +3558,7 @@ window.riverSection = (function () {
   .poi { display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; color: #fff;
     font: 700 9px/1 system-ui, sans-serif; vertical-align: -2px; }
   .poi.th { background: #2b8a3e; border-radius: 50%; } .poi.pk { background: #1c7ed6; border-radius: 3px; }
+  .poi.rmp { background: #0b3d5c; border-radius: 50%; }
   .poi.ac { background: #0c8599; border-radius: 3px 50% 50% 50%; }
   .wsym { font: 700 12px/1 "Noto Sans", system-ui, sans-serif; color: #0d1114; }
   .wsym.r { display: inline-block; width: 18px; height: 4px; border: solid #6d757c; border-width: 1px 0; background: #fff; vertical-align: 3px; }
@@ -5870,13 +5869,13 @@ const zw = (k, add = 0, T = filterOn() ? ZW_ON : ZW) => ["interpolate", ["expone
     map.addLayer({id: "iso-glow", type: "line", source: "streams", filter: ["boolean", false],
       layout: {"line-cap": "round", "line-join": "round"},
       paint: {"line-color": "#ffffff", "line-width": zw("wd", 6), "line-opacity": 0.95}});
-    // the sections on Virginia DWR's stocked / special regulation list, a dashed dark edge in place of the white one: whole
+    // the sections on Virginia DWR's stocked / special regulation list, a yellow edge in place of the white one: whole
     // reaches from the tiles by their id, and the part reaches where a section starts or ends (dwr_streams.js; mz: the
     // first zoom the tiles have that reach). They follow the streams' filters and fades (lakeFilter, restyle)
     map.addSource("dwr", {type: "geojson", data: {type: "FeatureCollection", features: []}});
-    [["dwr", "streams", "butt"], ["dwr-part", "dwr", "butt"]].forEach(([id, source, cap]) => map.addLayer({id, type: "line", source, minzoom: 10.5,      // (farther out it was black specks)
+    [["dwr", "streams", "round"], ["dwr-part", "dwr", "butt"]].forEach(([id, source, cap]) => map.addLayer({id, type: "line", source,
      
-      filter: ["boolean", false], layout: {"line-cap": cap, "line-join": "round"}, paint: {"line-color": "#33454c", "line-dasharray": [3, 2], "line-width": 1.3, "line-gap-width": zw("wd", 1, DWR_W)}}));
+      filter: ["boolean", false], layout: {"line-cap": cap, "line-join": "round"}, paint: {"line-color": "#FFD600", "line-width": zw("wd", 4, DWR_W)}}));
     StreamsLoad.script("dwr_streams.js").then(() => {
       const S = window.DWR_STREAMS, open = l => { let x = 0, y = 0; const o = []; for (let i = 0; i < l.length; i += 2) o.push([(x += l[i]) / 1e5, (y += l[i + 1]) / 1e5]); return o; };
       if (S.reaches !== D.tiles.n0) { console.warn("dwr_streams.js is for another build of the map"); return; }      // its ids are that build's
@@ -6162,6 +6161,19 @@ const zw = (k, add = 0, T = filterOn() ? ZW_ON : ZW) => ["interpolate", ["expone
       if (D.tiles.classes.parking.includes("access"))
         ov.push(["poi-ac", "Fishing access &amp; boat ramps", "<span class='poi ac mini'>A</span>", ["poi-access", "poi-ac-text"], false]);
     }
+    // boat ramps and hand launches at every zoom, a layer of their own: names.js has each access point's kind, water and source
+    if (D.parking) {
+      map.addSource("ramps", {type: "geojson", data: {type: "FeatureCollection", features: []}});
+      const hand = ["==", ["get", "t"], "hand launch"];
+      map.addLayer({id: "ramps", type: "circle", source: "ramps", layout: {visibility: "none"},
+        paint: {"circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 4, 10, 8], "circle-color": ["case", hand, "#ffffff", "#0b3d5c"], "circle-stroke-color": ["case", hand, "#0b3d5c", "#ffffff"], "circle-stroke-width": 1.8}});
+      map.addLayer({id: "ramps-t", type: "symbol", source: "ramps", minzoom: 9,
+        layout: {"text-field": ["case", hand, "H", "B"], "text-font": ["Noto Sans Medium"], "text-size": 10.5, "text-allow-overlap": true, "text-ignore-placement": true, visibility: "none"},
+        paint: {"text-color": ["case", hand, "#0b3d5c", "#ffffff"]}});
+      ov.push(["ramps", "Boat ramps (B) and hand launches for canoes and kayaks (H), from Virginia DWR and DCR, West Virginia DNR and the Forest Service. Not every ramp is listed", "<span class='poi rmp mini'>B</span>", ["ramps", "ramps-t"], false]);
+      StreamsLoad.script("names.js").then(() => map.getSource("ramps").setData({type: "FeatureCollection", features: STREAMS_NAMES.e.filter(e => e[0] === "a" && /^(Boat ramp|Hand launch) · /.test(e[2])).map(e => {
+        const q = e[2].split(" · "); return {type: "Feature", properties: {n: e[1], t: q[0].toLowerCase(), w: q.slice(1, -1).join(" · "), src: q[q.length - 1]}, geometry: {type: "Point", coordinates: [e[3], e[4]]}}; })})).catch(e => console.warn(e));
+    }
     src("trailheads", D.trailheads);
     map.addLayer({id: "trailheads", type: "circle", source: "trailheads", layout: {visibility: "none"},
       paint: {"circle-radius": 4.5, "circle-color": "#ffd43b", "circle-stroke-color": "#212529", "circle-stroke-width": 1}});
@@ -6361,7 +6373,7 @@ const zw = (k, add = 0, T = filterOn() ? ZW_ON : ZW) => ["interpolate", ["expone
       const creek = ["flab", "dlab", "creek-names", "section-names"], land2 = land ? land.ids.filter(id => map.getLayer(id).type === "symbol") : [];
       const nameIds = wayIds.filter(id => /^way-(names|shields)/.test(id)), local = nameIds.filter(id => /^way-names(-near)?$/.test(id));
       const top = [...land2, ...local, ...creek, ...nameIds.filter(id => !local.includes(id)), "crossings", "towns", "creek-name-open",
-                   "poi-parking", "poi-trailhead", "poi-access", "poi-ac-text", "poi-text", ...Object.values(pinRoom), "room-pins"];
+                   "poi-parking", "poi-trailhead", "poi-access", "poi-ac-text", "poi-text", "ramps", "ramps-t", ...Object.values(pinRoom), "room-pins"];
       top.forEach(id => { if (map.getLayer(id)) map.moveLayer(id); });
       ov.forEach(o => { if (pinRoom[o[0]]) o[3].push(pinRoom[o[0]]); });
       ov.push(["towns", "Towns and place names. The two topo maps print their own, so these stay off there", "<span class='wsym'>Aa</span>", townIds, true],
@@ -6439,7 +6451,7 @@ const zw = (k, add = 0, T = filterOn() ? ZW_ON : ZW) => ["interpolate", ["expone
     findTrout.init();
   });
 
-  // the marks that are page elements (home, the list's pins, the search's, my location) keep names off themselves: a point
+  // the marks that are page elements (home, the search's, my location) keep names off themselves: a point
   // under each for the "room-pins" layer
   let pinned = "";
   function pinRooms() {
@@ -6566,7 +6578,7 @@ const zw = (k, add = 0, T = filterOn() ? ZW_ON : ZW) => ["interpolate", ["expone
     paint("halo", "line-width", zw("w" + k, 2.6));
     ["acc", "acc-part"].forEach(id => { paint(id, "line-width", zw("w" + k, 6.5)); paint(id, "line-opacity", isoMul(0, 0)); });
     ["dwr", "dwr-part"].forEach(id => {
-      paint(id, "line-gap-width", zw("w" + k, ["+", window.streamFilter && streamFilter.state().pa ? 7 : 1, HOVER(2.4), iso && iso.m ? ["case", iso.m, 1.2, 0] : 0], DWR_W));
+      paint(id, "line-width", zw("w" + k, ["+", 4, HOVER(2.4), iso && iso.m ? ["case", iso.m, 1.2, 0] : 0], DWR_W));
       paint(id, "line-opacity", byZoom(v => ["*", focusMul(1, 0), likeMul(0), isoMul(0.45, 0), v]));
     });
     if (map.getLayer("streams-lo")) {
@@ -6672,7 +6684,7 @@ const zw = (k, add = 0, T = filterOn() ? ZW_ON : ZW) => ["interpolate", ["expone
         setTimeout(() => map.once("idle", () => { if (fork) fitTo(forkBounds(fork) || d.b, 9.05); }), 50);
       });
     }
-    key.insertAdjacentHTML(mode === "d" ? "afterbegin" : "beforeend", `<div class="dm dwr-k"><i></i>Dashed dark edge, once zoomed in = on the state's stocked or special regulation list (Virginia DWR)</div>`);
+    key.insertAdjacentHTML(mode === "d" ? "afterbegin" : "beforeend", `<div class="dm dwr-k"><i></i>Yellow edge = on the state's stocked or special regulation list (Virginia DWR)</div>`);
     if (window.streamFilter && streamFilter.state().pa && !mapAct.on) key.insertAdjacentHTML("beforeend", `<div class="dm acc-k"><i></i><span>${ACC_SAY}</span></div>`);
     const clr = key.querySelector(".clr");
     if (clr) clr.onclick = e => { e.preventDefault(); focus = fork = null; restyle(); };
@@ -6952,7 +6964,7 @@ const zw = (k, add = 0, T = filterOn() ? ZW_ON : ZW) => ["interpolate", ["expone
   function wireInteraction() {
     const routes = window.routesMaplibre ? routesMaplibre(map, D) : null;   // a reach's route (map_routes.js)
     const tip = new maplibregl.Popup({closeButton: false, closeOnClick: false, className: "tip", offset: 12, maxWidth: "300px"});
-    const hoverIds = ["poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "pale", "falls", "unmapped", "gauges", "trout", "barriers", "springs", "trailheads", "closures", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
+    const hoverIds = ["ramps", "poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "pale", "falls", "unmapped", "gauges", "trout", "barriers", "springs", "trailheads", "closures", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
                       "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors || {}).flatMap((_, i) => ["drop" + i, "drop" + i + "-pool", "drop" + i + "-link"]), "prop-f", "land", "land-p", "parcels-pb", "bedrock"]
       .filter(id => map.getLayer(id));
     const tipHtml = (id, p, i) => {
@@ -6965,7 +6977,7 @@ const zw = (k, add = 0, T = filterOn() ? ZW_ON : ZW) => ["interpolate", ["expone
       if (id === "closures") return `<b>${esc(p.road)}</b> · ${esc(p.severity)}<br>${esc(p.when)} ${esc(p.reason)}` +
                                     (p.times ? `<br><span class="dm">Approach times: ${esc(p.times)}</span>` : "");
       if (id === "fires") return `${esc(p.fire)} fire, ${p.year} · ${Math.round(p.acres).toLocaleString()} acres`;
-      if (id === "poi-access") {
+      if (id === "poi-access" || id === "ramps") {
         const ty = (p.t || "fishing access").replace(/^./, c => c.toUpperCase());
         return `<b>${esc(p.n || ty)}</b>` + (p.st ? `<div class="warn">${esc(p.st)}</div>` : "") +
           `<div class="dw">${esc(ty)}${p.w ? " · " + esc(p.w) : ""}</div>` +
@@ -7201,7 +7213,7 @@ const zw = (k, add = 0, T = filterOn() ? ZW_ON : ZW) => ["interpolate", ["expone
     document.addEventListener("card-shut", () => { openSeq++; tip.remove(); setHover(null); if (search && search.clear) search.clear(); });
     // A finger's tap that could mean more than one thing (Andrew, 2026-12-27): the creeks, trails and points within 22 px of
     // it, nearly as near as the nearest one, and the property or land under it where none is right at the finger
-    const KIND = {falls: "Waterfall or swimming hole", unmapped: "Possible waterfall", gauges: "Stream gauge", trout: "Trout record", barriers: "Fish barrier", springs: "Spring", "poi-access": "Fishing access", "poi-parking": "Parking", "poi-trailhead": "Trailhead", trailheads: "Approach point", closures: "Road closure", "pct-core": "Trail"};
+    const KIND = {falls: "Waterfall or swimming hole", unmapped: "Possible waterfall", gauges: "Stream gauge", trout: "Trout record", barriers: "Fish barrier", springs: "Spring", "poi-access": "Fishing access", ramps: "Boat access", "poi-parking": "Parking", "poi-trailhead": "Trailhead", trailheads: "Approach point", closures: "Road closure", "pct-core": "Trail"};
     const choices = pt => {
       const R = 22, near = new Map();
       map.queryRenderedFeatures([[pt.x - R, pt.y - R], [pt.x + R, pt.y + R]], {layers: hoverIds}).forEach(q => {
@@ -7210,7 +7222,7 @@ const zw = (k, add = 0, T = filterOn() ? ZW_ON : ZW) => ["interpolate", ["expone
         if (q.geometry.type === "Point") { const c = map.project(q.geometry.coordinates); d = Math.hypot(c.x - pt.x, c.y - pt.y); }
         else { const n = nearestOn([q], pt); if (!n) return; d = Math.sqrt(n.d2); }
         const box = document.createElement("div"); if (id !== "streams") box.innerHTML = tipHtml(id, q.properties, q.id) || "";
-        const t = id === "streams" ? riverSection.name(q.id, q.properties.n) || "Unnamed creek" : ((box.querySelector("b") || box.firstChild || {}).textContent || "").trim() || "Unnamed", k = (id === "streams" ? "s" : id) + "|" + t;
+        const t = id === "streams" ? riverSection.name(q.id, q.properties.n) || "Unnamed creek" : ((box.querySelector("b") || box.firstChild || {}).textContent || "").trim() || "Unnamed", k = (id === "streams" ? "s" : id === "ramps" ? "poi-access" : id) + "|" + t;      // (a ramp is a fishing access too: once)
         if (d <= R && !(near.has(k) && near.get(k).d <= d)) near.set(k, {q, d, t, s: id === "streams" ? "Creek" : KIND[id] || (id.startsWith("trail") ? "Trail" : id.startsWith("road") ? "Road" : id.startsWith("drop") ? "Drop in the creek" : "On the map")});
       });
       const l = [...near.values()].sort((a, b) => a.d - b.d), out = l.filter(x => x.d <= l[0].d + 9).slice(0, 5);
@@ -7272,7 +7284,7 @@ const zw = (k, add = 0, T = filterOn() ? ZW_ON : ZW) => ["interpolate", ["expone
       if (f.layer.id === "lake-depth") f = map.queryRenderedFeatures(e.point, {layers: ["lakes"]})[0] || f;
       // a waterfall or an unmapped find opens at its icon's own point, not where the finger touched: its card's link to
       // the creek profile and its Share use it
-      const at = (f.layer.id === "falls" || f.layer.id === "unmapped") && f.geometry && f.geometry.type === "Point"
+      const at = ["falls", "unmapped", "ramps"].includes(f.layer.id) && f.geometry && f.geometry.type === "Point"
         ? new maplibregl.LngLat(f.geometry.coordinates[0], f.geometry.coordinates[1]) : e.lngLat;
       // a drop's pool or the creek line to it opens the drop's own card (06_map.py di: the drop's number)
       const dp = /^(drop\d+)-(pool|link)$/.exec(f.layer.id);
@@ -7303,7 +7315,7 @@ const zw = (k, add = 0, T = filterOn() ? ZW_ON : ZW) => ["interpolate", ["expone
           `<div class="warn" style="margin-top:6px">${navigator.onLine === false ? "You're offline, and its details aren't saved." : "Its details didn't load."}</div>` +
           `<button type="button" class="again">Try again</button></div>`
         : id === "streams" ? streamPop(p) : id === "prop-f" ? propPop(point, lngLat) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : (id === "parcels-f" || id === "parcels-pb") ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "barriers" || id === "lakes" || (id === "falls" && p.html)) ? p.html
-        : tipHtml(id, p) + (p.u && id.startsWith("poi") ? `<br><a href="${esc(p.u)}" target="_blank">${id === "poi-access" ?
+        : tipHtml(id, p) + (id === "ramps" ? `<br><a href="https://www.google.com/maps/dir/?api=1&destination=${lngLat.lat.toFixed(5)},${lngLat.lng.toFixed(5)}&travelmode=driving" target="_blank" rel="noopener">Directions ↗</a>` : "") + (p.u && id.startsWith("poi") ? `<br><a href="${esc(p.u)}" target="_blank">${id === "poi-access" ?
             esc(String(p.src).split(", ")[0]) : "Forest Service"} page ↗</a>` : "");
       tip.remove();
       // with the cell coverage layer on, each carrier's signal at the spot, at the popup's foot (or the whole popup)
